@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Code } from '@/lib/types';
 import type { Studio } from '@/lib/useStudio';
 import { COLOR_IDS, colorVar, fa } from '@/lib/text';
+import { STAGE_CONFIG } from '@/lib/stage';
 
 export interface ConfirmReq { title: string; body: string; confirm: string; danger?: boolean; run: () => void }
 
@@ -19,6 +20,13 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId 
   const [openId, setOpenId] = useState<number | null>(null);
   const [newCode, setNewCode] = useState('');
   const [newTheme, setNewTheme] = useState('');
+  const [syncing50, setSyncing50] = useState(false);
+
+  const runSyncFrom50 = async () => {
+    if (syncing50) return;
+    setSyncing50(true);
+    try { await studio.syncFromStage50(); } finally { setSyncing50(false); }
+  };
 
   const groups = useMemo(() => {
     const query = q.trim().toLowerCase();
@@ -41,9 +49,18 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-[var(--line)] px-4 pb-3 pt-4">
-        <div className="mb-2 flex items-baseline justify-between">
+        <div className="mb-2 flex items-baseline justify-between gap-2">
           <h2 className="text-[15px] font-bold">کدنامه</h2>
-          <span className="text-[12px] text-[var(--muted)]">{fa(total)} کد · {fa(segs)} قطعه</span>
+          <div className="flex items-center gap-2">
+            {STAGE_CONFIG.canSyncFrom50 && (
+              <button type="button" onClick={runSyncFrom50} disabled={syncing50}
+                title="همگام‌سازی کدها و تم‌های جدید از مرحلهٔ ۵۰"
+                className="rounded-[4px] border border-[var(--line)] px-2 py-0.5 text-[11px] text-[var(--muted)] hover:bg-[var(--sunk)] hover:text-[var(--ink)]">
+                {syncing50 ? 'در حال انتقال…' : '↻ از ۵۰'}
+              </button>
+            )}
+            <span className="text-[12px] text-[var(--muted)]">{fa(total)} کد · {fa(segs)} قطعه</span>
+          </div>
         </div>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="جست‌وجوی کد…" aria-label="جست‌وجوی کد" className="field w-full" dir="auto" />
       </div>
@@ -73,7 +90,16 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId 
             </ul>
           </section>
         ))}
-        {total === 0 && <p className="px-3 py-6 text-[13px] leading-7 text-[var(--muted)]">هنوز کدی نساخته‌اید. بخشی از متن را انتخاب کنید و نام کد را بنویسید، یا از پایین همین ستون کد بسازید.</p>}
+        {total === 0 && (
+          <div className="grid gap-3 px-3 py-6 text-[13px] leading-7 text-[var(--muted)]">
+            <p>هنوز کدی نساخته‌اید. بخشی از متن را انتخاب کنید و نام کد را بنویسید، یا از پایین همین ستون کد بسازید.</p>
+            {STAGE_CONFIG.canSyncFrom50 && (
+              <button type="button" onClick={runSyncFrom50} disabled={syncing50} className="btn-ghost w-fit text-[12.5px]">
+                {syncing50 ? 'در حال انتقال…' : '↻ وارد کردن کدها و تم‌های من از مرحلهٔ ۵۰'}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="grid gap-2 border-t border-[var(--line)] p-3">

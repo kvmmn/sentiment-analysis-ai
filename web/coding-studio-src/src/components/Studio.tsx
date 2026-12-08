@@ -3,6 +3,7 @@ import type { Backend } from '@/lib/backend';
 import type { Source } from '@/lib/types';
 import { useStudio } from '@/lib/useStudio';
 import { csvCell, download, fa, safeStorage } from '@/lib/text';
+import { STAGE_CONFIG } from '@/lib/stage';
 import { PostList, matches, type Filter } from './PostList';
 import { Reader, type Draft } from './Reader';
 import { Codebook, type ConfirmReq } from './Codebook';
@@ -82,6 +83,25 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
     studio.setStatus(post.sample_id, { is_coded: !was }, { undoLabel: was ? 'علامت «تمام شد» برداشته شد' : `${post.sample_id} تمام‌شده علامت خورد` });
   }, [post, ws, studio]);
 
+  const markDoneAndNext = useCallback(async () => {
+    if (!post || !ws) return;
+    if (!ws.status[post.sample_id]?.is_coded) {
+      await studio.setStatus(post.sample_id, { is_coded: true }, { undoLabel: `${post.sample_id} تمام‌شده علامت خورد` });
+    }
+    const list = ws.posts;
+    const curPos = list.findIndex(p => p.sample_id === post.sample_id);
+    const ordered = curPos >= 0 ? [...list.slice(curPos + 1), ...list.slice(0, curPos)] : list;
+    const nextUncoded = ordered.find(p => p.sample_id !== post.sample_id && !ws.status[p.sample_id]?.is_coded);
+    if (nextUncoded) {
+      if (filter === 'coded') setFilter('all');
+      go(nextUncoded.sample_id);
+    } else if (idx < visible.length - 1) {
+      step(1);
+    } else {
+      toast('همهٔ پست‌های این فهرست تمام شده است');
+    }
+  }, [post, ws, studio, filter, go, idx, visible.length, step, toast]);
+
   // keyboard
   useEffect(() => {
     const fn = (e: KeyboardEvent) => {
@@ -94,6 +114,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
       if (draft) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); step(1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); step(-1); }
+      else if (e.key.toLowerCase() === 'm' && e.shiftKey) { e.preventDefault(); markDoneAndNext(); }
       else if (e.key.toLowerCase() === 'm') { e.preventDefault(); toggleDone(); }
       else if (e.key === '?') { e.preventDefault(); setHelp(true); }
       else if (e.key.toLowerCase() === 'l') { e.preventDefault(); toggleTags(); }
@@ -101,13 +122,13 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
     };
     window.addEventListener('keydown', fn);
     return () => window.removeEventListener('keydown', fn);
-  }, [studio, step, toggleDone, draft, confirmReq, help]);
+  }, [studio, step, toggleDone, markDoneAndNext, draft, confirmReq, help]);
 
   const exportJson = async () => {
     setMenu(false);
     try {
       const data = await backend.exportAll();
-      download(`saintiment_coding_export${backend.mode === 'demo' ? '_demo' : ''}.json`, JSON.stringify(data, null, 2), 'application/json');
+      download(`${STAGE_CONFIG.exportPrefix}_export${backend.mode === 'demo' ? '_demo' : ''}.json`, JSON.stringify(data, null, 2), 'application/json');
     } catch { toast('خروجی گرفته نشد', { error: true }); }
   };
   const exportCsv = () => {
@@ -120,7 +141,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
       const c = codes.get(h.code_id);
       rows.push([String(coderId), h.sample_id, h.source, String(h.paragraph_idx), String(h.start_offset), String(h.end_offset), c?.label || '', (c?.theme_id && themes.get(c.theme_id)) || '', h.quote]);
     }
-    download(`saintiment_coder${coderId}_segments${backend.mode === 'demo' ? '_demo' : ''}.csv`, '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv;charset=utf-8');
+    download(`${STAGE_CONFIG.exportPrefix}_coder${coderId}_segments${backend.mode === 'demo' ? '_demo' : ''}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv;charset=utf-8');
   };
 
   const syncText = { ok: 'ذخیره شد', wait: 'در حال ذخیره…', bad: 'ذخیره نشد' }[studio.sync];
@@ -133,12 +154,12 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
       <header className="flex h-12 flex-none items-center gap-2 border-b border-[var(--line)] bg-[var(--card)] px-2 sm:px-3">
         <button type="button" className="icon" onClick={onBack} aria-label="بازگشت به کدگذارها" title="بازگشت به کدگذارها">→</button>
         <div className="flex items-baseline gap-2">
-          <span className="ltr hidden font-mono text-[12px] tracking-tight text-[var(--muted)] sm:inline">Saintiment / code</span>
+          <span className="hidden rounded-full border border-[var(--line)] bg-[var(--paper)] px-2 py-0.5 text-[11px] font-semibold text-[var(--muted)] sm:inline">{STAGE_CONFIG.shortTitle}</span>
           <h1 className="whitespace-nowrap text-[14px] font-bold">{coderName}</h1>
         </div>
         <span className={`sync sync-${studio.sync}`} role="status" aria-live="polite"><i />{syncText}</span>
         {backend.mode === 'demo' && <span className="demo-badge" title="داده‌ها ساختگی‌اند و فقط در همین مرورگر می‌مانند"><span className="hidden sm:inline">حالت </span>نمایشی</span>}
-        {backend.mode === 'remote' && <AppNav className="ms-2 hidden 2xl:flex" />}
+        {backend.mode === 'remote' && <AppNav className="stage-nav-compact ms-2 hidden 2xl:flex" />}
         <div className="ms-auto flex items-center gap-0.5 sm:gap-1">
           {backend.mode === 'remote' && <CodesLink coderId={coderId} label="نقشهٔ کدها" compact className="max-sm:px-2" />}
           {backend.mode === 'remote' && <CompareLink post={post?.sample_id} label="مقایسه" compact className="me-1 max-sm:px-2" />}
@@ -201,14 +222,14 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
               <button type="button" className="nav-btn" onClick={() => step(-1)} disabled={idx <= 0} aria-label="پست قبلی" title="پست قبلی (→)">→</button>
               <span className="min-w-[64px] text-center text-[12px] tabular-nums text-[var(--muted)]">{fa(idx + 1)} / {fa(visible.length)}</span>
               <button type="button" className="nav-btn" onClick={() => step(1)} disabled={idx >= visible.length - 1} aria-label="پست بعدی" title="پست بعدی (←)">←</button>
-              <span className="hidden text-[12px] text-[var(--faint)] md:inline">· {fa(coded)} پست تمام شده</span>
+              <span className="hidden text-[12px] text-[var(--faint)] md:inline">· {fa(coded)} از {fa(ws.posts.length)} تمام شده</span>
               <button type="button" onClick={toggleDone} aria-pressed={Boolean(st?.is_coded)} title="(M)"
                 className={`done-btn ms-auto ${st?.is_coded ? 'done-on' : ''}`}>
                 {st?.is_coded ? '✓ تمام شد' : 'علامت: تمام شد'}
               </button>
-              {st?.is_coded && idx < visible.length - 1 && (
-                <button type="button" className="btn" onClick={() => step(1)}>بعدی ←</button>
-              )}
+              <button type="button" className="btn" onClick={markDoneAndNext} title="علامت تمام شد و رفتن به پست ماندهٔ بعدی (Shift+M)">
+                {st?.is_coded ? 'بعدی ←' : 'تمام شد و بعدی ←'}
+              </button>
             </footer>
           </main>
 

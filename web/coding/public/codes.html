@@ -19,11 +19,21 @@ body{background:var(--bg);color:var(--ink);font:14px/1.7 var(--font-ui,system-ui
 button,input,select{font:inherit;color:inherit}
 a{color:inherit}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);min-height:50px}
-.top h1{font-size:15px;margin:0 0 0 6px}
-.nav{display:flex;gap:2px;flex-wrap:wrap}
-.nav a{padding:3px 8px;border-radius:4px;color:var(--muted);text-decoration:none;font-size:12.5px}
-.nav a:hover{background:var(--sunk);color:var(--ink)}
-.nav a[aria-current]{color:var(--ink);font-weight:600}
+.top h1{font-size:15px;margin:0 0 0 4px;white-space:nowrap}
+.stage-nav{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none}
+.stage-nav::-webkit-scrollbar{display:none}
+.stage-tab{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--muted);border:1px solid transparent;white-space:nowrap;text-decoration:none;transition:background 150ms cubic-bezier(.23,1,.32,1),color 150ms cubic-bezier(.23,1,.32,1),transform 140ms cubic-bezier(.23,1,.32,1)}
+.stage-tab:active{transform:scale(.98)}
+.stage-tab:hover{background:var(--sunk);color:var(--ink)}
+.stage-tab[aria-current="page"]{background:var(--bg);color:var(--ink);border-color:var(--ink);font-weight:650}
+.stage-num{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--sunk);color:var(--muted);line-height:1}
+.stage-tab[aria-current="page"] .stage-num{background:var(--ink);color:var(--panel)}
+.stage-cnt{font-size:11px;color:var(--faint);font-weight:400}
+.stage-tab[aria-current="page"] .stage-cnt{color:var(--muted)}
+.sub-nav{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
+.sub-tab{padding:3px 9px;border-radius:6px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;text-decoration:none}
+.sub-tab:hover{color:var(--ink)}
+.sub-tab[aria-current="page"]{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .spacer{flex:1}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{display:inline-flex;align-items:center;gap:7px;padding:4px 13px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:13px;text-decoration:none}
@@ -86,13 +96,17 @@ mark{background:#fde68a;color:inherit;border-radius:2px}
 </head>
 <body>
 <div class="top">
-  <h1>نقشهٔ کدها</h1>
-  <nav class="nav" aria-label="بخش‌های پروژه">
-    <a href="/">غربالگری</a>
-    <a href="/kept">منتخب‌ها</a>
-    <a href="/code/">کدگذاری</a>
-    <a href="/code/compare">مقایسه</a>
-    <a href="/code/codes" aria-current="page">نقشهٔ کدها</a>
+  <h1 id="pageTitle">نقشهٔ کدها</h1>
+  <nav class="stage-nav" aria-label="مراحل پروژه">
+    <a class="stage-tab" href="/"><span class="stage-num">۱</span> غربالگری <span class="stage-cnt">۱٬۸۵۸</span></a>
+    <a class="stage-tab" href="/kept"><span class="stage-num">۲</span> منتخب‌ها <span class="stage-cnt">۳۹۵</span></a>
+    <a class="stage-tab" data-stage="3" href="/code/"><span class="stage-num">۳</span> کدگذاری ۵۰</a>
+    <a class="stage-tab" data-stage="4" href="/code-80/"><span class="stage-num">۴</span> کدگذاری ۸۰</a>
+  </nav>
+  <nav class="sub-nav" id="subNav" aria-label="نماهای این مرحله">
+    <a class="sub-tab" data-sub="studio" href="/code/">استودیو</a>
+    <a class="sub-tab" data-sub="compare" href="/code/compare">مقایسه</a>
+    <a class="sub-tab" data-sub="codes" href="/code/codes" aria-current="page">نقشهٔ کدها</a>
   </nav>
   <span class="spacer"></span>
   <div class="tabs" id="tabs" role="tablist" aria-label="کدگذار"></div>
@@ -102,6 +116,20 @@ mark{background:#fde68a;color:inherit;border-radius:2px}
 
 <script>
 (() => {
+const IS_80 = location.pathname.startsWith('/code-80');
+const BASE = IS_80 ? '/code-80' : '/code';
+const API = IS_80 ? '/api/coding-80' : '/api/coding';
+const STAGE_LABEL = IS_80 ? 'کدگذاری ۸۰' : 'کدگذاری ۵۰';
+document.title = `نقشهٔ کدها · ${STAGE_LABEL} · Saintiment`;
+document.getElementById('pageTitle').textContent = `نقشهٔ کدها · ${STAGE_LABEL}`;
+document.querySelector(`.stage-tab[data-stage="${IS_80 ? 4 : 3}"]`)?.setAttribute('aria-current', 'page');
+const subStudio = document.querySelector('#subNav a[data-sub="studio"]');
+const subCompare = document.querySelector('#subNav a[data-sub="compare"]');
+const subCodes = document.querySelector('#subNav a[data-sub="codes"]');
+if (subStudio) subStudio.href = `${BASE}/`;
+if (subCompare) subCompare.href = `${BASE}/compare`;
+if (subCodes) subCodes.href = `${BASE}/codes`;
+
 const CC = { 1:'#2563c9', 2:'#c2410c', 3:'#15803d' };   // coder colours, as on the compare page
 const app = document.getElementById('app');
 const S = { data:null, coder:null, q:'', sort:'theme', open:false };
@@ -122,7 +150,7 @@ function showLogin(msg) {
     <button type="submit">ورود</button><div class="err" id="le">${esc(msg || '')}</div></form></div>`;
   document.getElementById('lf').onsubmit = async e => {
     e.preventDefault();
-    try { await api('/api/coding/login', { method:'POST', body:JSON.stringify({ password:document.getElementById('pw').value }) }); load(); }
+    try { await api(`${API}/login`, { method:'POST', body:JSON.stringify({ password:document.getElementById('pw').value }) }); load(); }
     catch (err) { document.getElementById('le').textContent = err.status === 401 ? 'رمز اشتباه است.' : 'خطا در اتصال: ' + err.message; }
   };
 }
@@ -144,7 +172,7 @@ function hashCoder() { const m = location.hash.match(/c=(\d+)/); return m ? Numb
 async function load() {
   app.innerHTML = '<div class="center empty">در حال بارگذاری…</div>';
   try {
-    const d = await api('/api/coding/export');
+    const d = await api(`${API}/export`);
     lastSig = sig(d); lastAt = Date.now(); prepare(d);
     const want = hashCoder();
     S.coder = S.data.coders.some(c => c.id === want) ? want : S.data.coders[0]?.id;
@@ -160,7 +188,7 @@ async function refresh(force) {
   if (!S.data || busy) return;
   busy = true;
   try {
-    const d = await api('/api/coding/export'); lastAt = Date.now();
+    const d = await api(`${API}/export`); lastAt = Date.now();
     const sg = sig(d);
     if (force || sg !== lastSig) { lastSig = sg; prepare(d); const y = scrollY; render(); scrollTo(0, y); }
     syncText();
@@ -186,7 +214,7 @@ const hi = (text, q) => {
   const i = text.toLowerCase().indexOf(q.toLowerCase()); if (i < 0) return t;
   return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
 };
-const studioLink = (sid) => `/code/#coder-${S.coder}/${encodeURIComponent(sid)}`;
+const studioLink = (sid) => `${BASE}/#coder-${S.coder}/${encodeURIComponent(sid)}`;
 
 function groups(codes) {
   const D = S.data, mine = D.themes.filter(t => t.coder_id === S.coder).sort((a, b) => a.sort - b.sort || a.id - b.id);
@@ -243,7 +271,7 @@ function render() {
         <button type="button" data-sort="abc" aria-pressed="${S.sort === 'abc'}">الفبایی</button>
       </div>
       <div class="seg"><button type="button" id="openAll" aria-pressed="${S.open}">همهٔ نقل‌قول‌ها باز</button></div>
-      <a class="chip" href="/code/#coder-${coder.id}">رفتن به صفحهٔ کدگذاری ${esc(coder.name)}</a>
+      <a class="chip" href="${BASE}/#coder-${coder.id}">رفتن به صفحهٔ کدگذاری ${esc(coder.name)}</a>
     </div>
     ${all.length ? `
       <div class="map"><h3>نمای کلی <span class="empty">· اندازهٔ هر کد به تعداد قطعه‌هایش بستگی دارد؛ روی هر کد بزنید تا جزئیاتش بیاید</span></h3>${map || '<p class="empty">چیزی با این جست‌وجو پیدا نشد.</p>'}</div>

@@ -2,6 +2,7 @@
 import type { Code, Coder, ExtSource, Highlight, NewHighlight, Post, PostStatus, Theme, Workspace } from './types';
 import { DEMO_CODERS, DEMO_POSTS, DEMO_EXT, demoSeed } from './demoData';
 import { safeStorage } from './text';
+import { STAGE_CONFIG } from './stage';
 
 export class ApiError extends Error {
   code: string;
@@ -29,6 +30,7 @@ export interface Backend {
   updateHighlight(coderId: number, id: number, codeId: number): Promise<Highlight>;
   deleteHighlight(coderId: number, id: number): Promise<void>;
   putStatus(coderId: number, s: PostStatus): Promise<PostStatus>;
+  syncCodebook?(coderId: number): Promise<{ added_themes: number; added_codes: number; themes: Theme[]; codes: Code[] }>;
   exportAll(): Promise<unknown>;
   resetDemo?(): void;
 }
@@ -78,32 +80,43 @@ async function req<T = any>(url: string, opts: RequestInit = {}): Promise<T> {
 const body = (o: unknown) => JSON.stringify(o);
 
 export function createRemoteBackend(): Backend {
+  const api = STAGE_CONFIG.apiBase;
   return {
     mode: 'remote',
-    async login(password) { await req('/api/coding/login', { method: 'POST', body: body({ password }) }); },
-    async logout() { await req('/api/coding/logout', { method: 'POST' }).catch(() => {}); },
-    async coders() { const r = await req('/api/coding/coders'); return (r.coders || []).map(normCoder); },
-    async workspace(coderId) { return toWorkspace(await req(`/api/coding/workspace?coder=${coderId}`)); },
+    async login(password) { await req(`${api}/login`, { method: 'POST', body: body({ password }) }); },
+    async logout() { await req(`${api}/logout`, { method: 'POST' }).catch(() => {}); },
+    async coders() { const r = await req(`${api}/coders`); return (r.coders || []).map(normCoder); },
+    async workspace(coderId) { return toWorkspace(await req(`${api}/workspace?coder=${coderId}`)); },
     async createCode(coderId, label, color_idx, theme_id) {
-      const r = await req('/api/coding/codes', { method: 'POST', body: body({ coder_id: coderId, label, color_idx, theme_id }) });
+      const r = await req(`${api}/codes`, { method: 'POST', body: body({ coder_id: coderId, label, color_idx, theme_id }) });
       return { code: normCode(r.code), existed: Boolean(r.existed) };
     },
     async updateCode(coderId, id, patch) {
-      const r = await req(`/api/coding/codes/${id}`, { method: 'PATCH', body: body({ coder_id: coderId, ...patch }) });
+      const r = await req(`${api}/codes/${id}`, { method: 'PATCH', body: body({ coder_id: coderId, ...patch }) });
       return normCode(r.code);
     },
     async mergeCode(coderId, sourceId, targetId) {
-      const r = await req(`/api/coding/codes/${sourceId}/merge`, { method: 'POST', body: body({ coder_id: coderId, target_code_id: targetId }) });
+      const r = await req(`${api}/codes/${sourceId}/merge`, { method: 'POST', body: body({ coder_id: coderId, target_code_id: targetId }) });
       return Number(r.moved_count) || 0;
     },
-    async deleteCode(coderId, id) { await req(`/api/coding/codes/${id}?coder=${coderId}`, { method: 'DELETE' }); },
-    async createTheme(coderId, name) { const r = await req('/api/coding/themes', { method: 'POST', body: body({ coder_id: coderId, name }) }); return normTheme(r.theme); },
-    async deleteTheme(coderId, id) { await req(`/api/coding/themes/${id}?coder=${coderId}`, { method: 'DELETE' }); },
-    async createHighlight(coderId, h) { const r = await req('/api/coding/highlights', { method: 'POST', body: body({ coder_id: coderId, ...h }) }); return normHl(r.highlight); },
-    async updateHighlight(coderId, id, codeId) { const r = await req(`/api/coding/highlights/${id}`, { method: 'PATCH', body: body({ coder_id: coderId, code_id: codeId }) }); return normHl(r.highlight); },
-    async deleteHighlight(coderId, id) { await req(`/api/coding/highlights/${id}?coder=${coderId}`, { method: 'DELETE' }); },
-    async putStatus(coderId, s) { const r = await req('/api/coding/post-status', { method: 'PUT', body: body({ coder_id: coderId, ...s }) }); return normStatus(r.status); },
-    async exportAll() { return req('/api/coding/export'); },
+    async deleteCode(coderId, id) { await req(`${api}/codes/${id}?coder=${coderId}`, { method: 'DELETE' }); },
+    async createTheme(coderId, name) { const r = await req(`${api}/themes`, { method: 'POST', body: body({ coder_id: coderId, name }) }); return normTheme(r.theme); },
+    async deleteTheme(coderId, id) { await req(`${api}/themes/${id}?coder=${coderId}`, { method: 'DELETE' }); },
+    async createHighlight(coderId, h) { const r = await req(`${api}/highlights`, { method: 'POST', body: body({ coder_id: coderId, ...h }) }); return normHl(r.highlight); },
+    async updateHighlight(coderId, id, codeId) { const r = await req(`${api}/highlights/${id}`, { method: 'PATCH', body: body({ coder_id: coderId, code_id: codeId }) }); return normHl(r.highlight); },
+    async deleteHighlight(coderId, id) { await req(`${api}/highlights/${id}?coder=${coderId}`, { method: 'DELETE' }); },
+    async putStatus(coderId, s) { const r = await req(`${api}/post-status`, { method: 'PUT', body: body({ coder_id: coderId, ...s }) }); return normStatus(r.status); },
+    async syncCodebook(coderId) {
+      if (!STAGE_CONFIG.canSyncFrom50) throw new ApiError('not_found', 404);
+      const r = await req(`${api}/sync-codebook`, { method: 'POST', body: body({ coder_id: coderId }) });
+      return {
+        added_themes: Number(r.added_themes) || 0,
+        added_codes: Number(r.added_codes) || 0,
+        themes: (r.themes || []).map(normTheme),
+        codes: (r.codes || []).map(normCode),
+      };
+    },
+    async exportAll() { return req(`${api}/export`); },
   };
 }
 
@@ -221,7 +234,7 @@ export async function detectBackend(): Promise<Boot> {
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch('/api/coding/me', { credentials: 'same-origin', signal: ctrl.signal });
+    const res = await fetch(`${STAGE_CONFIG.apiBase}/me`, { credentials: 'same-origin', signal: ctrl.signal });
     clearTimeout(timer);
     if ((res.headers.get('content-type') || '').includes('json')) {
       if (res.ok) return { backend: createRemoteBackend(), authed: true };

@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+
+process.env.SESSION_SECRET ??= 'test-session-secret-32chars-long';
+process.env.TEAM_PASSWORD ??= 'test-team-password';
+delete process.env.DATABASE_URL;
+delete process.env.CODING_DATABASE_URL;
+delete process.env.CODING_80_DATABASE_URL;
+delete process.env.VERCEL;
+
+const { default: app } = await import('./server.js');
+const indexHtml = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
+const compareHtml = readFileSync(new URL('./public/compare.html', import.meta.url), 'utf8');
+const codesHtml = readFileSync(new URL('./public/codes.html', import.meta.url), 'utf8');
+
+function listen() {
+  const server = http.createServer(app);
+  return new Promise(resolve => {
+    server.listen(0, '127.0.0.1', () => resolve(server));
+  });
+}
+
+async function withServer(fn) {
+  const server = await listen();
+  try {
+    const { port } = server.address();
+    return await fn(`http://127.0.0.1:${port}`);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+}
+
+async function loginCookie(base, apiBase = '/api/coding') {
+  const login = await fetch(`${base}${apiBase}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: process.env.TEAM_PASSWORD }),
+  });
+  assert.equal(login.status, 200);
+  const cookie = login.headers.getSetCookie?.()[0] || login.headers.get('set-cookie');
+  assert.match(cookie, /swipe_session=/);
+  return cookie.split(';')[0];
+}
+
+test('both /api/coding and /api/coding-80 require session cookie and share auth', async () => {
+  await withServer(async base => {
+    for (const p of ['/api/coding/me', '/api/coding/coders', '/api/coding-80/me', '/api/coding-80/coders']) {
+      const res = await fetch(base + p);
+      assert.equal(res.status, 401, p);
+      assert.deepEqual(await res.json(), { error: 'unauthorized' });
+    }
+    const cookie = await loginCookie(base, '/api/coding-80');
+    for (const p of ['/api/coding/me', '/api/coding-80/me']) {
+      const res = await fetch(base + p, { headers: { cookie } });
+      assert.equal(res.status, 200, p);
+      assert.deepEqual(await res.json(), { ok: true });
+    }
+  });
+});
+
+test('/api/coding/sync-codebook is 404 while /api/coding-80/sync-codebook validates coder_id', async () => {
+  await withServer(async base => {
+    const cookie = await loginCookie(base, '/api/coding');
+    const r50 = await fetch(`${base}/api/coding/sync-codebook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ coder_id: 2 }),
+    });
+    assert.equal(r50.status, 404);
+
+    const r80Bad = await fetch(`${base}/api/coding-80/sync-codebook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ coder_id: 99 }),
+    });
+    assert.equal(r80Bad.status, 400);
+    assert.deepEqual(await r80Bad.json(), { error: 'bad_coder' });
+  });
+});
+
+test('all Stage 3 (/code) and Stage 4 (/code-80) HTML routes return 200 with no-store', async () => {
+  await withServer(async base => {
+    for (const p of ['/code/', '/code/compare', '/code/codes', '/code-80/', '/code-80/compare', '/code-80/codes']) {
+      const res = await fetch(base + p, { redirect: 'manual' });
+      assert.equal(res.status, 200, p);
+      assert.match(res.headers.get('cache-control') || '', /no-store/);
+    }
+    for (const p of ['/code/compare.html', '/code-80/compare.html']) {
+      const res = await fetch(base + p, { redirect: 'manual' });
+      assert.equal(res.status, 301, p);
+    }
+    const fontCss = await fetch(`${base}/code/fonts/fonts.css`);
+    assert.equal(fontCss.status, 200);
+  });
+});
+
+test('HTML assets include stage tabs, stage-80 awareness, self-hosted fonts, and zero letter-joining links', () => {
+  assert.match(indexHtml, /\/code-80/);
+  assert.match(indexHtml, /fonts\.css\?v=2/);
+  for (const html of [compareHtml, codesHtml]) {
+    assert.match(html, /class="stage-nav"/);
+    assert.match(html, /href="\/code\/"/);
+    assert.match(html, /href="\/code-80\/"/);
+    assert.match(html, /\/api\/coding-80/);
+    assert.match(html, /fonts\.css\?v=2/);
+    assert.doesNotMatch(html, /<\/a><a /);
+  }
+});

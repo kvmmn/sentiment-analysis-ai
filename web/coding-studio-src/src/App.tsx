@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, createDemoBackend, detectBackend, errorText, type Backend } from '@/lib/backend';
 import type { Coder } from '@/lib/types';
 import { fa, safeStorage } from '@/lib/text';
+import { STAGE_CONFIG } from '@/lib/stage';
 import { ToastProvider } from '@/components/Toasts';
 import { Studio } from '@/components/Studio';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { AppNav, CODES_URL, CodesLink, CompareIcon, CompareLink, COMPARE_URL, MapIcon } from '@/components/AppNav';
+import { AppNav, CODES_URL, CodesLink, CompareIcon, CompareLink, COMPARE_URL, MapIcon, StageSubNav } from '@/components/AppNav';
 
-const LAST_CODER = 'saintiment_coding_last_coder';
+const LAST_CODER = `saintiment_${STAGE_CONFIG.id}_last_coder`;
 
 function parseHash(): { coder: number | null; post: string | null } {
   const m = location.hash.match(/^#coder-(\d+)(?:\/([\w-]+))?/);
@@ -24,6 +25,10 @@ function Shell() {
   const [phase, setPhase] = useState<Phase>('boot');
   const [backend, setBackend] = useState<Backend | null>(null);
   const [route, setRoute] = useState(parseHash);
+
+  useEffect(() => {
+    document.title = `${STAGE_CONFIG.title} · Saintiment`;
+  }, []);
 
   const boot = useCallback(async () => {
     setPhase('boot');
@@ -79,9 +84,14 @@ function Login({ backend, onDone }: { backend: Backend; onDone: () => void }) {
   return (
     <div className="grid min-h-[100dvh] grid-rows-[1fr_auto] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
       <div className="hidden flex-col justify-between border-e border-[var(--line)] bg-[var(--card)] p-10 lg:flex">
-        <span className="ltr font-mono text-[13px] text-[var(--muted)]">Saintiment / Coding Studio v2</span>
-        <p className="max-w-md text-[26px] font-bold leading-[1.6]">متن را بخوانید، جمله را بزنید، کد بگذارید. بقیه‌اش با ما.</p>
-        <span className="text-[12px] text-[var(--faint)]">کدگذاری کیفی پست‌های نمونه</span>
+        <span className="ltr font-mono text-[13px] text-[var(--muted)]">Saintiment / {STAGE_CONFIG.basePath.slice(1)}</span>
+        <div className="grid gap-3">
+          <span className="w-fit rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-0.5 text-[12px] font-semibold text-[var(--muted)]">
+            مرحلهٔ {fa(STAGE_CONFIG.step)} از ۴ · {STAGE_CONFIG.shortTitle}
+          </span>
+          <p className="max-w-md text-[26px] font-bold leading-[1.6]">متن را بخوانید، جمله را بزنید، کد بگذارید. بقیه‌اش با ما.</p>
+        </div>
+        <span className="text-[12px] text-[var(--faint)]">{STAGE_CONFIG.title}</span>
       </div>
       <form className="grid content-center gap-4 p-6 sm:p-12" onSubmit={async e => {
         e.preventDefault(); setBusy(true); setErr('');
@@ -89,7 +99,7 @@ function Login({ backend, onDone }: { backend: Backend; onDone: () => void }) {
           setErr(x instanceof ApiError && x.code === 'wrong_password' ? 'رمز اشتباه است' : x instanceof ApiError && x.code === 'network' ? errorText(x) : 'خطای سرور؛ کمی بعد دوباره تلاش کنید');
         } finally { setBusy(false); }
       }}>
-        <h1 className="text-[22px] font-bold">ورود</h1>
+        <h1 className="text-[22px] font-bold">ورود · {STAGE_CONFIG.shortTitle}</h1>
         <label htmlFor="pw" className="text-[13px] text-[var(--muted)]">رمز تیم (همان رمز صفحهٔ غربالگری)</label>
         <input id="pw" type="password" autoFocus required value={pw} onChange={e => setPw(e.target.value)} autoComplete="current-password" dir="ltr" className="field max-w-sm py-3 text-[16px]" aria-describedby="pw-err" />
         <button type="submit" disabled={busy} className="btn max-w-sm py-3">{busy ? 'در حال ورود…' : 'ورود'}</button>
@@ -114,32 +124,45 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
   const exportJson = async () => {
     const data = await backend.exportAll();
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'saintiment_coding_export.json'; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${STAGE_CONFIG.exportPrefix}_export.json`; a.click();
   };
 
   return (
     <div className="min-h-[100dvh]">
-      <header className="flex h-12 items-center gap-2 border-b border-[var(--line)] bg-[var(--card)] px-4">
-        <span className="ltr font-mono text-[12.5px] text-[var(--muted)]">Saintiment / code</span>
-        {backend.mode === 'demo' && <span className="demo-badge">حالت نمایشی</span>}
-        {backend.mode === 'remote' && <AppNav className="ms-3 hidden sm:flex" />}
-        {backend.mode === 'remote' && <CompareLink className="ms-1" />}
-        {backend.mode === 'remote' && <CodesLink className="ms-1 max-md:hidden" />}
-        <div className="ms-auto flex items-center gap-1">
-          <ThemeToggle />
-          {backend.mode === 'remote' && <button type="button" className="icon-text" onClick={onLogout}>خروج</button>}
+      <header className="border-b border-[var(--line)] bg-[var(--card)]">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-2">
+          <a href="/" className="ltr font-mono text-[12.5px] font-bold text-[var(--ink)]">Saintiment</a>
+          {backend.mode === 'demo' && <span className="demo-badge">حالت نمایشی</span>}
+          {backend.mode === 'remote' && <AppNav className="ms-2" />}
+          <div className="ms-auto flex items-center gap-1.5">
+            {backend.mode === 'remote' && <StageSubNav active="studio" className="hidden md:inline-flex" />}
+            <ThemeToggle />
+            {backend.mode === 'remote' && <button type="button" className="icon-text" onClick={onLogout}>خروج</button>}
+          </div>
         </div>
       </header>
       <main className="mx-auto grid max-w-5xl gap-8 px-5 py-10 lg:grid-cols-[1fr_1.4fr]">
         <section>
-          <h1 className="mb-3 text-[24px] font-bold leading-snug">کدگذاری کیفی</h1>
-          <p className="text-[14px] leading-8 text-[var(--muted)]">هر کدگذار کدنامه و هایلایت‌های جدای خودش را دارد. پست‌ها برای همه یکسان است و اطلاعات غربالگری در آن‌ها پنهان است.</p>
+          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-0.5 text-[12px] font-semibold text-[var(--muted)]">
+            مرحلهٔ {fa(STAGE_CONFIG.step)} از ۴ · {fa(STAGE_CONFIG.sampleSize)} پست
+          </span>
+          <h1 className="mb-3 text-[24px] font-bold leading-snug">{STAGE_CONFIG.title}</h1>
+          <p className="text-[14px] leading-8 text-[var(--muted)]">{STAGE_CONFIG.subtitle}</p>
+          <p className="mt-2 text-[13px] leading-7 text-[var(--faint)]">هر کدگذار کدنامه و هایلایت‌های جدای خودش را دارد. پست‌ها برای همه یکسان است و اطلاعات غربالگری در آن‌ها پنهان است.</p>
           {backend.mode === 'demo' && (
             <p className="mt-4 rounded-[6px] border border-dashed border-[var(--warn)] p-3 text-[12.5px] leading-7 text-[var(--muted)]">
               این نسخه به سرور وصل نیست. پست‌ها ساختگی‌اند (نه از نمونهٔ پژوهش) و تغییرات فقط در همین مرورگر می‌ماند. روی Vercel همین صفحه به دادهٔ واقعی وصل می‌شود.
             </p>
           )}
-          <button type="button" className="link mt-6 text-[13px]" onClick={exportJson}>دانلود خروجی کامل (JSON) ↓</button>
+          <div className="mt-6 flex flex-wrap items-center gap-4">
+            <button type="button" className="link text-[13px]" onClick={exportJson}>دانلود خروجی کامل (JSON) ↓</button>
+            {backend.mode === 'remote' && (
+              <>
+                <CompareLink label="مقایسه" className="md:hidden" />
+                <CodesLink label="نقشهٔ کدها" className="md:hidden" />
+              </>
+            )}
+          </div>
         </section>
         <section className="grid content-start gap-3" aria-busy={!coders}>
           {backend.mode === 'remote' && (
@@ -162,7 +185,7 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
               <span className="text-[18px] text-[var(--accent)]" aria-hidden="true">←</span>
             </a>
           )}
-          <h2 className="mt-2 text-[12.5px] font-semibold text-[var(--muted)]">کدگذاری: یک کدگذار را انتخاب کنید</h2>
+          <h2 className="mt-2 text-[12.5px] font-semibold text-[var(--muted)]">کدگذاری ({STAGE_CONFIG.shortTitle}): یک کدگذار را انتخاب کنید</h2>
           {err && <div className="grid gap-2"><p className="text-[var(--danger)]">{err}</p><button type="button" className="btn w-fit" onClick={load}>تلاش دوباره</button></div>}
           {!coders && !err && [0, 1, 2].map(i => <div key={i} className="h-[92px] animate-pulse rounded-[6px] bg-[var(--sunk)]" />)}
           {coders?.map(c => {

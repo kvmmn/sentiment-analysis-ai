@@ -17,11 +17,21 @@ html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:14px/1.65 var(--font-ui,system-ui,sans-serif)}
 button,input{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);min-height:50px}
-.top h1{font-size:15px;margin:0 0 0 6px}
-.nav{display:flex;gap:2px}
-.nav a{padding:3px 8px;border-radius:4px;color:var(--muted);text-decoration:none;font-size:12.5px}
-.nav a:hover{background:var(--sunk);color:var(--ink)}
-.nav a[aria-current]{color:var(--ink);font-weight:600}
+.top h1{font-size:15px;margin:0 0 0 4px;white-space:nowrap}
+.stage-nav{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none}
+.stage-nav::-webkit-scrollbar{display:none}
+.stage-tab{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--muted);border:1px solid transparent;white-space:nowrap;text-decoration:none;transition:background 150ms cubic-bezier(.23,1,.32,1),color 150ms cubic-bezier(.23,1,.32,1),transform 140ms cubic-bezier(.23,1,.32,1)}
+.stage-tab:active{transform:scale(.98)}
+.stage-tab:hover{background:var(--sunk);color:var(--ink)}
+.stage-tab[aria-current="page"]{background:var(--bg);color:var(--ink);border-color:var(--ink);font-weight:650}
+.stage-num{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--sunk);color:var(--muted);line-height:1}
+.stage-tab[aria-current="page"] .stage-num{background:var(--ink);color:var(--panel)}
+.stage-cnt{font-size:11px;color:var(--faint);font-weight:400}
+.stage-tab[aria-current="page"] .stage-cnt{color:var(--muted)}
+.sub-nav{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
+.sub-tab{padding:3px 9px;border-radius:6px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;text-decoration:none}
+.sub-tab:hover{color:var(--ink)}
+.sub-tab[aria-current="page"]{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .spacer{flex:1}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:12.5px;user-select:none}
 .chip[aria-pressed=false]{opacity:.4}
@@ -33,7 +43,9 @@ button,input{font:inherit;color:inherit}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr) 340px;height:calc(100vh - 51px)}
 .posts{border-left:1px solid var(--line);overflow:auto;background:var(--panel)}
-.posts .head{position:sticky;top:0;background:var(--panel);display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.posts .head{position:sticky;top:0;background:var(--panel);display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted);z-index:2}
+.posts .psearch{position:sticky;top:33px;background:var(--panel);padding:6px 10px;border-bottom:1px solid var(--line);z-index:2}
+.posts .psearch input{width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px;background:var(--bg)}
 .posts button{display:flex;width:100%;align-items:center;gap:8px;border:0;border-bottom:1px solid var(--sunk);background:none;padding:6px 12px;text-align:start;cursor:pointer}
 .posts button:hover{background:var(--sunk)}
 .posts button[aria-current=true]{background:#eef0f7;box-shadow:inset -3px 0 0 var(--ink)}
@@ -102,13 +114,17 @@ kbd{font:11px var(--font-mono,ui-monospace,monospace);border:1px solid var(--lin
 </head>
 <body>
 <div class="top">
-  <h1>مقایسهٔ کدگذاری‌ها</h1>
-  <nav class="nav" aria-label="بخش‌های پروژه">
-    <a href="/">غربالگری</a>
-    <a href="/kept">منتخب‌ها</a>
-    <a href="/code/">کدگذاری</a>
-    <a href="/code/compare" aria-current="page">مقایسه</a>
-    <a href="/code/codes">نقشهٔ کدها</a>
+  <h1 id="pageTitle">مقایسهٔ کدگذاری‌ها</h1>
+  <nav class="stage-nav" aria-label="مراحل پروژه">
+    <a class="stage-tab" href="/"><span class="stage-num">۱</span> غربالگری <span class="stage-cnt">۱٬۸۵۸</span></a>
+    <a class="stage-tab" href="/kept"><span class="stage-num">۲</span> منتخب‌ها <span class="stage-cnt">۳۹۵</span></a>
+    <a class="stage-tab" data-stage="3" href="/code/"><span class="stage-num">۳</span> کدگذاری ۵۰</a>
+    <a class="stage-tab" data-stage="4" href="/code-80/"><span class="stage-num">۴</span> کدگذاری ۸۰</a>
+  </nav>
+  <nav class="sub-nav" id="subNav" aria-label="نماهای این مرحله">
+    <a class="sub-tab" data-sub="studio" href="/code/">استودیو</a>
+    <a class="sub-tab" data-sub="compare" href="/code/compare" aria-current="page">مقایسه</a>
+    <a class="sub-tab" data-sub="codes" href="/code/codes">نقشهٔ کدها</a>
   </nav>
   <span class="spacer"></span>
   <div id="coderChips" style="display:flex;gap:6px"></div>
@@ -124,9 +140,23 @@ kbd{font:11px var(--font-mono,ui-monospace,monospace);border:1px solid var(--lin
 
 <script>
 (() => {
+const IS_80 = location.pathname.startsWith('/code-80');
+const BASE = IS_80 ? '/code-80' : '/code';
+const API = IS_80 ? '/api/coding-80' : '/api/coding';
+const STAGE_LABEL = IS_80 ? 'کدگذاری ۸۰' : 'کدگذاری ۵۰';
+document.title = `مقایسهٔ ${STAGE_LABEL} · Saintiment`;
+document.getElementById('pageTitle').textContent = `مقایسه · ${STAGE_LABEL}`;
+document.querySelector(`.stage-tab[data-stage="${IS_80 ? 4 : 3}"]`)?.setAttribute('aria-current', 'page');
+const subStudio = document.querySelector('#subNav a[data-sub="studio"]');
+const subCompare = document.querySelector('#subNav a[data-sub="compare"]');
+const subCodes = document.querySelector('#subNav a[data-sub="codes"]');
+if (subStudio) subStudio.href = `${BASE}/`;
+if (subCompare) subCompare.href = `${BASE}/compare`;
+if (subCodes) subCodes.href = `${BASE}/codes`;
+
 const CC = { 1:'#2563c9', 2:'#c2410c', 3:'#15803d' };            // one colour per coder
 const app = document.getElementById('app');
-const S = { data:null, sid:null, on:new Set([1,2,3]), mode:'all', sel:null, labels:true };
+const S = { data:null, sid:null, on:new Set([1,2,3]), mode:'all', sel:null, labels:true, pq:'' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 const num = v => v == null ? null : Number(v);
@@ -150,7 +180,7 @@ function showLogin(msg) {
     <button type="submit">ورود</button><div class="err" id="le">${esc(msg || '')}</div></form></div>`;
   document.getElementById('lf').onsubmit = async e => {
     e.preventDefault();
-    try { await api('/api/coding/login', { method:'POST', body:JSON.stringify({ password:document.getElementById('pw').value }) }); load(); }
+    try { await api(`${API}/login`, { method:'POST', body:JSON.stringify({ password:document.getElementById('pw').value }) }); load(); }
     catch (err) { document.getElementById('le').textContent = err.status === 401 ? 'رمز اشتباه است.' : 'خطا در اتصال: ' + err.message; }
   };
 }
@@ -167,7 +197,7 @@ function syncText(err) {
 async function load() {
   app.innerHTML = '<div class="center empty">در حال بارگذاری…</div>';
   try {
-    const d = await api('/api/coding/export');
+    const d = await api(`${API}/export`);
     lastSig = sig(d); lastAt = Date.now(); prepare(d);
     const h = decodeURIComponent(location.hash.slice(1));
     S.sid = D().posts.some(p => p.sample_id === h) ? h : D().posts[0]?.sample_id;
@@ -184,7 +214,7 @@ async function refresh(force) {
   if (!D() || busy) return;
   busy = true;
   try {
-    const d = await api('/api/coding/export');
+    const d = await api(`${API}/export`);
     lastAt = Date.now();
     const sg = sig(d);
     if (force || sg !== lastSig) {
@@ -334,16 +364,20 @@ function render(keepScroll) {
   renderChips();
   const p = D().posts.find(x => x.sample_id === S.sid);
   const top = keepScroll ? document.getElementById('reader')?.scrollTop : 0;
-  const list = D().posts.map(x => {
+  const pq = S.pq.trim().toLowerCase();
+  const shownPosts = pq
+    ? D().posts.filter(x => x.sample_id.toLowerCase().includes(pq) || (x.post_text || '').toLowerCase().includes(pq))
+    : D().posts;
+  const list = shownPosts.map(x => {
     const s = x._stats, vals = Object.values(s.pairs).filter(v => v != null);
     const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}"><span class="sid">${esc(x.sample_id)}</span>
       <span class="bars">${[1,2,3].map(c => `<span class="n" title="${esc(name(c))}: ${s.counts[c]} هایلایت" style="background:${s.counts[c] ? CC[c] + '1f' : 'transparent'};color:${s.counts[c] ? CC[c] : '#c5c5c5'}">${s.counts[c] || '·'}</span>`).join('')}</span>
       <span class="ov" title="میانگین هم‌پوشانی بین کسانی که هر دو کد گذاشته‌اند">${avg == null ? '' : pct(avg)}</span></button>`;
-  }).join('');
+  }).join('') || '<p class="empty" style="padding:12px">پستی پیدا نشد.</p>';
   const legend = D().coders.map(c => `<span><span class="sw" style="background:${CC[c.id]}"></span>${esc(c.name)}</span>`).join('') + '<span><span class="sw" style="background:#f4c54266"></span>دو نفر یا بیشتر</span>';
   app.innerHTML = `<div class="layout${S.labels ? '' : ' hide-lbl'}">
-    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست</span>${[1,2,3].map(c => `<span class="dot" style="background:${CC[c]}" title="${esc(name(c))}"></span>`).join('')}<span class="ov">هم‌پوشانی</span></div>${list}</aside>
+    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${D().posts.length.toLocaleString('fa-IR')})</span>${[1,2,3].map(c => `<span class="dot" style="background:${CC[c]}" title="${esc(name(c))}"></span>`).join('')}<span class="ov">هم‌پوشانی</span></div><div class="psearch"><input type="search" id="pq" placeholder="جست‌وجوی پست (${IS_80 ? 'C12' : 'S12'})…" value="${esc(S.pq)}"></div>${list}</aside>
     <main class="reader" id="reader"><div class="wrap">${p ? `
       <div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}</div>
       <div class="card text" id="ptext">${renderText(p)}</div>
@@ -365,6 +399,16 @@ function select(p, gi, scroll) {
 }
 
 function wire(p) {
+  const pqi = document.getElementById('pq');
+  if (pqi) {
+    pqi.oninput = () => {
+      S.pq = pqi.value;
+      const pos = pqi.selectionStart;
+      render(true);
+      const n = document.getElementById('pq');
+      if (n) { n.focus(); n.setSelectionRange(pos, pos); }
+    };
+  }
   app.querySelectorAll('.posts button').forEach(b => b.onclick = () => goto(b.dataset.sid));
   if (!p) return;
   app.querySelectorAll('.s,.lbl').forEach(el => el.onclick = () => select(p, Number(el.dataset.g)));

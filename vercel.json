@@ -14,6 +14,9 @@
     { "source": "/code", "destination": { "service": "coding" } },
     { "source": "/code/(.*)", "destination": { "service": "coding" } },
     { "source": "/api/coding/(.*)", "destination": { "service": "coding" } },
+    { "source": "/code-80", "destination": { "service": "coding" } },
+    { "source": "/code-80/(.*)", "destination": { "service": "coding" } },
+    { "source": "/api/coding-80/(.*)", "destination": { "service": "coding" } },
     { "source": "/(.*)", "destination": { "service": "swipe" } }
   ]
 }

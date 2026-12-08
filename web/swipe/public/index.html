@@ -170,26 +170,30 @@ mark{padding:0 3px;border-radius:4px;font-weight:500}
 .toast.show{opacity:1}
 .hidden{display:none!important}
 .app-nav{border-bottom:1px solid var(--line);background:var(--bg)}
-.app-nav-inner{max-width:720px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.app-brand{font-weight:700;font-size:13.5px;color:var(--fg);letter-spacing:-.01em;text-decoration:none}
+.app-nav-inner{max-width:860px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.app-brand{font-weight:700;font-size:13.5px;color:var(--fg);letter-spacing:-.01em;text-decoration:none;flex:none}
 .app-brand:hover{text-decoration:none}
-.app-nav-links{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none}
+.app-nav-links{display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none}
 .app-nav-links::-webkit-scrollbar{display:none}
-.app-nav-link{padding:5px 11px;border-radius:999px;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;text-decoration:none}
+.app-nav-link{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--muted);border:1px solid transparent;white-space:nowrap;text-decoration:none;transition:background 150ms cubic-bezier(.23,1,.32,1),color 150ms cubic-bezier(.23,1,.32,1),transform 140ms cubic-bezier(.23,1,.32,1)}
+.app-nav-link:active{transform:scale(.98)}
 .app-nav-link:hover{color:var(--fg);background:var(--sunk);text-decoration:none}
-.app-nav-link.on{background:var(--fg);color:var(--bg);font-weight:600}
+.app-nav-link.on{background:var(--surface);color:var(--fg);border-color:var(--fg);font-weight:650}
+.st-n{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--sunk);color:var(--muted);line-height:1}
+.app-nav-link.on .st-n{background:var(--fg);color:var(--bg)}
+.st-c{font-size:11px;color:var(--faint);font-weight:400}
+.app-nav-link.on .st-c{color:var(--muted)}
 </style>
 </head>
 <body>
-<nav class="app-nav hidden" id="appNav" aria-label="بخش‌های پروژه">
+<nav class="app-nav hidden" id="appNav" aria-label="مراحل پروژه">
   <div class="app-nav-inner">
     <a class="app-brand ltr" href="/">Saintiment</a>
     <div class="app-nav-links">
-      <a class="app-nav-link on" data-nav="swipe" href="/">غربالگری</a>
-      <a class="app-nav-link" data-nav="kept" href="/kept">منتخب‌ها</a>
-      <a class="app-nav-link" data-nav="code" href="/code/">کدگذاری</a>
-      <a class="app-nav-link" data-nav="compare" href="/code/compare">مقایسه</a>
-      <a class="app-nav-link" data-nav="codes" href="/code/codes">نقشهٔ کدها</a>
+      <a class="app-nav-link on" data-nav="swipe" href="/"><span class="st-n">۱</span> غربالگری <span class="st-c">۱٬۸۵۸</span></a>
+      <a class="app-nav-link" data-nav="kept" href="/kept"><span class="st-n">۲</span> منتخب‌ها <span class="st-c">۳۹۵</span></a>
+      <a class="app-nav-link" data-nav="code" href="/code/"><span class="st-n">۳</span> کدگذاری ۵۰</a>
+      <a class="app-nav-link" data-nav="code80" href="/code-80/"><span class="st-n">۴</span> کدگذاری ۸۰</a>
     </div>
   </div>
 </nav>
@@ -599,7 +603,12 @@ function showScreen(id) {
   if (nav) {
     nav.classList.toggle('hidden', id === 'loginScreen');
     const activeKey = id === 'keptScreen' ? 'kept' : 'swipe';
-    nav.querySelectorAll('.app-nav-link').forEach(a => a.classList.toggle('on', a.dataset.nav === activeKey));
+    nav.querySelectorAll('.app-nav-link').forEach(a => {
+      const active = a.dataset.nav === activeKey;
+      a.classList.toggle('on', active);
+      if (active) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
   }
   window.scrollTo(0, 0);
 }

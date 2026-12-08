@@ -273,6 +273,19 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
     } catch (e) { fail(e); return false; }
   }
 
+  async function syncFromStage50() {
+    if (!backend.syncCodebook) return;
+    try {
+      const r = await track(backend.syncCodebook(coderId));
+      setWs(w => ({ ...w, themes: r.themes, codes: r.codes }));
+      if (r.added_themes === 0 && r.added_codes === 0) {
+        toast('همهٔ کدها و تم‌های مرحلهٔ ۵۰ از قبل موجود است');
+      } else {
+        toast(`${r.added_codes.toLocaleString('fa-IR')} کد و ${r.added_themes.toLocaleString('fa-IR')} تم از مرحلهٔ ۵۰ اضافه شد`);
+      }
+    } catch (e) { fail(e); }
+  }
+
   const sync: 'ok' | 'wait' | 'bad' = pending > 0 ? 'wait' : failed ? 'bad' : 'ok';
 
   const derived = useMemo(() => {
@@ -292,7 +305,7 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
     ws, derived, loadError, reload: load, sync, undo,
     addHighlight, changeHighlightCode, deleteHighlight, deleteHighlights,
     createCode, updateCode, mergeCode, deleteCode, findByLabel,
-    createTheme, deleteTheme, setStatus,
+    createTheme, deleteTheme, setStatus, syncFromStage50,
   };
 }
 

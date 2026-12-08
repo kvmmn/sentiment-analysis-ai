@@ -20,13 +20,16 @@ Project and privacy contact: Kaveh Momeni — [kaveh.momeni@gmail.com](mailto:ka
 
 The Telegram group **Sentiment Analysis AI** is the team's main communication channel for now.
 
-## Review the posts
+## Team workflow stages on Vercel
 
-The hosted team app is [https://saintiment.vercel.app/](https://saintiment.vercel.app/). Sign in with the shared team password. Each person reviews an assigned share of the 1,858 Apify posts and marks keep or reject. Decisions are stored in Neon `_saintiment_swipe_team_db`.
+The hosted team app ([https://saintiment.vercel.app/](https://saintiment.vercel.app/)) is organized into four numbered top-level stage tabs across every screen (protected by the shared team password; post texts stay in Neon, never in this public repository):
 
-Kept posts, one at a time, with a filter for who kept the post: [https://saintiment.vercel.app/kept](https://saintiment.vercel.app/kept). The download from that page is `saintiment_kept_posts.json` for the current filter. It contains post fields and does not include who selected the post.
+1. **Stage 1 — Screening (`/`):** Each reviewer screens an assigned share of the 1,858 Apify posts (`keep` or `reject`), stored in Neon `_saintiment_swipe_team_db`.
+2. **Stage 2 — Kept posts (`/kept`):** Browse kept posts with a who-kept filter and export `saintiment_kept_posts.json` (reviewer-stripped).
+3. **Stage 3 — Initial Coding, 50 posts (`/code/`):** Calibration coding sample `S01`–`S50` ([sampling & provenance](experiments/2026-11-25-initial-coding-sample-50.md)) stored in Neon `_saintiment_coding_db`, with Studio (`/code/`), Compare (`/code/compare`), and Code Map (`/code/codes`).
+4. **Stage 4 — Main Coding, 80 posts (`/code-80/`):** Fresh stratified sample `C01`–`C80` drawn from the 329 remaining eligible `keep` posts ([sampling & provenance](experiments/2026-12-07-main-coding-sample-80.md)) stored in Neon `_saintiment_coding_80_db`, pre-seeded with each coder's themes and codes from Stage 3 and including Studio (`/code-80/`), Compare (`/code-80/compare`), and Code Map (`/code-80/codes`).
 
-How the app is built: [web/swipe/README.md](web/swipe/README.md). Post text stays in Neon, not in this public repository.
+How the apps are built: [web/swipe/README.md](web/swipe/README.md) and [web/coding-studio-src/README.md](web/coding-studio-src/README.md). Post text stays in Neon, not in this public repository.
 
 The HTML page [docs/swipe-review.html](docs/swipe-review.html) is a separate local review screen. It is not the Vercel app. As of the database read on 12 November 2026, its Neon table `curation_decisions` on `_saintiment_apify_three_layer_db` had **0 rows**. The keep/reject counts below are from the team app database, not from that local screen.
 

@@ -128,6 +128,23 @@ button:disabled { opacity: .45; cursor: default; }
 ::selection { background: var(--sel); }
 }
 
+/* Unified minimal numbered 4-stage Project Tabs + Stage Sub-Navigation */
+.stage-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.stage-nav::-webkit-scrollbar { display: none; }
+.stage-tab { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 500; color: var(--muted); border: 1px solid transparent; white-space: nowrap; text-decoration: none; transition: background 150ms cubic-bezier(.23,1,.32,1), color 150ms cubic-bezier(.23,1,.32,1), transform 140ms cubic-bezier(.23,1,.32,1); }
+.stage-tab:active { transform: scale(.98); }
+.stage-tab:hover { background: var(--sunk); color: var(--ink); text-decoration: none; }
+.stage-tab-on { background: var(--paper); color: var(--ink); border-color: var(--ink); font-weight: 600; }
+.stage-num { display: inline-grid; place-items: center; width: 17px; height: 17px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: var(--sunk); color: var(--muted); line-height: 1; }
+.stage-tab-on .stage-num { background: var(--ink); color: var(--paper); }
+.stage-cnt { font-size: 11px; color: var(--faint); font-weight: 400; }
+.stage-tab-on .stage-cnt { color: var(--muted); }
+.stage-nav-compact .stage-cnt { display: none; }
+.sub-nav { display: inline-flex; align-items: center; gap: 2px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--paper); }
+.sub-tab { padding: 3px 10px; border-radius: 6px; font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; text-decoration: none; transition: background 150ms cubic-bezier(.23,1,.32,1), color 150ms cubic-bezier(.23,1,.32,1); }
+.sub-tab:hover { color: var(--ink); text-decoration: none; }
+.sub-tab-on { background: var(--card); color: var(--ink); font-weight: 650; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+
 /* Entry to the compare page: one distinct style everywhere it is linked. */
 .compare-link { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--accent); border: 1.5px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); white-space: nowrap; text-decoration: none; }
 .compare-link:hover { background: var(--accent); color: var(--card); }

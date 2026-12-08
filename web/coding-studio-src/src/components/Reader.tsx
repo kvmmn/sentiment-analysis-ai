@@ -156,6 +156,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     <CodePicker
       key={`${draft.source}-${draft.pIdx}-${draft.start}-${draft.end}`}
       codes={pickerCodes}
+      themes={ws!.themes}
       counts={derived!.countByCode}
       applied={applied}
       focusToken={draft.anchor}

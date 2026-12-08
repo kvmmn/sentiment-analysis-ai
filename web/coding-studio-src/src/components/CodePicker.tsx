@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Code } from '@/lib/types';
+import type { Code, Theme } from '@/lib/types';
 import { colorVar, fa } from '@/lib/text';
 import type { CodeRef } from '@/lib/useStudio';
 
 interface Props {
   codes: Code[]; // "recently used" order
+  themes?: Theme[];
   counts: Map<number, number>;
   applied: Set<number>; // codes already on this exact passage
   onToggle: (ref: CodeRef, on: boolean) => void;
@@ -17,7 +18,7 @@ const RECENT = 6;
 
 // Compact tag bar: tags already on the passage (pinned), recent tags one tap away, and one input.
 // Suggestions appear only while typing, so the text around the passage stays visible.
-export function CodePicker({ codes, counts, applied, onToggle, onClose, focusToken, dropUp }: Props) {
+export function CodePicker({ codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp }: Props) {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -27,17 +28,22 @@ export function CodePicker({ codes, counts, applied, onToggle, onClose, focusTok
   // Recent row is fixed at open time so chips do not jump while toggling.
   const recentIds = useRef(codes.filter(c => !applied.has(c.id)).slice(0, RECENT).map(c => c.id));
   const byId = useMemo(() => new Map(codes.map(c => [c.id, c])), [codes]);
+  const themeById = useMemo(() => new Map((themes || []).map(t => [t.id, t.name])), [themes]);
   const pinned = codes.filter(c => applied.has(c.id));
   const recent = recentIds.current.map(id => byId.get(id)).filter((c): c is Code => Boolean(c) && !applied.has(c!.id));
 
   const query = q.trim().toLowerCase();
   const matches = useMemo(() => {
     if (!query) return [];
-    const list = codes.filter(c => c.label.toLowerCase().includes(query));
+    const list = codes.filter(c => {
+      if (c.label.toLowerCase().includes(query)) return true;
+      const tName = c.theme_id != null ? (themeById.get(c.theme_id) || '') : '';
+      return tName.toLowerCase().includes(query);
+    });
     return list.sort((a, b) =>
       Number(a.label.toLowerCase() !== query) - Number(b.label.toLowerCase() !== query) ||
       Number(!a.label.toLowerCase().startsWith(query)) - Number(!b.label.toLowerCase().startsWith(query))).slice(0, 6);
-  }, [codes, query]);
+  }, [codes, query, themeById]);
   const exact = matches.find(c => c.label.toLowerCase() === query);
   const rows: ({ kind: 'code'; code: Code } | { kind: 'new'; label: string })[] = [
     ...matches.map(code => ({ kind: 'code' as const, code })),
@@ -112,6 +118,9 @@ export function CodePicker({ codes, counts, applied, onToggle, onClose, focusTok
                   <>
                     <i className="h-2 w-2 flex-none rounded-full" style={{ background: colorVar(r.code.color_idx).fg }} />
                     <span className="ltr min-w-0 flex-1 truncate font-mono" dir="ltr">{r.code.label}</span>
+                    {r.code.theme_id != null && themeById.get(r.code.theme_id) && (
+                      <span className="max-w-[80px] truncate rounded-[3px] bg-[var(--paper)] px-1.5 text-[10px] text-[var(--muted)]">{themeById.get(r.code.theme_id)}</span>
+                    )}
                     {applied.has(r.code.id) ? <span className="text-[11px] text-[var(--ok)]">✓</span> : <span className="text-[11px] text-[var(--faint)]">{fa(counts.get(r.code.id))}</span>}
                   </>
                 )}

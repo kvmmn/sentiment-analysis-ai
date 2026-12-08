@@ -1,7 +1,15 @@
-// Links to the other screens of the team app (swipe screening and kept posts), as in v1,
-// plus the compare page, which gets its own distinct style (CompareLink).
-export const COMPARE_URL = '/code/compare';
-export const CODES_URL = '/code/codes';
+import { STAGE_CONFIG } from '@/lib/stage';
+
+// Stage-aware URLs for the active coding stage (/code or /code-80).
+export const COMPARE_URL = `${STAGE_CONFIG.basePath}/compare`;
+export const CODES_URL = `${STAGE_CONFIG.basePath}/codes`;
+
+const STAGES: { step: number; num: string; label: string; count?: string; href: string }[] = [
+  { step: 1, num: '۱', label: 'غربالگری', count: '۱٬۸۵۸', href: '/' },
+  { step: 2, num: '۲', label: 'منتخب‌ها', count: '۳۹۵', href: '/kept' },
+  { step: 3, num: '۳', label: 'کدگذاری ۵۰', href: '/code/' },
+  { step: 4, num: '۴', label: 'کدگذاری ۸۰', href: '/code-80/' },
+];
 
 export function CompareIcon({ size = 15 }: { size?: number }) {
   return (
@@ -20,12 +28,35 @@ export function CompareLink({ post, label = 'مقایسهٔ کدگذارها', c
   );
 }
 
+// Numbered 4-stage Project Tab Bar shared across all stages (1: Screening -> 4: Main 80 Coding).
 export function AppNav({ className = '' }: { className?: string }) {
   return (
-    <nav aria-label="بخش‌های پروژه" className={`items-center gap-1 text-[12.5px] ${className}`}>
-      <a href="/" className="rounded-[4px] px-2 py-1 text-[var(--muted)] hover:bg-[var(--sunk)] hover:text-[var(--ink)]">غربالگری</a>
-      <a href="/kept" className="rounded-[4px] px-2 py-1 text-[var(--muted)] hover:bg-[var(--sunk)] hover:text-[var(--ink)]">منتخب‌ها</a>
-      <a href="/code/" aria-current="page" className="rounded-[4px] px-2 py-1 font-semibold text-[var(--ink)]">کدگذاری</a>
+    <nav aria-label="مراحل پروژه" className={`stage-nav ${className}`}>
+      {STAGES.map(st => {
+        const active = st.step === STAGE_CONFIG.step;
+        return (
+          <a key={st.step} href={st.href} aria-current={active ? 'page' : undefined}
+            className={`stage-tab ${active ? 'stage-tab-on' : ''}`}>
+            <span className="stage-num">{st.num}</span>{' '}
+            <span>{st.label}</span>
+            {st.count && <>{' '}<span className="stage-cnt">{st.count}</span></>}
+          </a>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function StageSubNav({ active, coderId, post, className = '' }: { active: 'studio' | 'compare' | 'codes'; coderId?: number | null; post?: string | null; className?: string }) {
+  const base = STAGE_CONFIG.basePath;
+  const studioHref = coderId ? `${base}/#coder-${coderId}${post ? `/${encodeURIComponent(post)}` : ''}` : `${base}/`;
+  const compareHref = post ? `${COMPARE_URL}#${encodeURIComponent(post)}` : COMPARE_URL;
+  const codesHref = coderId ? `${CODES_URL}#c=${coderId}` : CODES_URL;
+  return (
+    <nav aria-label="نماهای این مرحله" className={`sub-nav ${className}`}>
+      <a href={studioHref} aria-current={active === 'studio' ? 'page' : undefined} className={`sub-tab ${active === 'studio' ? 'sub-tab-on' : ''}`}>استودیو</a>{' '}
+      <a href={compareHref} aria-current={active === 'compare' ? 'page' : undefined} className={`sub-tab ${active === 'compare' ? 'sub-tab-on' : ''}`}>مقایسه</a>{' '}
+      <a href={codesHref} aria-current={active === 'codes' ? 'page' : undefined} className={`sub-tab ${active === 'codes' ? 'sub-tab-on' : ''}`}>نقشهٔ کدها</a>
     </nav>
   );
 }
