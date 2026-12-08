@@ -6,7 +6,7 @@
   "engines": { "node": "24.x" },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test kept-export.test.js server-auth.test.js"
+    "test": "node --test kept-export.test.js server-auth.test.js ../shared/app-shell/app-shell.test.js"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",

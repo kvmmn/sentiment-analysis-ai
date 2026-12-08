@@ -138,11 +138,17 @@
         ? linkBtn(data.surfaces?.github_pages?.url, 'باز کردن هاب GitHub Pages', false)
         : linkBtn(data.surfaces?.vercel_hub?.url, 'باز کردن زبانهٔ وضعیت Vercel', true);
 
-    return `
-<header class="hub-top">
-  <a class="hub-brand ltr" href="${esc(surface === 'vercel' ? '/hub' : './')}">
+    // Vercel /hub sits under the shared app shell, so skip the duplicate brand row there.
+    const suppressBrand = !!(opts.suppressBrand || surface === 'vercel');
+    const brandBlock = suppressBrand
+      ? ''
+      : `<a class="hub-brand ltr" href="${esc(surface === 'vercel' ? '/hub' : './')}">
     <i class="hub-dot" aria-hidden="true"></i>${esc(data.project || 'Saintiment')}
-  </a>
+  </a>`;
+
+    return `
+<header class="hub-top${suppressBrand ? ' hub-top-shell' : ''}">
+  ${brandBlock}
   <div class="hub-pills">
     <span class="pill accent">هاب وضعیت</span>
     <span class="pill">به‌روز ${esc(data.updated || 'TODO')}</span>

@@ -61,6 +61,11 @@ a:hover { text-decoration: underline; }
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
+.hub-top-shell {
+  justify-content: flex-end;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
 .hub-brand {
   display: inline-flex;
   align-items: center;

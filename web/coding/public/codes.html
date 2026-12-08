@@ -7,6 +7,7 @@
 <link rel="preload" href="/code/fonts/estedad-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/code/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/code/fonts/fonts.css?v=2">
+<link rel="stylesheet" href="/code/app-shell/app-shell.css">
 <style>
 :root{
   --bg:#f7f6f2;--panel:#ffffff;--subbar:#faf9f6;--sunk:#f1efe9;--line:#e5e2da;--ink:#181b20;--muted:#5f6672;--faint:#8b919c;--accent:#0f766e;--accent-soft:#edf6f5;--accent-line:#b8ded9;--nav-h:52px;
@@ -19,32 +20,12 @@ html,body{margin:0;overflow-x:clip}
 body{background:var(--bg);color:var(--ink);font:14px/1.7 var(--font-ui,system-ui,sans-serif)}
 button,input,select{font:inherit;color:inherit}
 a{color:inherit}
-.global-header{position:sticky;top:0;z-index:40;width:100%;height:var(--nav-h);padding:0 20px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.brand-link{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:var(--ink);letter-spacing:-.01em;text-decoration:none;flex:none}
-.brand-dot{width:7px;height:7px;border-radius:999px;background:var(--accent);flex:none}
-.nav-div{width:1px;height:18px;background:var(--line);flex:none}
-.stage-nav{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none}
-.stage-nav::-webkit-scrollbar{display:none}
-.stage-tab{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--muted);border:1px solid transparent;white-space:nowrap;text-decoration:none;transition:background 150ms cubic-bezier(.23,1,.32,1),color 150ms cubic-bezier(.23,1,.32,1),transform 140ms cubic-bezier(.23,1,.32,1)}
-.stage-tab:active{transform:scale(.98)}
-.stage-tab:hover{background:var(--sunk);color:var(--ink)}
-.stage-tab[aria-current="page"]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent-line);font-weight:650}
-.stage-num{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--sunk);color:var(--muted);line-height:1}
-.stage-tab[aria-current="page"] .stage-num{background:var(--accent);color:#fff}
-.stage-cnt{font-size:11px;color:var(--faint);font-weight:400}
-.stage-tab[aria-current="page"] .stage-cnt{color:var(--accent)}
-.sub-nav{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--sunk);flex:none}
-.sub-tab{padding:3px 10px;border-radius:6px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;text-decoration:none}
-.sub-tab:hover{color:var(--ink)}
-.sub-tab[aria-current="page"]{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(24,27,32,.07)}
-.work-bar{position:sticky;top:var(--nav-h);z-index:30;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 20px;background:var(--subbar);border-bottom:1px solid var(--line)}
+
+.work-bar{position:sticky;top:var(--shell-stack-h,calc(var(--nav-h) + 40px));z-index:30;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 20px;background:var(--subbar);border-bottom:1px solid var(--line)}
 .work-bar h1{font-size:14px;margin:0;white-space:nowrap}
 .spacer{flex:1}
-@media (max-width:839px){.sub-nav-desk{display:none}}
-@media (min-width:840px){.sub-nav-mob{display:none}}
-@media (max-width:639px){:root{--nav-h:50px}.global-header{padding:0 12px;gap:8px}.work-bar{padding:6px 12px;gap:6px}}
-@media (max-width:540px){.stage-cnt{display:none}}
-@media (max-width:480px){.stage-tab{padding:3px 8px;font-size:12px;gap:4px}}
+
+@media (max-width:639px){:root{--nav-h:50px}.work-bar{padding:6px 12px;gap:6px}}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{display:inline-flex;align-items:center;gap:7px;padding:4px 13px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:13px;text-decoration:none}
 .tab[aria-current=true]{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 10%,#fff);font-weight:650}
@@ -94,45 +75,34 @@ summary:hover{color:var(--ink)}
 .q:last-child{border-bottom:0}
 .qt{direction:ltr;text-align:left;font:13.5px/1.6 var(--font-read,Georgia,serif);color:#3a3f46}
 .empty{color:var(--muted);font-size:13px}
-.center{display:grid;place-items:center;min-height:calc(100vh - 96px)}
+.center{display:grid;place-items:center;min-height:calc(100vh - var(--shell-chrome-h, 136px))}
 .login{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px;width:320px;display:grid;gap:10px}
 .login input{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .login button,.btn{border:0;border-radius:6px;padding:8px 12px;background:var(--ink);color:#fff;cursor:pointer}
 .err{color:#c92a2a;font-size:12.5px;min-height:1em}
 mark{background:#fde68a;color:inherit;border-radius:2px}
 @media (max-width:700px){.mrow{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}main{padding:16px 12px 60px}.tools input[type=search]{max-width:none;width:100%;flex:1 1 100%}}
-@media print{.global-header,.work-bar,.tools,#syncBtn{display:none}body{background:#fff}.code{break-inside:avoid}details{display:none}}
+@media print{#app-shell-root,.global-header,.tools-subnav,.work-bar,.tools,#syncBtn{display:none}body{background:#fff}.code{break-inside:avoid}details{display:none}}
 </style>
 </head>
 <body>
-<header class="global-header">
-  <a href="/hub" class="brand-link ltr"><i class="brand-dot" aria-hidden="true"></i>Saintiment</a><span class="nav-div" aria-hidden="true"></span>
-  <nav class="stage-nav" aria-label="مراحل پروژه">
-    <a class="stage-tab" href="/hub">وضعیت</a>
-    <a class="stage-tab" href="/"><span class="stage-num">۱</span> غربالگری <span class="stage-cnt">۱٬۸۵۸</span></a>
-    <a class="stage-tab" href="/kept"><span class="stage-num">۲</span> منتخب‌ها <span class="stage-cnt">۳۹۵</span></a>
-    <a class="stage-tab" data-stage="3" href="/code/"><span class="stage-num">۳</span> کدگذاری ۵۰</a>
-    <a class="stage-tab" data-stage="4" href="/code-80/"><span class="stage-num">۴</span> کدگذاری ۸۰</a>
-  </nav>
-  <nav class="sub-nav sub-nav-desk" aria-label="نماهای این مرحله">
-    <a class="sub-tab" data-sub="studio" href="/code/">استودیو</a>
-    <a class="sub-tab" data-sub="compare" href="/code/compare">مقایسه</a>
-    <a class="sub-tab" data-sub="codes" href="/code/codes" aria-current="page">نقشهٔ کدها</a>
-  </nav>
-</header>
+<div id="app-shell-root"></div>
 <div class="work-bar">
   <h1 id="pageTitle">نقشهٔ کدها</h1>
-  <nav class="sub-nav sub-nav-mob" aria-label="نماهای این مرحله">
-    <a class="sub-tab" data-sub="studio" href="/code/">استودیو</a>
-    <a class="sub-tab" data-sub="compare" href="/code/compare">مقایسه</a>
-    <a class="sub-tab" data-sub="codes" href="/code/codes" aria-current="page">نقشهٔ کدها</a>
-  </nav>
   <span class="spacer"></span>
   <div class="tabs" id="tabs" role="tablist" aria-label="کدگذار"></div>
   <button type="button" class="chip" id="syncBtn" title="داده‌ها مستقیم از پایگاه داده خوانده می‌شود؛ هر ۳۰ ثانیه و هر بار که به این زبانه برمی‌گردید خودکار به‌روز می‌شود">⟳ <span id="syncTxt">—</span></button>
 </div>
 <main id="app"><div class="center empty">در حال بارگذاری…</div></main>
 
+<script src="/code/app-shell/app-shell.js"></script>
+<script>
+SaintimentShell.mount("#app-shell-root", SaintimentShell.autoOptions({
+  codingSubnav: "codes",
+  logout: location.pathname.startsWith("/code-80") ? "/api/coding-80/logout" : "/api/coding/logout",
+  onLoggedOut: function () { location.assign(location.pathname.startsWith("/code-80") ? "/code-80/" : "/code/"); }
+}));
+</script>
 <script>
 (() => {
 const IS_80 = location.pathname.startsWith('/code-80');
@@ -141,12 +111,6 @@ const API = IS_80 ? '/api/coding-80' : '/api/coding';
 const STAGE_LABEL = IS_80 ? 'کدگذاری ۸۰' : 'کدگذاری ۵۰';
 document.title = `نقشهٔ کدها · ${STAGE_LABEL} · Saintiment`;
 document.getElementById('pageTitle').textContent = `نقشهٔ کدها · ${STAGE_LABEL}`;
-const activeStage = document.querySelector(`.stage-tab[data-stage="${IS_80 ? 4 : 3}"]`);
-activeStage?.setAttribute('aria-current', 'page');
-activeStage?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
-document.querySelectorAll('.sub-nav a[data-sub="studio"]').forEach(a => { a.href = `${BASE}/`; });
-document.querySelectorAll('.sub-nav a[data-sub="compare"]').forEach(a => { a.href = `${BASE}/compare`; });
-document.querySelectorAll('.sub-nav a[data-sub="codes"]').forEach(a => { a.href = `${BASE}/codes`; });
 
 const CC = { 1:'#2563c9', 2:'#c2410c', 3:'#15803d' };   // coder colours, as on the compare page
 const app = document.getElementById('app');

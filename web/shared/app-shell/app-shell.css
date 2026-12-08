@@ -1,0 +1,216 @@
+/* Saintiment shared app shell — sticky brand + stage stepper.
+   Canonical source: web/shared/app-shell/. Sync into public/app-shell/ copies. */
+:root {
+  --shell-nav-h: 52px;
+  --tools-subnav-h: 40px;
+  --shell-stack-h: calc(var(--shell-nav-h) + var(--tools-subnav-h));
+  /* Pages that already use --nav-h for sticky offsets keep working */
+  --nav-h: var(--shell-nav-h);
+  --shell-bg: #f7f6f2;
+  --shell-panel: #ffffff;
+  --shell-subbar: #faf9f6;
+  --shell-sunk: #f1efe9;
+  --shell-line: #e5e2da;
+  --shell-ink: #181b20;
+  --shell-muted: #5f6672;
+  --shell-faint: #8b919c;
+  --shell-accent: #0f766e;
+  --shell-accent-soft: #edf6f5;
+  --shell-accent-line: #b8ded9;
+}
+
+.global-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  height: var(--shell-nav-h, var(--nav-h, 52px));
+  flex: none;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--shell-line, var(--line, #e5e2da));
+  box-sizing: border-box;
+}
+
+.brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--shell-ink, var(--ink, var(--fg, #181b20)));
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  flex: none;
+}
+.brand-link:hover { text-decoration: none; color: var(--shell-accent, var(--accent, #0f766e)); }
+.brand-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--shell-accent, var(--accent, #0f766e));
+  flex: none;
+  display: inline-block;
+}
+.nav-div {
+  width: 1px;
+  height: 18px;
+  background: var(--shell-line, var(--line, #e5e2da));
+  flex: none;
+}
+
+.stage-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.stage-nav::-webkit-scrollbar { display: none; }
+
+.stage-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--shell-muted, var(--muted, #5f6672));
+  border: 1px solid transparent;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1), transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.stage-tab:active { transform: scale(0.98); }
+.stage-tab:hover {
+  background: var(--shell-sunk, var(--sunk, #f1efe9));
+  color: var(--shell-ink, var(--ink, var(--fg, #181b20)));
+  text-decoration: none;
+}
+.stage-tab-on,
+.stage-tab[aria-current="page"],
+.stage-tab.on {
+  background: var(--shell-accent-soft, var(--accent-soft, #edf6f5));
+  color: var(--shell-ink, var(--ink, var(--fg, #181b20)));
+  border-color: var(--shell-accent-line, var(--accent-line, #b8ded9));
+  font-weight: 650;
+}
+
+.stage-num {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--shell-sunk, var(--sunk, #f1efe9));
+  color: var(--shell-muted, var(--muted, #5f6672));
+  line-height: 1;
+}
+.stage-tab-on .stage-num,
+.stage-tab[aria-current="page"] .stage-num,
+.stage-tab.on .stage-num {
+  background: var(--shell-accent, var(--accent, #0f766e));
+  color: #fff;
+}
+
+.stage-cnt {
+  font-size: 11px;
+  color: var(--shell-faint, var(--faint, #8b919c));
+  font-weight: 400;
+}
+.stage-tab-on .stage-cnt,
+.stage-tab[aria-current="page"] .stage-cnt,
+.stage-tab.on .stage-cnt {
+  color: var(--shell-accent, var(--accent, #0f766e));
+}
+
+.shell-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-inline-start: auto;
+}
+
+.shell-logout {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--shell-muted, var(--muted, #5f6672));
+  border: 1px solid var(--shell-line, var(--line, #e5e2da));
+  background: var(--shell-panel, var(--panel, var(--card, #fff)));
+  white-space: nowrap;
+  cursor: pointer;
+}
+.shell-logout:hover {
+  background: var(--shell-sunk, var(--sunk, #f1efe9));
+  color: var(--shell-ink, var(--ink, #181b20));
+}
+
+/* Coding tools secondary bar — under the shared header only on coding routes */
+.tools-subnav {
+  position: sticky;
+  top: var(--shell-nav-h, var(--nav-h, 52px));
+  z-index: 35;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 16px;
+  background: var(--shell-subbar, var(--subbar, #faf9f6));
+  border-bottom: 1px solid var(--shell-line, var(--line, #e5e2da));
+  box-sizing: border-box;
+}
+
+.sub-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--shell-line, var(--line, #e5e2da));
+  border-radius: 8px;
+  padding: 2px;
+  background: var(--shell-sunk, var(--sunk, #f1efe9));
+  flex: none;
+}
+.sub-tab {
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--shell-muted, var(--muted, #5f6672));
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 150ms cubic-bezier(0.23, 1, 0.32, 1), color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.sub-tab:hover { color: var(--shell-ink, var(--ink, #181b20)); text-decoration: none; }
+.sub-tab-on,
+.sub-tab[aria-current="page"] {
+  background: var(--shell-panel, var(--panel, var(--card, #fff)));
+  color: var(--shell-ink, var(--ink, #181b20));
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(24, 27, 32, 0.07);
+}
+
+.global-header.shell-hidden,
+.tools-subnav.shell-hidden { display: none !important; }
+
+@media (max-width: 639px) {
+  :root { --shell-nav-h: 50px; }
+  .global-header { padding: 0 12px; gap: 8px; }
+  .tools-subnav { padding: 4px 12px; }
+}
+@media (max-width: 540px) { .stage-cnt { display: none; } }
+@media (max-width: 480px) { .stage-tab { padding: 3px 8px; font-size: 12px; gap: 4px; } }

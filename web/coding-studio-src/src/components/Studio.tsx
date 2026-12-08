@@ -10,7 +10,7 @@ import { Codebook, type ConfirmReq } from './Codebook';
 import { ConfirmDialog, ShortcutsDialog } from './Dialogs';
 import { useToast } from './Toasts';
 import { ThemeToggle } from './ThemeToggle';
-import { GlobalHeader, StageSubNav } from './AppNav';
+import { GlobalHeader, ToolsSubnav } from './AppNav';
 
 interface Props {
   backend: Backend;
@@ -150,8 +150,9 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
 
   return (
     <div className={`studio flex h-[100dvh] flex-col ${focusCode ? 'focus-mode' : ''}`} data-focus={focusCode ?? undefined}>
-      <GlobalHeader activeView="studio" coderId={coderId} post={post?.sample_id} demoMode={backend.mode === 'demo'} />
-      {/* Secondary context & action bar */}
+      <GlobalHeader demoMode={backend.mode === 'demo'} />
+      {backend.mode === 'remote' && <ToolsSubnav active="studio" coderId={coderId} post={post?.sample_id} />}
+      {/* Page tools bar under the shared shell (not a second brand/stepper) */}
       <div className="work-bar">
         <button type="button" className="icon" onClick={onBack} aria-label="بازگشت به کدگذارها" title="بازگشت به کدگذارها">→</button>
         <div className="flex items-center gap-2">
@@ -183,7 +184,6 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
             )}
           </div>
         </div>
-        {backend.mode === 'remote' && <StageSubNav active="studio" coderId={coderId} post={post?.sample_id} className="w-full justify-center md:hidden" />}
       </div>
 
       {!ws ? (
