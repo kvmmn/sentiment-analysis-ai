@@ -78,7 +78,7 @@ test('public UI has the kept page, who-kept filter, and download control', () =>
   assert.match(html, /SaintimentShell\.mount/);
   assert.match(shellJs, /id="appNav"/);
   assert.match(shellJs, /href: '\/hub'/);
-  assert.match(shellJs, /href: '\/'/);
+  assert.match(shellJs, /href: '\/swipe'/);
   assert.match(shellJs, /href: '\/kept'/);
   assert.match(shellJs, /href: '\/code\/'/);
   assert.match(shellJs, /href: '\/code-80\/'/);
@@ -110,6 +110,25 @@ test('Express serves /kept as the same app shell', async () => {
     const text = await res.text();
     assert.match(text, /id="keptScreen"/);
     assert.match(text, /id="reviewScreen"/);
+  });
+});
+
+test('root redirects to /hub; screening stays on /swipe', async () => {
+  await withServer(async base => {
+    const root = await fetch(base + '/', { redirect: 'manual' });
+    assert.equal(root.status, 302);
+    assert.equal(root.headers.get('location'), '/hub');
+
+    const indexHtml = await fetch(base + '/index.html', { redirect: 'manual' });
+    assert.equal(indexHtml.status, 302);
+    assert.equal(indexHtml.headers.get('location'), '/hub');
+
+    const swipe = await fetch(base + '/swipe');
+    assert.equal(swipe.status, 200);
+    const text = await swipe.text();
+    assert.match(text, /id="reviewScreen"/);
+    assert.match(text, /id="keptScreen"/);
+    assert.match(text, /SaintimentShell\.mount/);
   });
 });
 

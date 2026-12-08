@@ -8,7 +8,7 @@
   var HUB = { key: 'hub', href: '/hub', label: 'هاب وضعیت' };
 
   var STAGES = [
-    { key: 'swipe', num: '۱', label: 'غربالگری', shortLabel: 'غربال', count: '۱٬۸۵۸', href: '/' },
+    { key: 'swipe', num: '۱', label: 'غربالگری', shortLabel: 'غربال', count: '۱٬۸۵۸', href: '/swipe' },
     { key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
     { key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/', stage: 3 },
     { key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/', stage: 4 },
@@ -36,8 +36,10 @@
 
   function detectActive(pathname) {
     var p = String(pathname || '/').replace(/\/+$/, '') || '/';
-    if (p === '/hub') return 'hub';
+    // Root and /hub are the status hub; screening lives at /swipe.
+    if (p === '/hub' || p === '/') return 'hub';
     if (p === '/kept') return 'kept';
+    if (p === '/swipe') return 'swipe';
     if (p.indexOf('/code-80') === 0) return 'code80';
     if (p.indexOf('/code') === 0) return 'code';
     return 'swipe';
@@ -138,7 +140,7 @@
       if (!url) return;
       fetch(url, { method: 'POST', credentials: 'same-origin' }).finally(function () {
         if (opts.onLoggedOut) opts.onLoggedOut();
-        else location.assign('/');
+        else location.assign('/hub');
       });
     });
   }
