@@ -1067,3 +1067,11 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Verification:** `npm --prefix web/swipe test` (12/12, including shared shell unit tests); `npm --prefix web/coding test` (5/5); `npm --prefix web/coding-studio-src test` (11/11) + `typecheck` + `build`. No secrets. PR not merged.
 
 **Out of scope / unchanged:** soft cross-service SPA navigation; ethics anonymization; experiments cards; unpublishing GitHub Pages.
+
+## 77. Single hub-home icon in the shared app header (2026-12-08)
+
+**Request (Kaveh):** the shared sticky header had two home-like controls — brand text «Saintiment» and the «وضعیت» stage tab — both going to `/hub`. Replace both with one polished icon that keeps brand identity via tooltip/aria-label without a second competing link. Update the React Coding Studio mirror. Tests + brief project-log. New PR; do not merge.
+
+**Change:** canonical [`web/shared/app-shell/`](../web/shared/app-shell/) now mounts a single `.hub-home` control: SVG brand mark (two opposing corner brackets matching [`assets/sentiment-ai-logo.png`](../assets/sentiment-ai-logo.png)), `href="/hub"`, `title`/`aria-label` «هاب وضعیت», active state on the hub route. Stage stepper is stages ۱..۴ only. Synced public copies via `node web/shared/app-shell/sync.mjs`. React mirror in [`web/coding-studio-src/src/components/AppNav.tsx`](../web/coding-studio-src/src/components/AppNav.tsx) (`HubHomeIcon` + `GlobalHeader`).
+
+**Verification:** `npm --prefix web/swipe test` (12/12); `npm --prefix web/coding test` (5/5); `npm --prefix web/coding-studio-src test` (11/11) + `typecheck` + `build`. No secrets. PR not merged.

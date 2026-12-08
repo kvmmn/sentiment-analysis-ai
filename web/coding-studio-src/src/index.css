@@ -1,4 +1,4 @@
-/* Shared sticky brand + stage stepper + coding tools bar (canonical: web/shared/app-shell/). */
+/* Shared sticky hub-home icon + stage stepper + coding tools bar (canonical: web/shared/app-shell/). */
 @import '../../shared/app-shell/app-shell.css';
 
 @tailwind base;
