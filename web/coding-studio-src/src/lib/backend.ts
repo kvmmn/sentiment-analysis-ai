@@ -246,10 +246,9 @@ export function createDemoBackend(): Backend {
 
 export type Boot = { backend: Backend; authed: boolean } | { offline: true };
 
-// On the real site the API answers JSON (200 or 401). Anywhere else (a claude.ai artifact, a static preview) it does not.
+// On the real site the API answers JSON (200 or 401). Team UI always prefers the remote API path.
+// createDemoBackend() remains for unit/integration fixtures and non-http previews — not a user-facing mode.
 export async function detectBackend(): Promise<Boot> {
-  const params = new URLSearchParams(location.search);
-  if (params.has('demo')) return { backend: createDemoBackend(), authed: true };
   try {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 5000);
@@ -260,7 +259,7 @@ export async function detectBackend(): Promise<Boot> {
       if (res.status === 401) return { backend: createRemoteBackend(), authed: false };
     }
   } catch { /* falls through */ }
-  // Served from /code but the API did not answer: do not silently switch to demo data.
+  // Served from /code over http(s) but the API did not answer: stay offline (no demo chrome / ?demo entry).
   if (location.protocol.startsWith('http') && location.pathname.startsWith('/code')) return { offline: true };
   return { backend: createDemoBackend(), authed: true };
 }

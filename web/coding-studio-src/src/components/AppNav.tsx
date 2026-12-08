@@ -93,13 +93,8 @@ export function StageSubNav({ active, coderId, post, className = '' }: { active:
 
 /** Shared sticky header: hub-home icon + stage stepper + logout. Coding tools sit in ToolsSubnav below. */
 export function GlobalHeader({
-  demoMode,
   onLogout,
 }: {
-  activeView?: 'studio' | 'compare' | 'codes';
-  coderId?: number | null;
-  post?: string | null;
-  demoMode?: boolean;
   onLogout?: () => void;
 }) {
   return (
@@ -109,8 +104,7 @@ export function GlobalHeader({
       </a>
       <span className="nav-div" aria-hidden="true" />
       <AppNav />
-      {demoMode && <span className="demo-badge">حالت نمایشی</span>}
-      {!demoMode && onLogout && (
+      {onLogout && (
         <div className="shell-actions">
           <button type="button" className="shell-logout" onClick={onLogout}>خروج</button>
         </div>

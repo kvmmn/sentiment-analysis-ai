@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, createDemoBackend, detectBackend, errorText, type Backend } from '@/lib/backend';
+import { ApiError, detectBackend, errorText, type Backend } from '@/lib/backend';
 import type { Coder } from '@/lib/types';
 import { fa, safeStorage } from '@/lib/text';
 import { STAGE_CONFIG } from '@/lib/stage';
@@ -53,17 +53,24 @@ function Shell() {
     if (parseHash().coder && location.hash !== h) history.replaceState(null, '', h);
   }, []);
 
-  if (phase === 'boot') return <Center><p className="animate-pulse text-[var(--muted)]">در حال اتصال…</p></Center>;
+  if (phase === 'boot') {
+    return (
+      <ShellChrome>
+        <Center><p className="animate-pulse text-[var(--muted)]">در حال اتصال…</p></Center>
+      </ShellChrome>
+    );
+  }
   if (phase === 'offline') {
     return (
-      <Center>
-        <div className="grid max-w-sm gap-3 text-center">
-          <h1 className="text-[18px] font-bold">سرور پاسخ نداد</h1>
-          <p className="text-[13.5px] leading-7 text-[var(--muted)]">اتصال به API کدگذاری برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید. در حالت نمایشی هیچ چیز در پایگاه داده ذخیره نمی‌شود.</p>
-          <button type="button" className="btn" onClick={boot}>تلاش دوباره</button>
-          <button type="button" className="link text-[13px]" onClick={() => { setBackend(createDemoBackend()); setPhase('ready'); }}>ادامه در حالت نمایشی</button>
-        </div>
-      </Center>
+      <ShellChrome>
+        <Center>
+          <div className="grid max-w-sm gap-3 text-center">
+            <h1 className="text-[18px] font-bold">سرور پاسخ نداد</h1>
+            <p className="text-[13.5px] leading-7 text-[var(--muted)]">اتصال به API کدگذاری برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.</p>
+            <button type="button" className="btn" onClick={boot}>تلاش دوباره</button>
+          </div>
+        </Center>
+      </ShellChrome>
     );
   }
   if (phase === 'login' || !backend) return <Login backend={backend!} onDone={() => setPhase('ready')} />;
@@ -71,6 +78,17 @@ function Shell() {
     return <CoderStudio key={route.coder} backend={backend} coderId={route.coder} post={route.post} onBack={back} onUnauthorized={onUnauthorized} onPostChange={onPostChange} />;
   }
   return <CoderPicker backend={backend} onPick={openCoder} onLogout={async () => { await backend.logout(); setPhase('login'); }} onUnauthorized={onUnauthorized} />;
+}
+
+/** Stage stepper + coding tools stay reachable on every coding-route surface. */
+function ShellChrome({ children, onLogout }: { children: React.ReactNode; onLogout?: () => void }) {
+  return (
+    <div className="min-h-[100dvh]">
+      <GlobalHeader onLogout={onLogout} />
+      <ToolsSubnav active="studio" />
+      {children}
+    </div>
+  );
 }
 
 function Center({ children }: { children: React.ReactNode }) {
@@ -82,30 +100,32 @@ function Login({ backend, onDone }: { backend: Backend; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   return (
-    <div className="grid min-h-[100dvh] grid-rows-[1fr_auto] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
-      <div className="hidden flex-col justify-between border-e border-[var(--line)] bg-[var(--card)] p-10 lg:flex">
-        <span className="ltr font-mono text-[13px] text-[var(--muted)]">Saintiment / {STAGE_CONFIG.basePath.slice(1)}</span>
-        <div className="grid gap-3">
-          <span className="w-fit rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-0.5 text-[12px] font-semibold text-[var(--muted)]">
-            مرحلهٔ {fa(STAGE_CONFIG.step)} از ۴ · {STAGE_CONFIG.shortTitle}
-          </span>
-          <p className="max-w-md text-[26px] font-bold leading-[1.6]">متن را بخوانید، جمله را بزنید، کد بگذارید. بقیه‌اش با ما.</p>
+    <ShellChrome>
+      <div className="grid min-h-[calc(100dvh-var(--shell-stack-h,92px))] grid-rows-[1fr_auto] lg:grid-cols-[1.1fr_1fr] lg:grid-rows-1">
+        <div className="hidden flex-col justify-between border-e border-[var(--line)] bg-[var(--card)] p-10 lg:flex">
+          <span className="ltr font-mono text-[13px] text-[var(--muted)]">Saintiment / {STAGE_CONFIG.basePath.slice(1)}</span>
+          <div className="grid gap-3">
+            <span className="w-fit rounded-full border border-[var(--line)] bg-[var(--paper)] px-3 py-0.5 text-[12px] font-semibold text-[var(--muted)]">
+              مرحلهٔ {fa(STAGE_CONFIG.step)} از ۴ · {STAGE_CONFIG.shortTitle}
+            </span>
+            <p className="max-w-md text-[26px] font-bold leading-[1.6]">متن را بخوانید، جمله را بزنید، کد بگذارید. بقیه‌اش با ما.</p>
+          </div>
+          <span className="text-[12px] text-[var(--faint)]">{STAGE_CONFIG.title}</span>
         </div>
-        <span className="text-[12px] text-[var(--faint)]">{STAGE_CONFIG.title}</span>
+        <form className="grid content-center gap-4 p-6 sm:p-12" onSubmit={async e => {
+          e.preventDefault(); setBusy(true); setErr('');
+          try { await backend.login(pw); setPw(''); onDone(); } catch (x) {
+            setErr(x instanceof ApiError && x.code === 'wrong_password' ? 'رمز اشتباه است' : x instanceof ApiError && x.code === 'network' ? errorText(x) : 'خطای سرور؛ کمی بعد دوباره تلاش کنید');
+          } finally { setBusy(false); }
+        }}>
+          <h1 className="text-[22px] font-bold">ورود · {STAGE_CONFIG.shortTitle}</h1>
+          <label htmlFor="pw" className="text-[13px] text-[var(--muted)]">رمز تیم (همان رمز صفحهٔ غربالگری)</label>
+          <input id="pw" type="password" autoFocus required value={pw} onChange={e => setPw(e.target.value)} autoComplete="current-password" dir="ltr" className="field max-w-sm py-3 text-[16px]" aria-describedby="pw-err" />
+          <button type="submit" disabled={busy} className="btn max-w-sm py-3">{busy ? 'در حال ورود…' : 'ورود'}</button>
+          <p id="pw-err" role="alert" className="min-h-[1.5em] text-[13px] text-[var(--danger)]">{err}</p>
+        </form>
       </div>
-      <form className="grid content-center gap-4 p-6 sm:p-12" onSubmit={async e => {
-        e.preventDefault(); setBusy(true); setErr('');
-        try { await backend.login(pw); setPw(''); onDone(); } catch (x) {
-          setErr(x instanceof ApiError && x.code === 'wrong_password' ? 'رمز اشتباه است' : x instanceof ApiError && x.code === 'network' ? errorText(x) : 'خطای سرور؛ کمی بعد دوباره تلاش کنید');
-        } finally { setBusy(false); }
-      }}>
-        <h1 className="text-[22px] font-bold">ورود · {STAGE_CONFIG.shortTitle}</h1>
-        <label htmlFor="pw" className="text-[13px] text-[var(--muted)]">رمز تیم (همان رمز صفحهٔ غربالگری)</label>
-        <input id="pw" type="password" autoFocus required value={pw} onChange={e => setPw(e.target.value)} autoComplete="current-password" dir="ltr" className="field max-w-sm py-3 text-[16px]" aria-describedby="pw-err" />
-        <button type="submit" disabled={busy} className="btn max-w-sm py-3">{busy ? 'در حال ورود…' : 'ورود'}</button>
-        <p id="pw-err" role="alert" className="min-h-[1.5em] text-[13px] text-[var(--danger)]">{err}</p>
-      </form>
-    </div>
+    </ShellChrome>
   );
 }
 
@@ -129,8 +149,8 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
 
   return (
     <div className="min-h-[100dvh]">
-      <GlobalHeader demoMode={backend.mode === 'demo'} onLogout={backend.mode === 'remote' ? onLogout : undefined} />
-      {backend.mode === 'remote' && <ToolsSubnav active="studio" />}
+      <GlobalHeader onLogout={onLogout} />
+      <ToolsSubnav active="studio" />
       <ThemeToggle />
       <main className="mx-auto grid max-w-5xl gap-8 px-4 py-7 sm:px-5 sm:py-10 lg:grid-cols-[1fr_1.4fr]">
         <section>
@@ -140,36 +160,27 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
           <h1 className="mb-3 text-[24px] font-bold leading-snug">{STAGE_CONFIG.title}</h1>
           <p className="text-[14px] leading-8 text-[var(--muted)]">{STAGE_CONFIG.subtitle}</p>
           <p className="mt-2 text-[13px] leading-7 text-[var(--faint)]">هر کدگذار کدنامه و هایلایت‌های جدای خودش را دارد. پست‌ها برای همه یکسان است و اطلاعات غربالگری در آن‌ها پنهان است.</p>
-          {backend.mode === 'demo' && (
-            <p className="mt-4 rounded-[8px] border border-dashed border-[var(--warn)] p-3 text-[12.5px] leading-7 text-[var(--muted)]">
-              این نسخه به سرور وصل نیست. پست‌ها ساختگی‌اند (نه از نمونهٔ پژوهش) و تغییرات فقط در همین مرورگر می‌ماند. روی Vercel همین صفحه به دادهٔ واقعی وصل می‌شود.
-            </p>
-          )}
           <div className="mt-5 flex flex-wrap items-center gap-4">
             <button type="button" className="link text-[13px]" onClick={exportJson}>دانلود خروجی کامل (JSON) ↓</button>
           </div>
         </section>
         <section className="grid content-start gap-3" aria-busy={!coders}>
-          {backend.mode === 'remote' && (
-            <a href={COMPARE_URL} className="compare-card">
-              <span className="ic"><CompareIcon size={20} /></span>
-              <span className="grid gap-1">
-                <span className="text-[16px] font-bold">مقایسهٔ کدگذاری‌ها</span>
-                <span className="text-[12.5px] leading-6 text-[var(--muted)]">کدهای همهٔ کدگذارها کنار هم، پست به پست: چه کسی کجا را با چه کدی علامت زده</span>
-              </span>
-              <span className="text-[18px] text-[var(--accent)]" aria-hidden="true">←</span>
-            </a>
-          )}
-          {backend.mode === 'remote' && (
-            <a href={CODES_URL} className="compare-card">
-              <span className="ic"><MapIcon size={20} /></span>
-              <span className="grid gap-1">
-                <span className="text-[16px] font-bold">نقشهٔ کدها</span>
-                <span className="text-[12.5px] leading-6 text-[var(--muted)]">همهٔ کدهای هر کدگذار با متن کامل، دسته‌بندی‌شده بر اساس تم، جدا از متن پست‌ها</span>
-              </span>
-              <span className="text-[18px] text-[var(--accent)]" aria-hidden="true">←</span>
-            </a>
-          )}
+          <a href={COMPARE_URL} className="compare-card">
+            <span className="ic"><CompareIcon size={20} /></span>
+            <span className="grid gap-1">
+              <span className="text-[16px] font-bold">مقایسهٔ کدگذاری‌ها</span>
+              <span className="text-[12.5px] leading-6 text-[var(--muted)]">کدهای همهٔ کدگذارها کنار هم، پست به پست: چه کسی کجا را با چه کدی علامت زده</span>
+            </span>
+            <span className="text-[18px] text-[var(--accent)]" aria-hidden="true">←</span>
+          </a>
+          <a href={CODES_URL} className="compare-card">
+            <span className="ic"><MapIcon size={20} /></span>
+            <span className="grid gap-1">
+              <span className="text-[16px] font-bold">نقشهٔ کدها</span>
+              <span className="text-[12.5px] leading-6 text-[var(--muted)]">همهٔ کدهای هر کدگذار با متن کامل، دسته‌بندی‌شده بر اساس تم، جدا از متن پست‌ها</span>
+            </span>
+            <span className="text-[18px] text-[var(--accent)]" aria-hidden="true">←</span>
+          </a>
           <h2 className="mt-2 text-[12.5px] font-semibold text-[var(--muted)]">کدگذاری ({STAGE_CONFIG.shortTitle}): یک کدگذار را انتخاب کنید</h2>
           {err && <div className="grid gap-2"><p className="text-[var(--danger)]">{err}</p><button type="button" className="btn w-fit" onClick={load}>تلاش دوباره</button></div>}
           {!coders && !err && [0, 1, 2].map(i => <div key={i} className="h-[92px] animate-pulse rounded-[6px] bg-[var(--sunk)]" />)}

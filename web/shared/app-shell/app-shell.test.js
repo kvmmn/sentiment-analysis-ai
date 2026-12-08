@@ -17,7 +17,10 @@ test('shared shell CSS is sticky with hub-home icon + stage + tools-subnav', () 
   assert.match(css, /\.shell-logout/);
   assert.match(css, /\.stage-label-short/);
   assert.match(css, /max-width:\s*420px/);
+  assert.match(css, /\.stage-tab-on[\s\S]*?font-weight:\s*700/);
+  assert.match(css, /\.sub-tab-on[\s\S]*?font-weight:\s*700/);
   assert.doesNotMatch(css, /\.brand-link/);
+  assert.doesNotMatch(css, /\.demo-badge/);
   assert.doesNotMatch(css, /prefers-color-scheme:\s*dark/);
 });
 
