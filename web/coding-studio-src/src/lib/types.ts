@@ -78,6 +78,21 @@ export interface Coder {
   last_activity: string | null;
 }
 
+export interface AnonEntity {
+  id: number;
+  entity_kind: string;
+  code: string;
+  display_label?: string | null;
+  linked_sample_authors?: string[] | null;
+}
+
+export interface AnonAlias {
+  id: number;
+  entity_id: number;
+  surface: string;
+  match_mode: string;
+}
+
 export interface Workspace {
   posts: Post[];
   ext: ExtSource[];
@@ -85,4 +100,7 @@ export interface Workspace {
   codes: Code[];
   highlights: Highlight[];
   status: Record<string, PostStatus>;
+  /** Shared Neon entity map for display-only «نمای ناشناس» (Option C). */
+  anon_entities: AnonEntity[];
+  anon_aliases: AnonAlias[];
 }

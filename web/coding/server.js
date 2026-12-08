@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { neon } from '@neondatabase/serverless';
+import { planAuthorSeeds } from './anon-seed.js';
 
 const COOKIE = 'swipe_session';
 const SESSION_DAYS = 30;
@@ -100,6 +101,58 @@ async function ensureSegmentGroupColumn(sql, dbKey) {
   ensuredSegmentGroup.add(dbKey);
 }
 
+// Display-only anonymization map (Option C). Seeded from author_name; never rewrites post_text.
+const ensuredAnon = new Set();
+async function seedAnonAuthors(sql) {
+  const existing = await sql`SELECT count(*)::int AS n FROM coding_anon_entities`;
+  if ((existing[0]?.n || 0) > 0) return { seeded: 0 };
+  const posts = await sql`
+    SELECT sample_id, author_name, author_type
+    FROM coding_posts
+    ORDER BY sample_id`;
+  const plan = planAuthorSeeds(posts);
+  for (const row of plan) {
+    const inserted = await sql`
+      INSERT INTO coding_anon_entities (entity_kind, code, linked_sample_authors)
+      VALUES (${row.entity_kind}, ${row.code}, ${row.linked_sample_authors})
+      ON CONFLICT (entity_kind, code) DO NOTHING
+      RETURNING id`;
+    const entityId = inserted[0]?.id;
+    if (!entityId) continue;
+    await sql`
+      INSERT INTO coding_anon_aliases (entity_id, surface, match_mode)
+      VALUES (${entityId}, ${row.surface}, 'exact')
+      ON CONFLICT (entity_id, surface) DO NOTHING`;
+  }
+  return { seeded: plan.length };
+}
+
+async function ensureAnonSchema(sql, dbKey) {
+  if (ensuredAnon.has(dbKey)) return;
+  await sql`
+    CREATE TABLE IF NOT EXISTS coding_anon_entities (
+      id BIGSERIAL PRIMARY KEY,
+      entity_kind TEXT NOT NULL CHECK (entity_kind IN ('person', 'org', 'loc', 'handle', 'other')),
+      code TEXT NOT NULL,
+      display_label TEXT,
+      linked_sample_authors TEXT[] NOT NULL DEFAULT '{}',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      UNIQUE (entity_kind, code)
+    )`;
+  await sql`
+    CREATE TABLE IF NOT EXISTS coding_anon_aliases (
+      id BIGSERIAL PRIMARY KEY,
+      entity_id BIGINT NOT NULL REFERENCES coding_anon_entities(id) ON DELETE CASCADE,
+      surface TEXT NOT NULL,
+      match_mode TEXT NOT NULL DEFAULT 'exact' CHECK (match_mode IN ('exact', 'ci', 'regex')),
+      UNIQUE (entity_id, surface)
+    )`;
+  await sql`CREATE INDEX IF NOT EXISTS coding_anon_aliases_entity_idx ON coding_anon_aliases (entity_id)`;
+  await seedAnonAuthors(sql);
+  ensuredAnon.add(dbKey);
+}
+
 function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null }) {
   const router = express.Router();
   router.use((req, res, next) => {
@@ -109,6 +162,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
   const readySql = async () => {
     const sql = getSql();
     await ensureSegmentGroupColumn(sql, dbName);
+    await ensureAnonSchema(sql, dbName);
     return sql;
   };
 
@@ -158,7 +212,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
     if (!coderId) return res.status(400).json({ error: 'bad_coder' });
     try {
       const sql = await readySql();
-      const [posts, externalSources, themes, codes, highlights, postStatus] = await Promise.all([
+      const [posts, externalSources, themes, codes, highlights, postStatus, anonEntities, anonAliases] = await Promise.all([
         // Blind post projection: omits reviewer_set, matched_families, matched_query_codes
         sql`
           SELECT sample_id, source_post_id, posted_at, post_text, text_chars,
@@ -193,6 +247,14 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
           SELECT sample_id, is_coded, link_reviewed, coder_notes, updated_at
           FROM coding_post_status
           WHERE coder_id = ${coderId}`,
+        sql`
+          SELECT id, entity_kind, code, display_label, linked_sample_authors, created_at, updated_at
+          FROM coding_anon_entities
+          ORDER BY entity_kind, code`,
+        sql`
+          SELECT id, entity_id, surface, match_mode
+          FROM coding_anon_aliases
+          ORDER BY entity_id, id`,
       ]);
       res.json({
         coder_id: coderId,
@@ -202,6 +264,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
         codes,
         highlights,
         post_status: postStatus,
+        anon_entities: anonEntities,
+        anon_aliases: anonAliases,
       });
     } catch (e) {
       next(e);
@@ -531,8 +595,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
 
   router.get('/export', requireSession, async (req, res, next) => {
     try {
-      const sql = getSql();
-      const [coders, posts, externalSources, themes, codes, highlights, statuses] = await Promise.all([
+      const sql = await readySql();
+      const [coders, posts, externalSources, themes, codes, highlights, statuses, anonEntities, anonAliases] = await Promise.all([
         sql`SELECT id, name, name_en FROM coders ORDER BY id`,
         sql`SELECT * FROM coding_posts ORDER BY sample_id`,
         sql`SELECT * FROM coding_external_sources ORDER BY sample_id, id`,
@@ -540,6 +604,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
         sql`SELECT * FROM coding_codes ORDER BY coder_id, id`,
         sql`SELECT * FROM coding_highlights ORDER BY coder_id, sample_id, id`,
         sql`SELECT * FROM coding_post_status ORDER BY coder_id, sample_id`,
+        sql`SELECT * FROM coding_anon_entities ORDER BY entity_kind, code`,
+        sql`SELECT * FROM coding_anon_aliases ORDER BY entity_id, id`,
       ]);
       res.set('Content-Disposition', `attachment; filename="${exportFilename}"`);
       res.json({
@@ -553,6 +619,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
         codes,
         highlights,
         post_status: statuses,
+        anon_entities: anonEntities,
+        anon_aliases: anonAliases,
       });
     } catch (e) {
       next(e);

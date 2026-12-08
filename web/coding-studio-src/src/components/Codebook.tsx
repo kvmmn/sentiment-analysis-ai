@@ -3,6 +3,7 @@ import type { Code } from '@/lib/types';
 import type { Studio } from '@/lib/useStudio';
 import { COLOR_IDS, colorVar, fa } from '@/lib/text';
 import { STAGE_CONFIG } from '@/lib/stage';
+import { buildAnonRules, transformQuote } from '@/lib/anon';
 
 export interface ConfirmReq { title: string; body: string; confirm: string; danger?: boolean; run: () => void }
 
@@ -13,9 +14,10 @@ interface Props {
   focusCodeId: number | null;
   setFocusCodeId: (id: number | null) => void;
   onClose?: () => void;
+  anonOn?: boolean;
 }
 
-export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId, onClose }: Props) {
+export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId, onClose, anonOn = false }: Props) {
   const { ws, derived } = studio;
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);
@@ -39,6 +41,11 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId,
 
   const total = ws!.codes.length;
   const segs = ws!.highlights.length;
+  const anonRules = useMemo(
+    () => buildAnonRules(ws!.anon_entities || [], ws!.anon_aliases || []),
+    [ws],
+  );
+  const showQuote = (q: string) => (anonOn ? transformQuote(q, anonRules) : q);
 
   const addCode = async () => {
     const label = newCode.trim();
@@ -87,7 +94,7 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId,
                 <CodeRow key={c.id} code={c} studio={studio} confirm={confirm} onJump={onJump}
                   open={openId === c.id} toggle={() => setOpenId(openId === c.id ? null : c.id)}
                   focused={focusCodeId === c.id} setFocus={() => setFocusCodeId(focusCodeId === c.id ? null : c.id)}
-                  count={derived!.countByCode.get(c.id) || 0} />
+                  count={derived!.countByCode.get(c.id) || 0} formatQuote={showQuote} />
               ))}
             </ul>
           </section>
@@ -121,9 +128,10 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId,
 interface RowProps {
   code: Code; studio: Studio; confirm: (r: ConfirmReq) => void; onJump: (sid: string, hlId: number) => void;
   open: boolean; toggle: () => void; count: number; focused: boolean; setFocus: () => void;
+  formatQuote: (quote: string) => string;
 }
 
-function CodeRow({ code, studio, confirm, onJump, open, toggle, count, focused, setFocus }: RowProps) {
+function CodeRow({ code, studio, confirm, onJump, open, toggle, count, focused, setFocus, formatQuote }: RowProps) {
   const { ws } = studio;
   const col = colorVar(code.color_idx);
   const [label, setLabel] = useState(code.label);
@@ -202,7 +210,7 @@ function CodeRow({ code, studio, confirm, onJump, open, toggle, count, focused, 
                   <li key={h.id}>
                     <button type="button" onClick={() => onJump(h.sample_id, h.id)} className="flex w-full gap-2 rounded-[3px] px-1.5 py-1 text-start hover:bg-[var(--sunk)]">
                       <span className="sid flex-none">{h.sample_id}</span>
-                      <span className="ltr line-clamp-2 text-[12px] text-[var(--muted)]" dir="auto">{h.quote}</span>
+                      <span className="ltr line-clamp-2 text-[12px] text-[var(--muted)]" dir="auto">{formatQuote(h.quote)}</span>
                     </button>
                   </li>
                 ))}

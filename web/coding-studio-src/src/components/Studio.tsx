@@ -4,6 +4,7 @@ import type { Source } from '@/lib/types';
 import { useStudio } from '@/lib/useStudio';
 import { csvCell, download, fa, safeStorage } from '@/lib/text';
 import { STAGE_CONFIG } from '@/lib/stage';
+import { buildAnonRules, transformQuote } from '@/lib/anon';
 import { PostList, matches, type Filter } from './PostList';
 import { Reader, type Draft } from './Reader';
 import { Codebook, type ConfirmReq } from './Codebook';
@@ -43,6 +44,12 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
   const [menu, setMenu] = useState(false);
   const [showTags, setShowTags] = useState(() => safeStorage()?.getItem('saintiment_coding_tags') !== 'off');
   const toggleTags = () => setShowTags(v => { safeStorage()?.setItem('saintiment_coding_tags', v ? 'off' : 'on'); return !v; });
+  const [anonOn, setAnonOn] = useState(() => safeStorage()?.getItem('saintiment_coding_anon') === 'on');
+  const toggleAnon = () => setAnonOn(v => { safeStorage()?.setItem('saintiment_coding_anon', v ? 'off' : 'on'); return !v; });
+  const anonRules = useMemo(
+    () => (ws ? buildAnonRules(ws.anon_entities || [], ws.anon_aliases || []) : []),
+    [ws],
+  );
 
   // choose a post once data arrives
   useEffect(() => {
@@ -118,6 +125,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
       else if (e.key.toLowerCase() === 'm') { e.preventDefault(); toggleDone(); }
       else if (e.key === '?') { e.preventDefault(); setHelp(true); }
       else if (e.key.toLowerCase() === 'l') { e.preventDefault(); toggleTags(); }
+      else if (e.key.toLowerCase() === 'a') { e.preventDefault(); toggleAnon(); }
       else if (e.key === '/') { e.preventDefault(); setPanel('codes'); setTimeout(() => (document.querySelector('[aria-label="جست‌وجوی کد"]') as HTMLInputElement | null)?.focus(), 30); }
     };
     window.addEventListener('keydown', fn);
@@ -139,7 +147,8 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
     const rows = [['coder_id', 'sample_id', 'source', 'paragraph_idx', 'start_offset', 'end_offset', 'code', 'theme', 'quote']];
     for (const h of [...ws.highlights].sort((a, b) => a.sample_id.localeCompare(b.sample_id) || a.paragraph_idx - b.paragraph_idx || a.start_offset - b.start_offset)) {
       const c = codes.get(h.code_id);
-      rows.push([String(coderId), h.sample_id, h.source, String(h.paragraph_idx), String(h.start_offset), String(h.end_offset), c?.label || '', (c?.theme_id && themes.get(c.theme_id)) || '', h.quote]);
+      const quote = anonOn ? transformQuote(h.quote, anonRules) : h.quote;
+      rows.push([String(coderId), h.sample_id, h.source, String(h.paragraph_idx), String(h.start_offset), String(h.end_offset), c?.label || '', (c?.theme_id && themes.get(c.theme_id)) || '', quote]);
     }
     download(`${STAGE_CONFIG.exportPrefix}_coder${coderId}_segments${backend.mode === 'demo' ? '_demo' : ''}.csv`, '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\n'), 'text/csv;charset=utf-8');
   };
@@ -169,6 +178,21 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
           <button type="button" className="icon max-sm:hidden" onClick={toggleTags} aria-pressed={showTags} aria-label="نمایش نام کدها در متن" title={showTags ? 'پنهان کردن نام کدها در متن (L)' : 'نمایش نام کدها در متن (L)'}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ opacity: showTags ? 1 : .45 }}><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" /><circle cx="7.5" cy="7.5" r="1.5" /></svg>
           </button>
+          <button
+            type="button"
+            className={`icon-text ${anonOn ? 'anon-on' : ''}`}
+            onClick={toggleAnon}
+            aria-pressed={anonOn}
+            aria-label="نمای ناشناس"
+            title="جایگزینی نام‌ها با کدهای علمی (A)"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ opacity: anonOn ? 1 : .5 }}>
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+              <circle cx="12" cy="12" r="3" />
+              {anonOn && <path d="M4 4l16 16" />}
+            </svg>
+            <span className="max-sm:hidden">نمای ناشناس</span>
+          </button>
           <button type="button" className="icon hidden sm:grid" onClick={() => setHelp(true)} aria-label="میان‌برها" title="میان‌برها (?)">?</button>
           <ThemeToggle />
           <div className="relative">
@@ -195,7 +219,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
           {/* Posts column (right side in RTL) */}
           <aside className={`side side-posts ${panel === 'posts' ? 'side-open' : ''}`} aria-label="پست‌ها">
-            <PostList ws={ws} current={current} onPick={sid => go(sid)} filter={filter} setFilter={setFilter} onClose={() => setPanel(null)} />
+            <PostList ws={ws} current={current} onPick={sid => go(sid)} filter={filter} setFilter={setFilter} onClose={() => setPanel(null)} anonOn={anonOn} />
           </aside>
 
           {/* Reader */}
@@ -210,7 +234,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
                     </div>
                   )}
                   <FocusStyle codeId={focusCode} ws={ws} />
-                  <Reader key={post.sample_id} studio={studio} post={post} draft={draft} setDraft={setDraft} flashHlId={flash} sourceTab={sourceTab} setSourceTab={setSourceTab} showTags={showTags} />
+                  <Reader key={post.sample_id} studio={studio} post={post} draft={draft} setDraft={setDraft} flashHlId={flash} sourceTab={sourceTab} setSourceTab={setSourceTab} showTags={showTags} anonOn={anonOn} />
                 </div>
               ) : <p className="p-8 text-[var(--muted)]">پستی برای نمایش نیست.</p>}
             </div>
@@ -232,7 +256,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
 
           {/* Codebook column (left side in RTL) */}
           <aside className={`side side-codes ${panel === 'codes' ? 'side-open' : ''}`} aria-label="کدنامه">
-            <Codebook studio={studio} confirm={setConfirmReq} onJump={(sid, hl) => go(sid, { hl })} focusCodeId={focusCode} setFocusCodeId={setFocusCode} onClose={() => setPanel(null)} />
+            <Codebook studio={studio} confirm={setConfirmReq} onJump={(sid, hl) => go(sid, { hl })} focusCodeId={focusCode} setFocusCodeId={setFocusCode} onClose={() => setPanel(null)} anonOn={anonOn} />
           </aside>
           {panel && <button type="button" aria-label="بستن" className="scrim" onClick={() => setPanel(null)} />}
         </div>

@@ -1145,3 +1145,17 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Ran production seed: `build_coding_80_db.py --force --skip-fetch` on Neon `production` `_saintiment_coding_80_db`, then `--verify-only`.
 
 **Production verification:** posts 80 = 50 `S` + 30 `E` (0 `C`); highlights 209; status rows 99 (98 coded, 72 with notes); per-coder highlights/coded/notes match Stage 3 (Morteza 79/50/24, Iman 130/48/48, Kaveh 0/0/0). Stage 3 `_saintiment_coding_db` unchanged (50 / 209 / 99).
+
+## 84. Coding Studio anonymization mode — Option C (2026-12-08)
+
+**Request (Kaveh):** implement Coding Studio «نمای ناشناس» per the approved study (Option C): work-bar toggle; shared Neon entity/alias map; display-only transform (never mutate `post_text`); stable Latin codes `P#`/`ORG#`; moderate UKDS/Saunders approach; offset remapping so highlights stay on original text; Persian RTL chrome. Seed authors; `/code` and `/code-80`; tests; brief project-log. Do not over-redact.
+
+**Study decisions followed:** Option C shared DB map + display transform; moderate replacement set (authors/orgs via seeded aliases; keep GenAI/architecture discourse); toggle UX «نمای ناشناس» in the work-bar; v1 seed-from-`author_name` only (no full alias editor yet). Mode is coder hygiene / pseudonymization, not legal anonymization or ethics clearance.
+
+**Change:**
+- Schema: `coding_anon_entities` + `coding_anon_aliases` in [`src/ingest/build_coding_db.py`](../src/ingest/build_coding_db.py) (also applied at runtime for existing Neon DBs).
+- API: ensure + seed authors on first workspace/export use; `GET /workspace` returns `anon_entities` / `anon_aliases` for both `/api/coding` and `/api/coding-80`.
+- Studio UI: work-bar toggle + `A` shortcut; list/reader/codebook/CSV quotes transform for display; LinkedIn/external URLs hidden while on; selections remap display→original offsets before persist.
+- Tests for seed planner, transform/offset maps, and bundle hooks.
+
+**Out of scope this PR:** mentions table, anonymized JSON export path, NER suggestions, cross-corpus unified IDs, mutating stored quotes.

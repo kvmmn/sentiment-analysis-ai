@@ -142,3 +142,14 @@ test('coding studio picker sheet and compact stage labels stay usable on narrow 
   assert.match(indexHtml, /safe-area-inset-bottom/);
   assert.match(indexHtml, /createPortal|document\.body/);
 });
+
+test('coding studio anonymization mode toggle and shared map hooks are present', () => {
+  assert.match(indexHtml, /نمای ناشناس/);
+  assert.match(indexHtml, /saintiment_coding_anon/);
+  assert.match(indexHtml, /anon_entities|anonEntities/);
+  const serverSrc = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  assert.match(serverSrc, /coding_anon_entities/);
+  assert.match(serverSrc, /coding_anon_aliases/);
+  assert.match(serverSrc, /planAuthorSeeds/);
+  assert.match(serverSrc, /anon_entities: anonEntities/);
+});

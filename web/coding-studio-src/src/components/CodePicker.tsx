@@ -20,6 +20,8 @@ interface Props {
   canAddSpan?: boolean;
   onStartCollect?: () => void;
   onRemoveSpan?: (idx: number) => void;
+  /** Display-only quote rewrite (e.g. anonymization mode). Persisted quotes stay original. */
+  formatQuote?: (quote: string) => string;
 }
 
 const RECENT = 6;
@@ -29,6 +31,7 @@ const RECENT = 6;
 export function CodePicker({
   codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp, sheet = false,
   spans = [], collecting = false, canAddSpan = false, onStartCollect, onRemoveSpan,
+  formatQuote = (q: string) => q,
 }: Props) {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -132,7 +135,7 @@ export function CodePicker({
               {spans.map((s, i) => (
                 <li key={`${s.pIdx}-${s.start}-${s.end}`} className="flex items-start gap-1 text-[11.5px]">
                   <span className="mt-0.5 font-mono text-[10px] text-[var(--faint)]">¶{fa(s.pIdx + 1)}</span>
-                  <span className="ltr min-w-0 flex-1 truncate text-[var(--ink)]" dir="auto">“{s.quote}”</span>
+                  <span className="ltr min-w-0 flex-1 truncate text-[var(--ink)]" dir="auto">“{formatQuote(s.quote)}”</span>
                   {onRemoveSpan && spans.length > 1 && (
                     <button type="button" className="px-1 text-[var(--faint)] hover:text-[var(--danger)]" aria-label="حذف این قطعه از گروه"
                       onClick={() => onRemoveSpan(i)}>×</button>
