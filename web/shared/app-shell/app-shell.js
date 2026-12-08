@@ -8,10 +8,10 @@
   var HUB = { key: 'hub', href: '/hub', label: 'هاب وضعیت' };
 
   var STAGES = [
-    { key: 'swipe', num: '۱', label: 'غربالگری', count: '۱٬۸۵۸', href: '/' },
-    { key: 'kept', num: '۲', label: 'منتخب‌ها', count: '۳۹۵', href: '/kept' },
-    { key: 'code', num: '۳', label: 'کدگذاری ۵۰', href: '/code/', stage: 3 },
-    { key: 'code80', num: '۴', label: 'کدگذاری ۸۰', href: '/code-80/', stage: 4 },
+    { key: 'swipe', num: '۱', label: 'غربالگری', shortLabel: 'غربال', count: '۱٬۸۵۸', href: '/' },
+    { key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
+    { key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/', stage: 3 },
+    { key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/', stage: 4 },
   ];
 
   var SUB = [
@@ -64,9 +64,16 @@
       var on = st.key === active;
       var bits = [];
       if (st.num) bits.push('<span class="stage-num">' + esc(st.num) + '</span>');
-      bits.push(esc(st.label));
+      // Dual labels: full on wide screens, short on narrow (CSS toggles .stage-label-*).
+      bits.push(
+        '<span class="stage-label">' +
+          '<span class="stage-label-full">' + esc(st.label) + '</span>' +
+          '<span class="stage-label-short">' + esc(st.shortLabel || st.label) + '</span>' +
+        '</span>'
+      );
       if (st.count) bits.push('<span class="stage-cnt">' + esc(st.count) + '</span>');
-      var attrs = ' class="stage-tab' + (on ? ' stage-tab-on on' : '') + '" href="' + esc(st.href) + '" data-nav="' + esc(st.key) + '"';
+      var attrs = ' class="stage-tab' + (on ? ' stage-tab-on on' : '') + '" href="' + esc(st.href) + '" data-nav="' + esc(st.key) + '"' +
+        ' title="' + esc(st.label) + '"';
       if (st.stage) attrs += ' data-stage="' + st.stage + '"';
       if (on) attrs += ' aria-current="page"';
       return '<a' + attrs + '>' + bits.join(' ') + '</a>';

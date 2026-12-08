@@ -139,6 +139,10 @@
   color: #fff;
 }
 
+.stage-label { display: inline; }
+.stage-label-full { display: inline; }
+.stage-label-short { display: none; }
+
 .stage-cnt {
   font-size: 11px;
   color: var(--shell-faint, var(--faint, #8b919c));
@@ -227,6 +231,14 @@
   :root { --shell-nav-h: 50px; }
   .global-header { padding: 0 12px; gap: 8px; }
   .tools-subnav { padding: 4px 12px; }
+  .stage-nav { gap: 4px; }
 }
 @media (max-width: 540px) { .stage-cnt { display: none; } }
 @media (max-width: 480px) { .stage-tab { padding: 3px 8px; font-size: 12px; gap: 4px; } }
+/* ~phone width: short stage labels so «کدگذاری ۵۰/۸۰» stays readable */
+@media (max-width: 420px) {
+  .stage-label-full { display: none; }
+  .stage-label-short { display: inline; }
+  .stage-tab { padding: 3px 7px; font-size: 11.5px; gap: 3px; }
+  .stage-num { width: 16px; height: 16px; font-size: 10px; }
+}

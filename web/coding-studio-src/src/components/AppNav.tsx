@@ -7,11 +7,11 @@ export const CODES_URL = `${STAGE_CONFIG.basePath}/codes`;
 
 const HUB = { key: 'hub', href: '/hub', label: 'هاب وضعیت' };
 
-const STAGES: { step: number; key: string; num: string; label: string; count?: string; href: string }[] = [
-  { step: 1, key: 'swipe', num: '۱', label: 'غربالگری', count: '۱٬۸۵۸', href: '/' },
-  { step: 2, key: 'kept', num: '۲', label: 'منتخب‌ها', count: '۳۹۵', href: '/kept' },
-  { step: 3, key: 'code', num: '۳', label: 'کدگذاری ۵۰', href: '/code/' },
-  { step: 4, key: 'code80', num: '۴', label: 'کدگذاری ۸۰', href: '/code-80/' },
+const STAGES: { step: number; key: string; num: string; label: string; shortLabel: string; count?: string; href: string }[] = [
+  { step: 1, key: 'swipe', num: '۱', label: 'غربالگری', shortLabel: 'غربال', count: '۱٬۸۵۸', href: '/' },
+  { step: 2, key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
+  { step: 3, key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/' },
+  { step: 4, key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/' },
 ];
 
 /** Brand mark: two opposing corner brackets (same geometry as assets/sentiment-ai-logo.png). */
@@ -59,11 +59,15 @@ export function AppNav({ className = '' }: { className?: string }) {
               ref={on ? activeRef : undefined}
               href={st.href}
               data-nav={st.key}
+              title={st.label}
               aria-current={on ? 'page' : undefined}
               className={`stage-tab ${on ? 'stage-tab-on on' : ''}`}
             >
               <span className="stage-num">{st.num}</span>{' '}
-              <span>{st.label}</span>
+              <span className="stage-label">
+                <span className="stage-label-full">{st.label}</span>
+                <span className="stage-label-short">{st.shortLabel}</span>
+              </span>
               {st.count && <>{' '}<span className="stage-cnt">{st.count}</span></>}
             </a>
           </span>

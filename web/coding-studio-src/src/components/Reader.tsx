@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Post, Source } from '@/lib/types';
 import type { Studio } from '@/lib/useStudio';
 import { FETCH_LABEL, colorVar, fa, offsetIn, splitParagraphs } from '@/lib/text';
@@ -44,8 +45,10 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const lastPointer = useRef<'mouse' | 'touch'>('mouse');
-  const [popPos, setPopPos] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
+  const [popPos, setPopPos] = useState<{ top?: number; bottom?: number; left: number; maxHeight?: number } | null>(null);
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  /** Visual-viewport bottom inset (Safari chrome / keyboard) so the sheet stays above the obscured band. */
+  const [vvBottom, setVvBottom] = useState(0);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 639px)');
@@ -53,6 +56,23 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     mq.addEventListener('change', fn);
     return () => mq.removeEventListener('change', fn);
   }, []);
+
+  useEffect(() => {
+    if (!draft || !narrow) { setVvBottom(0); return; }
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => {
+      const inset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+      setVvBottom(inset);
+    };
+    sync();
+    vv.addEventListener('resize', sync);
+    vv.addEventListener('scroll', sync);
+    return () => {
+      vv.removeEventListener('resize', sync);
+      vv.removeEventListener('scroll', sync);
+    };
+  }, [draft, narrow]);
 
   const exts = useMemo(() => ws!.ext.filter(e => e.sample_id === post.sample_id), [ws, post.sample_id]);
   const extracted = exts.find(e => e.fetch_status === 'extracted' && e.extracted_text);
@@ -161,18 +181,29 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     return () => document.removeEventListener('pointerdown', fn);
   }, [draft, setDraft]);
 
+  // Desktop: portal + position:fixed clamped to the visual viewport so the popup is never clipped
+  // by #reader-scroll overflow (absolute-in-wrap was cut off near edges).
   useLayoutEffect(() => {
-    if (!draft || !wrap.current || narrow) { setPopPos(null); return; }
-    const w = wrap.current.getBoundingClientRect();
+    if (!draft || narrow) { setPopPos(null); return; }
     const a = draft.anchor;
-    const width = Math.min(300, w.width - 16);
-    const left = Math.max(8, Math.min(w.width - width - 8, a.left - w.left + a.width / 2 - width / 2));
-    const scroller = document.getElementById('reader-scroll')?.getBoundingClientRect();
-    const roomAbove = a.top - (scroller?.top ?? 0);
-    // Sit above the passage (anchored by its bottom edge, so it grows upward) to keep the following lines
-    // readable; near the top edge fall back to below.
-    if (roomAbove > 150) setPopPos({ bottom: w.bottom - a.top + 6, left });
-    else setPopPos({ top: a.bottom - w.top + 6, left });
+    const vv = window.visualViewport;
+    const vw = vv?.width ?? window.innerWidth;
+    const vh = vv?.height ?? window.innerHeight;
+    const vTop = vv?.offsetTop ?? 0;
+    const vLeft = vv?.offsetLeft ?? 0;
+    const width = Math.min(300, vw - 16);
+    const left = Math.max(vLeft + 8, Math.min(vLeft + vw - width - 8, a.left + a.width / 2 - width / 2));
+    const roomAbove = a.top - vTop;
+    const roomBelow = vTop + vh - a.bottom;
+    const preferAbove = roomAbove > 150 || roomAbove >= roomBelow;
+    const gap = 6;
+    if (preferAbove) {
+      const maxHeight = Math.max(140, Math.min(360, roomAbove - gap - 8));
+      setPopPos({ bottom: Math.max(8, window.innerHeight - a.top + gap), left, maxHeight });
+    } else {
+      const maxHeight = Math.max(140, Math.min(360, roomBelow - gap - 8));
+      setPopPos({ top: a.bottom + gap, left, maxHeight });
+    }
   }, [draft, narrow]);
 
   useEffect(() => {
@@ -278,6 +309,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       applied={applied}
       focusToken={draft.anchor}
       dropUp={narrow || popPos?.bottom !== undefined}
+      sheet={narrow}
       onClose={() => setDraft(null)}
       onToggle={toggle}
       spans={draft.spans}
@@ -286,6 +318,32 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       onStartCollect={startCollect}
       onRemoveSpan={removeSpanIdx}
     />
+  );
+
+  // Portal escapes overflow:hidden / overflow-y ancestors so mobile Safari and desktop edges stay usable.
+  const pickerPortal = picker && createPortal(
+    narrow ? (
+      <div
+        ref={pop}
+        role="dialog"
+        aria-label="انتخاب کد"
+        className="sheet code-sheet fixed inset-x-0 z-[60]"
+        style={{ bottom: vvBottom }}
+      >
+        {picker}
+      </div>
+    ) : popPos ? (
+      <div
+        ref={pop}
+        role="dialog"
+        aria-label="انتخاب کد"
+        className="pop code-pop fixed z-[60] w-[300px] max-w-[calc(100vw-16px)] overflow-y-auto"
+        style={{ top: popPos.top, bottom: popPos.bottom, left: popPos.left, maxHeight: popPos.maxHeight }}
+      >
+        {picker}
+      </div>
+    ) : null,
+    document.body,
   );
 
   const groups = useMemo(() => {
@@ -419,17 +477,8 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
               onSentence={onSentence} onHighlight={onHighlight} />
           )) : <p className="text-[var(--muted)]">این پست متنی ندارد.</p>}
         </div>
-        {picker && !narrow && popPos && (
-          <div ref={pop} role="dialog" aria-label="انتخاب کد" className="pop absolute z-40 w-[300px] max-w-[calc(100%-16px)]" style={{ top: popPos.top, bottom: popPos.bottom, left: popPos.left }}>
-            {picker}
-          </div>
-        )}
       </div>
-      {picker && narrow && (
-        <div ref={pop} role="dialog" aria-label="انتخاب کد" className="sheet fixed inset-x-0 bottom-0 z-[60] pb-[env(safe-area-inset-bottom)]">
-          {picker}
-        </div>
-      )}
+      {pickerPortal}
 
       {/* Segments on this post */}
       <section className="mt-8 border-t border-[var(--line)] pt-4">
