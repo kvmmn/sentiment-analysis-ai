@@ -1122,3 +1122,16 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - The shared shell and the Coding Studio header scroll the tab strip, not the anchor. An unrecognized path highlights the hub, not screening.
 
 **Verification:** `npm --prefix web/swipe test` (14/14); shared shell unit tests (3/3); `npm --prefix web/coding-studio-src test` (17/17) + rebuild of `web/coding/public/index.html`; `npm --prefix web/coding test` (6/6). Local browser check: `/` and `/not-a-stage` open the hub with غربال unselected; `/swipe` stays on screening; `/kept` stays on منتخب‌ها. No secrets. No post text.
+
+## 82. Stage-4 coding sample as 50+30 (held for team confirmation, 2026-12-08)
+
+**Request (Kaveh via coordinator):** prepare Coding stage 80 as the same 50 already-coded posts (full continuity of codes/highlights/notes/status) plus 30 new posts; do not wipe the 50; open a ready PR and do **not** merge until the team confirms.
+
+**Investigation:** production `_saintiment_coding_80_db` still held the 2026-12-07 fresh `C01`–`C80` design (0 overlap with `S01`–`S50`; codebook carry-over only; 0 highlights). Stage 3 `_saintiment_coding_db` remained intact (50 posts / 209 highlights / 99 status rows).
+
+**Change (code + docs only on production path):**
+- New sampler [`src/analysis/sample_coding_80_extend_50.py`](../src/analysis/sample_coding_80_extend_50.py): carry `S01`–`S50`; draw `E01`–`E30` from the 329 remaining eligible keeps (`SEED=20261208`, author uniqueness across all 80).
+- Rewrote [`src/ingest/build_coding_80_db.py`](../src/ingest/build_coding_80_db.py) to copy Stage-3 posts/external sources/themes/codes/highlights/status, then insert the 30; `--verify-only` fingerprint check.
+- Experiment + composition: [`experiments/2026-12-08-coding-sample-80-extend-50.md`](../experiments/2026-12-08-coding-sample-80-extend-50.md), [`experiments/2026-12-08-coding-80-extend-50-plus-30-composition.json`](../experiments/2026-12-08-coding-80-extend-50-plus-30-composition.json). Marked 2026-12-07 fresh-80 as historical Stage-4 sampling.
+
+**Verification:** Neon preview branch `coding-80-50-plus-30-preview` reseeds `_saintiment_coding_80_db` as 50 `S` + 30 `E`; continuity check **passed** (highlight/status/notes totals match Stage 3). Production `coding_80` still `C01`–`C80` / 0 highlights; Stage 3 untouched. **Undecided:** whether to remumber `S##`/`E##` into a single `C##` blind series later. **Not done:** production apply / merge (held for team yes/no).
