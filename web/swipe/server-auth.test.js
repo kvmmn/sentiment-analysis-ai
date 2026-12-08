@@ -114,12 +114,32 @@ test('public /hub serves the shared status hub without a session', async () => {
     assert.match(text, /hub-assets\/status\.json/);
     assert.match(text, /SaintimentHub/);
     assert.match(text, /وضعیت/);
+    assert.match(text, /lang="fa"/);
+    assert.match(text, /dir="rtl"/);
+    assert.match(text, /هاب وضعیت/);
 
     const status = await fetch(base + '/hub-assets/status.json');
     assert.equal(status.status, 200);
     const body = await status.json();
     assert.equal(body.project, 'Saintiment');
+    assert.equal(body.language, 'fa');
+    assert.match(body.title || '', /هاب وضعیت/);
     assert.equal(body.stats?.screening?.keep, 395);
     assert.equal(body.stats?.apify_three_layer?.master_posts, 1858);
+    assert.ok(Array.isArray(body.open_items) && body.open_items.length > 0);
+    assert.match(body.open_items[0], /[\u0600-\u06FF]/);
+
+    const css = await fetch(base + '/hub-assets/hub.css');
+    assert.equal(css.status, 200);
+    const cssText = await css.text();
+    assert.match(cssText, /text-align:\s*start/);
+    assert.doesNotMatch(cssText, /text-align:\s*left/);
+
+    const render = await fetch(base + '/hub-assets/render.js');
+    assert.equal(render.status, 200);
+    const renderText = await render.text();
+    assert.match(renderText, /هاب وضعیت/);
+    assert.match(renderText, /شمارش‌های غربالگری/);
+    assert.doesNotMatch(renderText, /Project status hub/);
   });
 });

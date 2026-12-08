@@ -1045,3 +1045,15 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **UX (`web/coding-studio-src`, rebuilt into `web/coding/public/index.html`):** code picker «افزودن قطعه» collects further within-paragraph selections across paragraphs; chips list each pending/group span with remove; applying a code creates all rows in one undoable act; removing a span from a saved group deletes that span’s rows in the group; existing multi-code on one range is unchanged.
 
 **Verification:** `npm --prefix web/coding-studio-src test` (11/11: segment planning, remove span, undo, duplicate guard, `offsetIn` with label tags via linkedom); `npm run typecheck` + `build`; `npm --prefix web/coding test` (including bundle strings for multi-segment UX). Merged with main after status hub (#34).
+
+## 75. Persian RTL UI pass for hub and app chrome (2026-12-08)
+
+**Request (Kaveh, 2026-12-08):** keep all team UI pages Persian with careful RTL; Status tab must not land on an English page; English only for technical data, numbers, queries, codes/identifiers, and implementation payload.
+
+**Shared hub:** [`docs/hub/status.json`](../docs/hub/status.json) `language=fa`; Persian titles, summaries, stage labels/details, notes, open items, file-map chrome. Numbers, DB names, run IDs, family keys, sample IDs (`S01`–`S50`, `C01`–`C80`), and query filenames stay English/Latin. [`docs/hub/render.js`](../docs/hub/render.js) chrome strings Persianized; [`docs/hub/hub.css`](../docs/hub/hub.css) uses `text-align: start`, logical spacing, overflow containment for narrow viewports. Synced to `web/swipe/public/hub-assets/` via `node docs/hub/sync-public-copy.mjs`.
+
+**Shells:** [`docs/index.html`](../docs/index.html) and [`web/swipe/public/hub.html`](../web/swipe/public/hub.html) set `lang="fa" dir="rtl"` with Persian titles/loading/error copy. Swipe title and coding studio title use Persian chrome; swipe `.open-post` uses `margin-inline-start`.
+
+**Verification:** `npm --prefix web/swipe test` 9/9 (hub asserts `lang/dir`, Persian title, no English hub chrome strings, `text-align: start`). Node render check of `SaintimentHub.render` passes. Browser visual pass confirmed Persian RTL on desktop; phone overflow mitigation shipped in CSS — residual narrow-width overflow remains a known follow-up if still seen after deploy. Rebased onto main after multi-segment (#35).
+
+**Out of scope / unchanged:** anonymization; unpublishing GitHub Pages; no invented stats.

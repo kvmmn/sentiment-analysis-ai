@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Saintiment — Project status hub</title>
-<meta name="description" content="Saintiment project status hub: stages, verified counts, downloads, file map, and open items.">
+<title>Saintiment — هاب وضعیت پروژه</title>
+<meta name="description" content="هاب وضعیت پروژهٔ Saintiment: مراحل، شمارش‌های تأییدشده، دانلودها، نقشهٔ فایل و موارد باز.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Estedad:wght@400;600;800&display=swap">
@@ -12,7 +12,7 @@
 </head>
 <body>
   <div id="hub-root" class="hub-shell" aria-live="polite">
-    <p class="muted">Loading status hub…</p>
+    <p class="muted">در حال بارگذاری هاب وضعیت…</p>
   </div>
   <script src="./hub/render.js"></script>
   <script>
@@ -21,7 +21,7 @@
       statusUrl: './hub/status.json'
     }).catch(function (err) {
       document.getElementById('hub-root').innerHTML =
-        '<p class="muted">Could not load the shared hub content (<code>docs/hub/status.json</code>). ' +
+        '<p class="muted">بارگذاری محتوای هاب مشترک ممکن نشد (<code class="ltr" dir="ltr">docs/hub/status.json</code>). ' +
         String(err && err.message ? err.message : err) + '</p>';
     });
   </script>

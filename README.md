@@ -35,7 +35,7 @@ The HTML page [docs/swipe-review.html](docs/swipe-review.html) is a separate loc
 
 ## Status hub
 
-Public project status (stages, verified counts, downloads, file map, open items) lives in one shared source: [`docs/hub/status.json`](docs/hub/status.json), rendered by [`docs/hub/render.js`](docs/hub/render.js).
+Public project status (stages, verified counts, downloads, file map, open items) lives in one shared source: [`docs/hub/status.json`](docs/hub/status.json), rendered by [`docs/hub/render.js`](docs/hub/render.js). Hub chrome is Persian RTL; numbers, identifiers, and query filenames stay English.
 
 - GitHub Pages: [https://kvmmn.github.io/sentiment-analysis-ai/](https://kvmmn.github.io/sentiment-analysis-ai/)
 - Vercel tab: [https://saintiment.vercel.app/hub](https://saintiment.vercel.app/hub) (also the **وضعیت** nav item)
