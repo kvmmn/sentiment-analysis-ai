@@ -1135,3 +1135,13 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Experiment + composition: [`experiments/2026-12-08-coding-sample-80-extend-50.md`](../experiments/2026-12-08-coding-sample-80-extend-50.md), [`experiments/2026-12-08-coding-80-extend-50-plus-30-composition.json`](../experiments/2026-12-08-coding-80-extend-50-plus-30-composition.json). Marked 2026-12-07 fresh-80 as historical Stage-4 sampling.
 
 **Verification:** Neon preview branch `coding-80-50-plus-30-preview` reseeds `_saintiment_coding_80_db` as 50 `S` + 30 `E`; continuity check **passed** (highlight/status/notes totals match Stage 3). Production `coding_80` still `C01`–`C80` / 0 highlights; Stage 3 untouched. **Undecided:** whether to remumber `S##`/`E##` into a single `C##` blind series later. **Not done:** production apply / merge (held for team yes/no).
+
+## 83. Team confirmed 50+30; merge PR #43 and apply production coding_80 (2026-12-08)
+
+**Decision:** keep the same 50 with all completed coding + 30 new.
+
+**Actions:**
+- Merged [#43](https://github.com/kvmmn/sentiment-analysis-ai/pull/43) into `main` (`ed99cdd`).
+- Ran production seed: `build_coding_80_db.py --force --skip-fetch` on Neon `production` `_saintiment_coding_80_db`, then `--verify-only`.
+
+**Production verification:** posts 80 = 50 `S` + 30 `E` (0 `C`); highlights 209; status rows 99 (98 coded, 72 with notes); per-coder highlights/coded/notes match Stage 3 (Morteza 79/50/24, Iman 130/48/48, Kaveh 0/0/0). Stage 3 `_saintiment_coding_db` unchanged (50 / 209 / 99).

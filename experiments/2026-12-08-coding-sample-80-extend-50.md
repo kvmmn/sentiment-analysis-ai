@@ -1,6 +1,6 @@
 # Coding Stage 4 Sample (`n = 80`) — Extend Composition: Stage-3 50 + 30 New (2026-12-08)
 
-**Status:** planned (PR held for team confirmation; production DB not rebuilt)  
+**Status:** completed (team confirmed; production applied 2026-12-08)  
 **Date:** 2026-12-08  
 **Purpose:** Redefine the Stage-4 shared coding sample as **the same 50 posts already coded in Stage 3** (`S01`–`S50`, with full continuity of codes, highlights, notes, and coded status) **plus 30 new posts** (`E01`–`E30`) drawn from the remaining eligible `keep` pool. This record serves as shared methodological evidence for both the scientific article and master's thesis.
 
@@ -8,7 +8,7 @@
 > This public record contains aggregate counts, methodological rules, and cryptographic-ready provenance pointers. Post texts, author names, and URLs are not stored here. The machine-readable composition (including `source_post_id` for seed reproducibility) is [`2026-12-08-coding-80-extend-50-plus-30-composition.json`](2026-12-08-coding-80-extend-50-plus-30-composition.json).
 
 > [!IMPORTANT]
-> **Supersedes Stage-4 intent of** [`2026-12-07-main-coding-sample-80.md`](2026-12-07-main-coding-sample-80.md) (fresh `C01`–`C80` excluding Stage 3). That 2026-12-07 design remains a completed historical sampling record. **Production** Neon `_saintiment_coding_80_db` still holds the fresh `C01`–`C80` seed until the team confirms this composition and an explicit apply is run. Stage 3 `_saintiment_coding_db` is never wiped or rebuilt by this work.
+> **Supersedes Stage-4 composition of** [`2026-12-07-main-coding-sample-80.md`](2026-12-07-main-coding-sample-80.md) (fresh `C01`–`C80` excluding Stage 3). That 2026-12-07 design remains a completed historical sampling record. **Production** Neon `_saintiment_coding_80_db` was rebuilt as `S01`–`S50` + `E01`–`E30` after team confirmation (PR [#43](https://github.com/kvmmn/sentiment-analysis-ai/pull/43) merged; seed applied 2026-12-08). Stage 3 `_saintiment_coding_db` was not wiped or rebuilt.
 
 ---
 
@@ -59,13 +59,8 @@
   - Inserts `E01`–`E30` from the composition file + three-layer post bodies.  
   - `--verify-only` compares Stage-3 vs Stage-4 fingerprints for the carried 50.  
   - Refuses to overwrite existing highlights without `--force`.
-- **Preview verification (2026-12-08):** applied on Neon branch `coding-80-50-plus-30-preview` (`br-long-field-b28sm6ps`) only. Continuity check **passed** (209 highlights, 99 status rows, per-coder coded/notes totals match Stage 3; composition 50 `S` + 30 `E`).
-- **Production:** `_saintiment_coding_80_db` on branch `production` **not** rebuilt by this PR. Apply only after team confirmation:
-
-```bash
-DATABASE_URL=... python3 src/ingest/build_coding_80_db.py --force --skip-fetch
-DATABASE_URL=... python3 src/ingest/build_coding_80_db.py --verify-only
-```
+- **Preview verification (2026-12-08):** Neon branch `coding-80-50-plus-30-preview` (`br-long-field-b28sm6ps`). Continuity check **passed**.
+- **Production apply (2026-12-08):** after team confirmation and merge of PR [#43](https://github.com/kvmmn/sentiment-analysis-ai/pull/43), ran `--force --skip-fetch` then `--verify-only` on Neon `production`. Continuity **passed**: 50 `S` + 30 `E`; highlights 209; status rows 99; Stage 3 unchanged.
 
 ---
 
