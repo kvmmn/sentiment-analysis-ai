@@ -1,6 +1,7 @@
 /**
  * Saintiment shared status-hub renderer.
  * Consumes docs/hub/status.json (canonical) so GitHub Pages and the Vercel /hub tab stay aligned.
+ * UI chrome is Persian (RTL); numbers, identifiers, paths, and query filenames stay Latin/LTR.
  */
 (function (global) {
   'use strict';
@@ -18,9 +19,10 @@
     return Number(n).toLocaleString('en-US');
   }
 
-  function linkBtn(href, label, primary) {
+  function linkBtn(href, label, primary, extraClass) {
     if (!href) return '';
-    return `<a class="btn${primary ? ' primary' : ''}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+    const cls = ['btn', primary ? 'primary' : '', extraClass || ''].filter(Boolean).join(' ');
+    return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(label)}</a>`;
   }
 
   function render(data, options) {
@@ -34,16 +36,16 @@
 
     const surfaceNote =
       surface === 'vercel'
-        ? 'This Vercel tab renders the same shared hub content as GitHub Pages (`docs/hub/status.json`).'
-        : 'This GitHub Pages hub shares one content source with the Vercel status tab (`docs/hub/status.json`).';
+        ? 'این زبانهٔ Vercel همان محتوای هاب مشترک GitHub Pages را از docs/hub/status.json نشان می‌دهد.'
+        : 'این هاب GitHub Pages یک منبع محتوا با زبانهٔ وضعیت Vercel دارد (docs/hub/status.json).';
 
     const stageCards = (data.stages || [])
       .map(
         (s) => `
       <a class="stage-card" href="${esc(s.path)}" target="_blank" rel="noopener">
-        <div class="step">Stage ${esc(s.step)}</div>
+        <div class="step">مرحله ${esc(s.step)}</div>
         <div class="label">${esc(s.label)}</div>
-        <div class="count">${esc(s.count_label || '')}</div>
+        <div class="count ltr">${esc(s.count_label || '')}</div>
         <div class="detail">${esc(s.detail || '')}</div>
       </a>`
       )
@@ -53,7 +55,7 @@
       .map(
         (r) => `
       <tr>
-        <td>${esc(r.label)} <span class="muted small">(${esc(r.stored_name)})</span></td>
+        <td>${esc(r.label)} <span class="muted small ltr">(${esc(r.stored_name)})</span></td>
         <td class="num">${fmt(r.assigned)}</td>
         <td class="num">${fmt(r.keep)}</td>
         <td class="num">${fmt(r.reject)}</td>
@@ -106,7 +108,10 @@
     const downloadGroups = (data.downloads?.groups || [])
       .map((g) => {
         const buttons = (g.items || [])
-          .map((item) => linkBtn(item.url, item.label, false))
+          .map((item) => {
+            const isFile = /\.(json|md|ya?ml)$/i.test(item.label || '');
+            return linkBtn(item.url, item.label, false, isFile ? 'ltr' : '');
+          })
           .join('');
         return `
         <div>
@@ -130,8 +135,8 @@
 
     const otherSurface =
       surface === 'vercel'
-        ? linkBtn(data.surfaces?.github_pages?.url, 'Open GitHub Pages hub', false)
-        : linkBtn(data.surfaces?.vercel_hub?.url, 'Open Vercel status tab', true);
+        ? linkBtn(data.surfaces?.github_pages?.url, 'باز کردن هاب GitHub Pages', false)
+        : linkBtn(data.surfaces?.vercel_hub?.url, 'باز کردن زبانهٔ وضعیت Vercel', true);
 
     return `
 <header class="hub-top">
@@ -139,51 +144,51 @@
     <i class="hub-dot" aria-hidden="true"></i>${esc(data.project || 'Saintiment')}
   </a>
   <div class="hub-pills">
-    <span class="pill accent">Status hub</span>
-    <span class="pill">Updated ${esc(data.updated || 'TODO')}</span>
-    <span class="pill">Stats verified ${esc(stats.verified_on || 'TODO')}</span>
+    <span class="pill accent">هاب وضعیت</span>
+    <span class="pill">به‌روز ${esc(data.updated || 'TODO')}</span>
+    <span class="pill">آمار تأییدشده ${esc(stats.verified_on || 'TODO')}</span>
   </div>
 </header>
 
 <section class="hub-hero">
-  <h1>${esc(data.title || 'Project status hub')}</h1>
+  <h1>${esc(data.title || 'هاب وضعیت پروژه')}</h1>
   <p class="muted">${esc(data.summary || '')}</p>
 </section>
 
 <div class="note-box">${esc(surfaceNote)} ${esc(stats.note || '')}</div>
 
-<div class="kpis" aria-label="Key counts">
-  <div class="kpi accent"><b>${fmt(apify.master_posts)}</b><span>Unique posts (Apify 48-query)</span></div>
-  <div class="kpi accent"><b>${fmt(apify.queries)} / ${fmt(apify.queries)}</b><span>Queries with hits</span></div>
-  <div class="kpi good"><b>${fmt(screening.keep)}</b><span>Kept (screening)</span></div>
-  <div class="kpi"><b>${fmt(screening.reject)}</b><span>Rejected (screening)</span></div>
-  <div class="kpi accent"><b>${fmt(c50.posts)}</b><span>Stage 3 coding sample</span></div>
-  <div class="kpi accent"><b>${fmt(c80.posts)}</b><span>Stage 4 coding sample</span></div>
+<div class="kpis" aria-label="شمارش‌های کلیدی">
+  <div class="kpi accent"><b>${fmt(apify.master_posts)}</b><span>پست یکتا (Apify ۴۸ کوئری)</span></div>
+  <div class="kpi accent"><b>${fmt(apify.queries)} / ${fmt(apify.queries)}</b><span>کوئری با نتیجه</span></div>
+  <div class="kpi good"><b>${fmt(screening.keep)}</b><span>keep (غربالگری)</span></div>
+  <div class="kpi"><b>${fmt(screening.reject)}</b><span>reject (غربالگری)</span></div>
+  <div class="kpi accent"><b>${fmt(c50.posts)}</b><span>نمونهٔ کدگذاری مرحلهٔ ۳</span></div>
+  <div class="kpi accent"><b>${fmt(c80.posts)}</b><span>نمونهٔ کدگذاری مرحلهٔ ۴</span></div>
 </div>
 
 <section class="hub-section">
-  <h2>Team app stages (Vercel)</h2>
-  <p class="small muted">Sign in with the shared team password. Post text stays in Neon, not in this public hub.</p>
+  <h2>مراحل اپ تیم (Vercel)</h2>
+  <p class="small muted">با رمز مشترک تیم وارد شوید. متن پست‌ها در Neon می‌ماند، نه در این هاب عمومی.</p>
   <div class="stage-grid">${stageCards}</div>
-  <div class="btn-row" style="margin-top:4px">
-    ${linkBtn(data.surfaces?.vercel_hub?.url || 'https://saintiment.vercel.app/hub', 'Status tab', surface !== 'vercel')}
-    ${linkBtn('https://saintiment.vercel.app/', 'Open screening', false)}
-    ${linkBtn(data.surfaces?.github_repo?.url, 'GitHub repository', false)}
+  <div class="btn-row" style="margin-block-start:4px">
+    ${linkBtn(data.surfaces?.vercel_hub?.url || 'https://saintiment.vercel.app/hub', 'زبانهٔ وضعیت', surface !== 'vercel')}
+    ${linkBtn('https://saintiment.vercel.app/', 'باز کردن غربالگری', false)}
+    ${linkBtn(data.surfaces?.github_repo?.url, 'مخزن GitHub', false)}
     ${otherSurface}
   </div>
 </section>
 
 <section class="hub-section">
-  <h2>Screening counts</h2>
-  <p class="small muted">${esc(screening.source || '')}. Latest <span class="ltr">decided_at</span>: <span class="ltr">${esc(screening.latest_decided_at_utc || 'TODO')}</span>. Database <span class="ltr">${esc(screening.database || '')}</span>.</p>
+  <h2>شمارش‌های غربالگری</h2>
+  <p class="small muted">${esc(screening.source || '')}. آخرین <span class="ltr">decided_at</span>: <span class="ltr">${esc(screening.latest_decided_at_utc || 'TODO')}</span>. پایگاه <span class="ltr">${esc(screening.database || '')}</span>.</p>
   <div class="scroll">
     <table>
       <thead>
-        <tr><th>Reviewer</th><th>Assigned</th><th>Keep</th><th>Reject</th></tr>
+        <tr><th>مرورگر</th><th>اختصاص‌یافته</th><th class="ltr">Keep</th><th class="ltr">Reject</th></tr>
       </thead>
       <tbody>
         <tr>
-          <th>All three</th>
+          <th>هر سه نفر</th>
           <td class="num">${fmt(screening.posts)}</td>
           <td class="num">${fmt(screening.keep)}</td>
           <td class="num">${fmt(screening.reject)}</td>
@@ -196,17 +201,17 @@
 </section>
 
 <section class="hub-section">
-  <h2>Apify three-layer corpus</h2>
-  <p class="small muted">${esc(apify.source || '')}. Run <span class="ltr">${esc(apify.run_id || 'TODO')}</span> (${esc(apify.run_date || 'TODO')}). Database <span class="ltr">${esc(apify.database || '')}</span>.</p>
+  <h2>پیکرهٔ سه‌لایهٔ Apify</h2>
+  <p class="small muted">${esc(apify.source || '')}. اجرا <span class="ltr">${esc(apify.run_id || 'TODO')}</span> (${esc(apify.run_date || 'TODO')}). پایگاه <span class="ltr">${esc(apify.database || '')}</span>.</p>
   <div class="scroll">
     <table>
       <thead>
-        <tr><th>Family</th><th>Queries</th><th>Raw hits</th><th>Distinct posts</th></tr>
+        <tr><th class="ltr">Family</th><th>کوئری‌ها</th><th class="ltr">Raw hits</th><th>پست متمایز</th></tr>
       </thead>
       <tbody>
         ${familyRows}
         <tr>
-          <th>All</th>
+          <th>همه</th>
           <td class="num">${fmt(apify.queries)}</td>
           <td class="num">${fmt(apify.sum_raw_hits || apify.raw_items)}</td>
           <td class="num">${fmt(apify.master_posts)}</td>
@@ -214,27 +219,27 @@
       </tbody>
     </table>
   </div>
-  <p class="small muted">Distinct posts overlap across families, so family distinct counts do not sum to ${fmt(apify.master_posts)}. Local <span class="ltr">curation_decisions</span> on this corpus: ${fmt(apify.curation_decisions)}.</p>
+  <p class="small muted">پست‌های متمایز بین خانواده‌ها هم‌پوشانی دارند؛ بنابراین جمع شمارش‌های متمایز خانواده برابر ${fmt(apify.master_posts)} نیست. <span class="ltr">curation_decisions</span> محلی روی این پیکره: ${fmt(apify.curation_decisions)}.</p>
 </section>
 
 <section class="hub-section">
-  <h2>Coding stats</h2>
+  <h2>آمار کدگذاری</h2>
   <div>
-    <h3>Stage 3 — 50 posts (<span class="ltr">${esc(c50.database || '')}</span>)</h3>
-    <p class="small muted">${esc(c50.source || '')}. Totals: ${fmt(c50.themes)} themes, ${fmt(c50.codes)} codes, ${fmt(c50.highlights)} highlights, ${fmt(c50.coded_post_status_rows)} coded-status rows.</p>
+    <h3>مرحلهٔ ۳ — ۵۰ پست (<span class="ltr">${esc(c50.database || '')}</span>)</h3>
+    <p class="small muted">${esc(c50.source || '')}. جمع: ${fmt(c50.themes)} تم، ${fmt(c50.codes)} کد، ${fmt(c50.highlights)} هایلایت، ${fmt(c50.coded_post_status_rows)} ردیف وضعیت کدگذاری.</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>Coder</th><th>Themes</th><th>Codes</th><th>Highlights</th><th>Coded posts</th></tr></thead>
+        <thead><tr><th>کدگذار</th><th>تم‌ها</th><th>کدها</th><th>هایلایت</th><th>پست کدگذاری‌شده</th></tr></thead>
         <tbody>${coder50}</tbody>
       </table>
     </div>
   </div>
   <div>
-    <h3>Stage 4 — 80 posts (<span class="ltr">${esc(c80.database || '')}</span>)</h3>
+    <h3>مرحلهٔ ۴ — ۸۰ پست (<span class="ltr">${esc(c80.database || '')}</span>)</h3>
     <p class="small muted">${esc(c80.source || '')}. ${esc(c80.note || '')}</p>
     <div class="scroll">
       <table>
-        <thead><tr><th>Coder</th><th>Themes</th><th>Codes</th><th>Highlights</th><th>Coded posts</th></tr></thead>
+        <thead><tr><th>کدگذار</th><th>تم‌ها</th><th>کدها</th><th>هایلایت</th><th>پست کدگذاری‌شده</th></tr></thead>
         <tbody>${coder80}</tbody>
       </table>
     </div>
@@ -242,23 +247,23 @@
 </section>
 
 <section class="hub-section">
-  <h2>Query and keyword downloads</h2>
+  <h2>دانلود کوئری و کلیدواژه</h2>
   <p class="small muted">${esc(data.downloads?.note || '')}</p>
   ${downloadGroups}
 </section>
 
 <section class="hub-section">
-  <h2>File map and history</h2>
+  <h2>نقشهٔ فایل و تاریخچه</h2>
   <ul class="link-list">${fileMap}</ul>
 </section>
 
 <section class="hub-section">
-  <h2>Open items</h2>
+  <h2>موارد باز</h2>
   <ol class="open-list">${openItems}</ol>
 </section>
 
 <footer class="hub-footer">
-  <span><b>${esc(data.project || 'Saintiment')}</b> — shared research hub</span>
+  <span><b class="ltr">${esc(data.project || 'Saintiment')}</b> — هاب پژوهشی مشترک</span>
   <span class="ltr">Canonical: ${esc(data.sync?.canonical_path || 'docs/hub/status.json')}</span>
 </footer>`;
   }
@@ -268,9 +273,9 @@
     if (!el) throw new Error('hub root not found');
     const opts = options || {};
     const statusUrl = opts.statusUrl || './hub/status.json';
-    el.innerHTML = '<p class="muted">Loading status hub…</p>';
+    el.innerHTML = '<p class="muted">در حال بارگذاری هاب وضعیت…</p>';
     const res = await fetch(statusUrl, { cache: 'no-store' });
-    if (!res.ok) throw new Error('Failed to load status.json (' + res.status + ')');
+    if (!res.ok) throw new Error('بارگذاری status.json ناموفق بود (' + res.status + ')');
     const data = await res.json();
     el.innerHTML = render(data, opts);
     return data;

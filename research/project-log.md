@@ -1035,3 +1035,16 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Verification:** `npm --prefix web/swipe test` (9/9, including public `/hub` + `status.json`); `npm --prefix web/coding test` (4/4); `npm --prefix web/coding-studio-src run typecheck` and `build`. No secrets committed. Pages not unpublished.
 
 **Unresolved:** Version A/B query files, missing 16 October HTML note, what the 395 kept posts are for, Stage 4 coding progress, ethics/ToS, article/thesis; Pages retirement deferred until Kaveh asks.
+
+## 74. Persian RTL UI pass for hub and app chrome (2026-12-08)
+
+**Request (Kaveh, 2026-12-08):** keep all team UI pages Persian with careful RTL; Status tab must not land on an English page; English only for technical data, numbers, queries, codes/identifiers, and implementation payload.
+
+**Shared hub:** [`docs/hub/status.json`](../docs/hub/status.json) `language=fa`; Persian titles, summaries, stage labels/details, notes, open items, file-map chrome. Numbers, DB names, run IDs, family keys, sample IDs (`S01`–`S50`, `C01`–`C80`), and query filenames stay English/Latin. [`docs/hub/render.js`](../docs/hub/render.js) chrome strings Persianized; [`docs/hub/hub.css`](../docs/hub/hub.css) uses `text-align: start`, logical spacing, overflow containment for narrow viewports. Synced to `web/swipe/public/hub-assets/` via `node docs/hub/sync-public-copy.mjs`.
+
+**Shells:** [`docs/index.html`](../docs/index.html) and [`web/swipe/public/hub.html`](../web/swipe/public/hub.html) set `lang="fa" dir="rtl"` with Persian titles/loading/error copy. Swipe title and coding studio title use Persian chrome; swipe `.open-post` uses `margin-inline-start`.
+
+**Verification:** `npm --prefix web/swipe test` 9/9 (hub asserts `lang/dir`, Persian title, no English hub chrome strings, `text-align: start`). Node render check of `SaintimentHub.render` passes. Browser visual pass confirmed Persian RTL on desktop; phone overflow mitigation shipped in CSS — residual narrow-width overflow remains a known follow-up if still seen after deploy.
+
+**Out of scope / unchanged:** anonymization; unpublishing GitHub Pages; no invented stats.
+

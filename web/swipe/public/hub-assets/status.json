@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
   "project": "Saintiment",
-  "title": "Project status hub",
+  "title": "هاب وضعیت پروژه",
   "updated": "2026-12-08",
-  "language": "en",
-  "summary": "Shared research project for a scientific article and a master's thesis. This hub is the public map of current status, team app stages, downloads, file locations, and open items. It does not embed personal post text.",
+  "language": "fa",
+  "summary": "پروژهٔ پژوهشی مشترک برای یک مقالهٔ علمی و یک پایان‌نامهٔ کارشناسی ارشد. این هاب نقشهٔ عمومی وضعیت فعلی، مراحل اپ تیم، دانلودها، محل فایل‌ها و موارد باز است. متن شخصی پست‌ها اینجا نیست.",
   "surfaces": {
     "github_pages": {
-      "label": "GitHub Pages hub",
+      "label": "هاب GitHub Pages",
       "url": "https://kvmmn.github.io/sentiment-analysis-ai/",
-      "note": "Public static hub. Planned to retire later in favor of the Vercel hub; keep publishing both until the team asks to unpublish Pages."
+      "note": "هاب استاتیک عمومی. قرار است بعداً به نفع هاب Vercel کنار برود؛ تا وقتی تیم نگوید Pages را لغو نکنید، هر دو را نگه دارید."
     },
     "vercel_hub": {
-      "label": "Vercel status tab",
+      "label": "زبانهٔ وضعیت Vercel",
       "url": "https://saintiment.vercel.app/hub",
-      "note": "Same shared content as this hub. Direction: Vercel becomes the project center over time."
+      "note": "همان محتوای مشترک این هاب. جهت‌گیری: به‌تدریج Vercel مرکز پروژه شود."
     },
     "github_repo": {
-      "label": "Repository",
+      "label": "مخزن GitHub",
       "url": "https://github.com/kvmmn/sentiment-analysis-ai"
     },
     "readme": {
-      "label": "Team README",
+      "label": "README تیم",
       "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/README.md"
     }
   },
@@ -29,38 +29,38 @@
     {
       "id": "screen",
       "step": 1,
-      "label": "Screening",
+      "label": "غربالگری",
       "path": "https://saintiment.vercel.app/",
-      "count_label": "1,858 posts",
-      "detail": "Keep/reject screening of the Apify three-layer corpus. Neon database _saintiment_swipe_team_db. Shared team password required."
+      "count_label": "1,858",
+      "detail": "غربالگری keep/reject روی پیکرهٔ سه‌لایهٔ Apify. پایگاه Neon: _saintiment_swipe_team_db. رمز مشترک تیم لازم است."
     },
     {
       "id": "kept",
       "step": 2,
-      "label": "Kept posts",
+      "label": "منتخب‌ها",
       "path": "https://saintiment.vercel.app/kept",
       "count_label": "395 keep",
-      "detail": "Browse kept posts with a who-kept filter. Export saintiment_kept_posts.json strips who selected the post."
+      "detail": "مرور پست‌های keep با فیلتر «چه کسی نگه داشته». خروجی saintiment_kept_posts.json نام انتخاب‌کننده را حذف می‌کند."
     },
     {
       "id": "code50",
       "step": 3,
-      "label": "Coding 50",
+      "label": "کدگذاری ۵۰",
       "path": "https://saintiment.vercel.app/code/",
       "count_label": "S01–S50",
-      "detail": "Initial calibration sample in Neon _saintiment_coding_db. Studio, Compare (/code/compare), Code map (/code/codes)."
+      "detail": "نمونهٔ کالیبراسیون اولیه در Neon _saintiment_coding_db. استودیو، مقایسه (/code/compare)، نقشهٔ کدها (/code/codes)."
     },
     {
       "id": "code80",
       "step": 4,
-      "label": "Coding 80",
+      "label": "کدگذاری ۸۰",
       "path": "https://saintiment.vercel.app/code-80/",
       "count_label": "C01–C80",
-      "detail": "Main shared sample from remaining eligible kept posts in Neon _saintiment_coding_80_db. Studio, Compare (/code-80/compare), Code map (/code-80/codes)."
+      "detail": "نمونهٔ اصلی مشترک از باقی‌ماندهٔ پست‌های keep واجد شرایط در Neon _saintiment_coding_80_db. استودیو، مقایسه (/code-80/compare)، نقشهٔ کدها (/code-80/codes)."
     }
   ],
   "stats": {
-    "note": "Counts only. No post text was read for this hub update. Re-verified on the date below unless marked TODO.",
+    "note": "فقط شمارش‌ها. برای این به‌روزرسانی هاب هیچ متن پستی خوانده نشد. مگر جایی که TODO باشد، در تاریخ زیر دوباره تأیید شده‌اند.",
     "verified_on": "2026-12-08",
     "neon_project": "cool-cake-91875024",
     "apify_three_layer": {
@@ -85,7 +85,7 @@
         "process": 538,
         "technical_and_pedagogy": 190
       },
-      "source": "Neon re-read 2026-12-08 (counts only)"
+      "source": "بازخوانی Neon در 2026-12-08 (فقط شمارش‌ها)"
     },
     "screening": {
       "database": "_saintiment_swipe_team_db",
@@ -96,12 +96,12 @@
       "decided_by_matches_reviewer": true,
       "latest_decided_at_utc": "2026-11-12T16:48:28.899Z",
       "by_reviewer": [
-        { "id": 1, "stored_name": "مرتضی", "label": "Morteza", "assigned": 620, "keep": 103, "reject": 517 },
-        { "id": 2, "stored_name": "ایمان", "label": "Iman", "assigned": 619, "keep": 169, "reject": 450 },
-        { "id": 3, "stored_name": "کاوه", "label": "Kaveh", "assigned": 619, "keep": 123, "reject": 496 }
+        { "id": 1, "stored_name": "مرتضی", "label": "مرتضی", "assigned": 620, "keep": 103, "reject": 517 },
+        { "id": 2, "stored_name": "ایمان", "label": "ایمان", "assigned": 619, "keep": 169, "reject": 450 },
+        { "id": 3, "stored_name": "کاوه", "label": "کاوه", "assigned": 619, "keep": 123, "reject": 496 }
       ],
-      "note": "These are screening marks, not a finished relevance codebook. An earlier public README snapshot on 2026-11-12 listed 471 keep / 1,387 reject; the live Neon table on 2026-12-08 is 395 keep / 1,463 reject. The 2026-11-25 sampling export used for Stage 4 also recorded 395 keep.",
-      "source": "Neon re-read 2026-12-08 (counts only)"
+      "note": "این‌ها علامت‌های غربالگری‌اند، نه یک کتاب‌کد نهایی مرتبط‌بودن. اسنپ‌شات عمومی قدیمی‌تر README در 2026-11-12 عدد 471 keep / 1,387 reject را نوشته بود؛ جدول زندهٔ Neon در 2026-12-08 برابر 395 keep / 1,463 reject است. خروجی نمونه‌گیری 2026-11-25 برای مرحلهٔ ۴ هم 395 keep ثبت کرده بود.",
+      "source": "بازخوانی Neon در 2026-12-08 (فقط شمارش‌ها)"
     },
     "coding_50": {
       "database": "_saintiment_coding_db",
@@ -112,11 +112,11 @@
       "highlights": 209,
       "coded_post_status_rows": 98,
       "by_coder": [
-        { "id": 1, "label": "Morteza", "themes": 0, "codes": 52, "highlights": 79, "coded_posts": 50 },
-        { "id": 2, "label": "Iman", "themes": 5, "codes": 126, "highlights": 130, "coded_posts": 48 },
-        { "id": 3, "label": "Kaveh", "themes": 0, "codes": 0, "highlights": 0, "coded_posts": 0 }
+        { "id": 1, "label": "مرتضی", "themes": 0, "codes": 52, "highlights": 79, "coded_posts": 50 },
+        { "id": 2, "label": "ایمان", "themes": 5, "codes": 126, "highlights": 130, "coded_posts": 48 },
+        { "id": 3, "label": "کاوه", "themes": 0, "codes": 0, "highlights": 0, "coded_posts": 0 }
       ],
-      "source": "Neon re-read 2026-12-08 (counts only)"
+      "source": "بازخوانی Neon در 2026-12-08 (فقط شمارش‌ها)"
     },
     "coding_80": {
       "database": "_saintiment_coding_80_db",
@@ -127,30 +127,30 @@
       "highlights": 0,
       "coded_post_status_rows": 0,
       "by_coder": [
-        { "id": 1, "label": "Morteza", "themes": 0, "codes": 52, "highlights": 0, "coded_posts": 0 },
-        { "id": 2, "label": "Iman", "themes": 5, "codes": 126, "highlights": 0, "coded_posts": 0 },
-        { "id": 3, "label": "Kaveh", "themes": 0, "codes": 0, "highlights": 0, "coded_posts": 0 }
+        { "id": 1, "label": "مرتضی", "themes": 0, "codes": 52, "highlights": 0, "coded_posts": 0 },
+        { "id": 2, "label": "ایمان", "themes": 5, "codes": 126, "highlights": 0, "coded_posts": 0 },
+        { "id": 3, "label": "کاوه", "themes": 0, "codes": 0, "highlights": 0, "coded_posts": 0 }
       ],
-      "note": "Codebooks carried over from Stage 3; main coding highlights not started as of this re-read.",
-      "source": "Neon re-read 2026-12-08 (counts only)"
+      "note": "کدنامه‌ها از مرحلهٔ ۳ منتقل شده‌اند؛ هایلایت‌های کدگذاری اصلی تا این بازخوانی شروع نشده‌اند.",
+      "source": "بازخوانی Neon در 2026-12-08 (فقط شمارش‌ها)"
     }
   },
   "downloads": {
-    "note": "Public query and keyword files only. Post corpora stay in Neon / local machines and are not offered from this hub.",
+    "note": "فقط فایل‌های عمومی کوئری و کلیدواژه. پیکره‌های پست در Neon / ماشین‌های محلی می‌مانند و از این هاب عرضه نمی‌شوند.",
     "groups": [
       {
-        "title": "Executed 48 three-layer queries (18 October 2026)",
+        "title": "۴۸ کوئری سه‌لایهٔ اجراشده (۱۸ اکتبر ۲۰۲۶)",
         "items": [
           { "label": "queries.json", "url": "https://raw.githubusercontent.com/kvmmn/sentiment-analysis-ai/main/research/keywords/linkedin-apify-2026-10-17/queries.json" },
           { "label": "queries.md", "url": "https://raw.githubusercontent.com/kvmmn/sentiment-analysis-ai/main/research/keywords/linkedin-apify-2026-10-17/queries.md" },
           { "label": "queries.yaml", "url": "https://raw.githubusercontent.com/kvmmn/sentiment-analysis-ai/main/research/keywords/linkedin-apify-2026-10-17/queries.yaml" },
           { "label": "keywords-and-queries.md", "url": "https://raw.githubusercontent.com/kvmmn/sentiment-analysis-ai/main/research/keywords/linkedin-apify-2026-10-17/keywords-and-queries.md" },
           { "label": "keywords.json", "url": "https://raw.githubusercontent.com/kvmmn/sentiment-analysis-ai/main/research/keywords/linkedin-apify-2026-10-17/keywords.json" },
-          { "label": "Query index (how to read files)", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/research/keywords/README.md" }
+          { "label": "فهرست کوئری‌ها (راهنمای خواندن فایل‌ها)", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/research/keywords/README.md" }
         ]
       },
       {
-        "title": "Earlier 105 sub-queries (7 October 2026)",
+        "title": "۱۰۵ زیرکوئری قدیمی‌تر (۷ اکتبر ۲۰۲۶)",
         "items": [
           { "label": "subqueries.json", "url": "https://raw.githubusercontent.com/kvmmn/sentiment-analysis-ai/main/research/keywords/linkedin-boolean-2026-10-07/subqueries.json" },
           { "label": "subqueries.md", "url": "https://raw.githubusercontent.com/kvmmn/sentiment-analysis-ai/main/research/keywords/linkedin-boolean-2026-10-07/subqueries.md" },
@@ -160,27 +160,27 @@
     ]
   },
   "file_map": [
-    { "label": "Project map", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/docs/project-map.md", "purpose": "Stable locations and provenance" },
-    { "label": "Project log", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/research/project-log.md", "purpose": "Dated decisions and verification" },
-    { "label": "Research index", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/research/README.md", "purpose": "Questions, keywords, access, correspondence" },
-    { "label": "Data registry", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/data/README.md", "purpose": "Dataset registry; private rows stay local" },
-    { "label": "Experiments", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/README.md", "purpose": "Plans and run records" },
-    { "label": "Stage 3 sampling (50)", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/2026-11-25-initial-coding-sample-50.md", "purpose": "S01–S50 provenance" },
-    { "label": "Stage 4 sampling (80)", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/2026-12-07-main-coding-sample-80.md", "purpose": "C01–C80 provenance" },
-    { "label": "25 September meeting guide", "url": "https://kvmmn.github.io/sentiment-analysis-ai/team-meeting-guide-2026-09-25.html", "purpose": "Pilot meeting materials" },
-    { "label": "Archived Apify summary (18 Oct 2026)", "url": "https://kvmmn.github.io/sentiment-analysis-ai/archive/2026-10-18-three-layer-apify-summary.html", "purpose": "Historical Persian run summary; family raw-hit cells there are superseded by Neon figures in this hub" },
-    { "label": "Local swipe-review HTML", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/docs/swipe-review.html", "purpose": "Separate local review screen; not the Vercel app" },
-    { "label": "Privacy policy", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/PRIVACY.md", "purpose": "Public notice" }
+    { "label": "نقشهٔ پروژه", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/docs/project-map.md", "purpose": "محل‌های پایدار و منشأ داده‌ها" },
+    { "label": "گزارش پروژه", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/research/project-log.md", "purpose": "تصمیم‌ها و تأییدهای تاریخ‌دار" },
+    { "label": "فهرست پژوهش", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/research/README.md", "purpose": "سؤالات، کلیدواژه‌ها، دسترسی، مکاتبات" },
+    { "label": "ثبت داده‌ها", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/data/README.md", "purpose": "ثبت مجموعه داده‌ها؛ ردیف‌های خصوصی محلی می‌مانند" },
+    { "label": "آزمایش‌ها", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/README.md", "purpose": "طرح‌ها و ثبت اجراها" },
+    { "label": "نمونه‌گیری مرحلهٔ ۳ (۵۰)", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/2026-11-25-initial-coding-sample-50.md", "purpose": "منشأ S01–S50" },
+    { "label": "نمونه‌گیری مرحلهٔ ۴ (۸۰)", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/2026-12-07-main-coding-sample-80.md", "purpose": "منشأ C01–C80" },
+    { "label": "راهنمای جلسه ۲۵ سپتامبر", "url": "https://kvmmn.github.io/sentiment-analysis-ai/team-meeting-guide-2026-09-25.html", "purpose": "مواد جلسهٔ پایلوت" },
+    { "label": "خلاصهٔ بایگانی‌شدهٔ Apify (۱۸ اکتبر ۲۰۲۶)", "url": "https://kvmmn.github.io/sentiment-analysis-ai/archive/2026-10-18-three-layer-apify-summary.html", "purpose": "خلاصهٔ تاریخی فارسی اجرا؛ سلول‌های raw-hit خانواده آنجا با ارقام Neon این هاب جایگزین شده‌اند" },
+    { "label": "HTML محلی swipe-review", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/docs/swipe-review.html", "purpose": "صفحهٔ مرور محلی جدا؛ اپ Vercel نیست" },
+    { "label": "سیاست حریم خصوصی", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/PRIVACY.md", "purpose": "اطلاعیهٔ عمومی" }
   ],
   "open_items": [
-    "Decide what the 395 kept posts are for; screening marks are recorded, a relevance protocol is not.",
-    "Supply Version A (19) and Version B (85) query lists if still wanted (files absent from the repository).",
-    "docs/layer2-query-decision-2026-10-16.html is linked from older pages and is not in this repository. TODO if the team still has it.",
-    "Keep query version 1 unfrozen until the team says otherwise.",
-    "Ethics and terms of use before treating any pull as a research corpus. LinkedIn access approval is not established on the last recorded evidence.",
-    "Article, thesis, university requirements, and publication venue remain open.",
-    "Stage 4 main coding (C01–C80 highlights) not started as of the 2026-12-08 Neon re-read.",
-    "Anonymization and multi-segment coding are tracked separately; not part of this hub workstream."
+    "تصمیم بگیرید ۳۹۵ پست keep برای چیست؛ علامت‌های غربالگری ثبت شده‌اند، پروتکل مرتبط‌بودن نه.",
+    "اگر هنوز لازم است، فهرست‌های Version A (19) و Version B (85) را بدهید (فایل‌ها در مخزن نیستند).",
+    "docs/layer2-query-decision-2026-10-16.html از صفحات قدیمی لینک شده و در این مخزن نیست. اگر تیم هنوز آن را دارد، TODO.",
+    "نسخهٔ ۱ کوئری را تا وقتی تیم نگفته منجمد نکنید.",
+    "اخلاق و شرایط استفاده قبل از اینکه هر کششی را پیکرهٔ پژوهشی بدانید. تأیید دسترسی LinkedIn در آخرین شواهد ثبت‌شده برقرار نشده است.",
+    "مقاله، پایان‌نامه، الزامات دانشگاه و محل انتشار هنوز بازند.",
+    "کدگذاری اصلی مرحلهٔ ۴ (هایلایت‌های C01–C80) تا بازخوانی Neon در 2026-12-08 شروع نشده است.",
+    "ناشناس‌سازی و کدگذاری چندقطعه جداگانه پیگیری می‌شوند؛ بخشی از این جریان هاب نیستند."
   ],
   "sync": {
     "canonical_path": "docs/hub/status.json",
@@ -190,6 +190,6 @@
       "GitHub Pages: docs/index.html loads ./hub/*",
       "Vercel: /hub loads /hub-assets/* copied from docs/hub into web/swipe/public/hub-assets/"
     ],
-    "rule": "Edit docs/hub/ only, then run node docs/hub/sync-public-copy.mjs so the Vercel public copy matches. Do not invent stats; re-verify Neon or cite dated recorded figures."
+    "rule": "Edit docs/hub/ only, then run node docs/hub/sync-public-copy.mjs so the Vercel public copy matches. Do not invent stats; re-verify Neon or cite dated recorded figures. UI chrome is Persian (language=fa); keep identifiers, paths, numbers, and query filenames in English."
   }
 }

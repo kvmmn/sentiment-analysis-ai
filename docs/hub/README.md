@@ -21,3 +21,5 @@ node docs/hub/sync-public-copy.mjs
 ```
 
 Do not invent stats. Re-verify Neon counts or cite a dated recorded figure and source. No personal post text in the public hub.
+
+**Language:** UI chrome (titles, headings, helper text, open items, nav-facing labels) is **Persian** with `lang=fa` / `dir=rtl` on both shells. Keep English for identifiers, database names, paths, query filenames, sample IDs (`S01`–`S50`, `C01`–`C80`), family keys, and numeric counts.
