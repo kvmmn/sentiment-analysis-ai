@@ -1017,3 +1017,13 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Replaced dark-mode overrides and fixed global navigation alignment across desktop (`52px`) and mobile (`50px`) with `position: sticky; top: 0; z-index: 40; width: 100%`, frosted translucent white surface, and `overflow-x: clip` (fixing sticky positioning broken by `overflow-x: hidden`).
 - Fixed Tailwind `@layer components` cascade and added responsive mobile improvements across Studio, Compare, and Code Map: `minmax(0, 1fr)` grid tracks to stop horizontal overflow, horizontally scrollable mobile post chip strip and comparison table in `compare.html`, contained pill rows in `codes.html`, wrapping `.work-bar` in `Studio.tsx`, and mobile drawer close buttons (`×`) in `PostList.tsx` and `Codebook.tsx`.
 - Verified with `npm --prefix web/swipe test` (`8/8` passing), `npm --prefix web/coding test` (`4/4` passing), `npm --prefix web/coding-studio-src run typecheck` and `build`, and a Headless Chrome desktop (`1440×900`) + touch mobile (`390×844`) audit against live Neon databases.
+
+## 73. Multi-segment coding: one shared code on disjoint spans (2026-12-08)
+
+**Request (Kaveh):** fix Multi-segment Coding so several separate, scattered spans in different paragraphs of one post can share one code as a single logical coding act (the inverse of several codes on one contiguous passage). Preserve single-range and multi-code-on-one-range behaviour. RTL Persian UX for adding/removing spans, applying a shared code, and undo. Automated tests. Do not anonymize or unpublish Pages in this change.
+
+**Grouping design:** nullable `segment_group_id` (TEXT) on `coding_highlights`. Ordinary single-range rows keep `NULL`. A multi-segment apply writes one highlight row per span with the same non-null group id and the same `code_id`. The API adds the column with `ALTER TABLE … IF NOT EXISTS` on first workspace/highlight use for both Stage 3 and Stage 4 databases; seed schema in `src/ingest/build_coding_db.py` includes the column. No new table.
+
+**UX (`web/coding-studio-src`, rebuilt into `web/coding/public/index.html`):** code picker «افزودن قطعه» collects further within-paragraph selections across paragraphs; chips list each pending/group span with remove; applying a code creates all rows in one undoable act; removing a span from a saved group deletes that span’s rows in the group; existing multi-code on one range is unchanged.
+
+**Verification:** `npm --prefix web/coding-studio-src test` (11/11: segment planning, remove span, undo, duplicate guard, `offsetIn` with label tags via linkedom); `npm run typecheck` + `build`; `npm --prefix web/coding test` (5/5, including bundle strings for multi-segment UX).

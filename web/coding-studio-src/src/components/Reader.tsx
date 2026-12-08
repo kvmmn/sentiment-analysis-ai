@@ -2,13 +2,28 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Post, Source } from '@/lib/types';
 import type { Studio } from '@/lib/useStudio';
 import { FETCH_LABEL, colorVar, fa, offsetIn, splitParagraphs } from '@/lib/text';
+import {
+  type Draft,
+  type DraftSpan,
+  addSpanToDraft,
+  appliedCodeIds,
+  draftFromSpan,
+  highlightSpanKey,
+  listGroupKey,
+  newSegmentGroupId,
+  planApplyCode,
+  planRemoveCode,
+  planRemoveSpanFromGroup,
+  removeSpanFromDraft,
+  spanKey,
+  uniqueSpansFromHighlights,
+} from '@/lib/segments';
 import { Paragraph } from './Paragraph';
 import { CodePicker } from './CodePicker';
 import type { CodeRef } from '@/lib/useStudio';
 import { useToast } from './Toasts';
 
-// A passage being coded. It can carry several codes: one highlight row per code, all with the same range.
-export interface Draft { source: Source; pIdx: number; start: number; end: number; quote: string; extId: number | null; anchor: DOMRect }
+export type { Draft, DraftSpan };
 
 interface Props {
   studio: Studio;
@@ -21,12 +36,13 @@ interface Props {
   showTags: boolean;
 }
 
-
 export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, setSourceTab, showTags }: Props) {
   const toast = useToast();
   const { ws, derived } = studio;
   const wrap = useRef<HTMLDivElement>(null);
   const pop = useRef<HTMLDivElement>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
   const lastPointer = useRef<'mouse' | 'touch'>('mouse');
   const [popPos, setPopPos] = useState<{ top?: number; bottom?: number; left: number } | null>(null);
   const [narrow, setNarrow] = useState(() => window.matchMedia('(max-width: 639px)').matches);
@@ -51,18 +67,52 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     return m;
   }, [postHls, source]);
 
+  const makeSpan = useCallback((pIdx: number, start: number, end: number): DraftSpan => {
+    const text = paragraphs[pIdx] || '';
+    return {
+      source,
+      pIdx,
+      start,
+      end,
+      quote: text.slice(start, end),
+      extId: source === 'external' ? extracted?.id ?? null : null,
+    };
+  }, [paragraphs, source, extracted]);
+
   // ---- open the picker
   const openNew = useCallback((pIdx: number, start: number, end: number, rect: DOMRect) => {
-    const text = paragraphs[pIdx] || '';
-    setDraft({ source, pIdx, start, end, quote: text.slice(start, end), extId: source === 'external' ? extracted?.id ?? null : null, anchor: rect });
-  }, [paragraphs, source, extracted, setDraft]);
+    const span = makeSpan(pIdx, start, end);
+    const cur = draftRef.current;
+    if (cur?.collecting) {
+      const next = addSpanToDraft(cur, span, rect);
+      if ('error' in next) { toast(next.error, { error: true }); return; }
+      setDraft(next);
+      return;
+    }
+    setDraft(draftFromSpan(span, rect));
+  }, [makeSpan, setDraft, toast]);
 
   const onSentence = useCallback((pIdx: number, start: number, end: number, el: HTMLElement) => openNew(pIdx, start, end, el.getBoundingClientRect()), [openNew]);
   const openFor = useCallback((hlId: number, el: HTMLElement) => {
     const h = ws!.highlights.find(x => x.id === hlId);
     if (!h || h.paragraph_idx < 0) return;
-    setDraft({ source: h.source, pIdx: h.paragraph_idx, start: h.start_offset, end: h.end_offset, quote: h.quote, extId: h.external_source_id, anchor: el.getBoundingClientRect() });
-  }, [ws, setDraft]);
+    const rect = el.getBoundingClientRect();
+    if (h.segment_group_id) {
+      const members = postHls.filter(x => x.segment_group_id === h.segment_group_id);
+      const spans = uniqueSpansFromHighlights(members);
+      const focus = Math.max(0, spans.findIndex(s => spanKey(s) === highlightSpanKey(h)));
+      setDraft({ spans, groupId: h.segment_group_id, collecting: false, anchor: rect, focusSpanIdx: focus });
+      return;
+    }
+    setDraft(draftFromSpan({
+      source: h.source,
+      pIdx: h.paragraph_idx,
+      start: h.start_offset,
+      end: h.end_offset,
+      quote: h.quote,
+      extId: h.external_source_id,
+    }, rect));
+  }, [ws, postHls, setDraft]);
   const onHighlight = openFor;
 
   const capture = useCallback(() => {
@@ -98,12 +148,13 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     return () => { document.removeEventListener('selectionchange', onSel); clearTimeout(t); };
   }, [capture]);
 
-  // Close on outside press
+  // Close on outside press (keep draft while collecting a new span from the prose)
   useEffect(() => {
     if (!draft) return;
     const fn = (e: PointerEvent) => {
       const t = e.target as Element;
       if (pop.current?.contains(t) || t.closest?.('[data-pidx]')) return;
+      if (draft.collecting) return;
       setDraft(null);
     };
     document.addEventListener('pointerdown', fn);
@@ -129,32 +180,98 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     wrap.current?.querySelector(`[data-hl="${flashHlId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [flashHlId, source]);
 
-  const sameRange = (h: { source: string; paragraph_idx: number; start_offset: number; end_offset: number }, d: Draft) =>
-    h.source === d.source && h.paragraph_idx === d.pIdx && h.start_offset === d.start && h.end_offset === d.end;
-  const rangeHls = draft ? postHls.filter(h => sameRange(h, draft)) : [];
-  const applied = new Set(rangeHls.map(h => h.code_id));
-  const activeIds = useMemo(() => new Set([...rangeHls.map(h => h.id), ...(flashHlId ? [flashHlId] : [])]),
+  const applied = useMemo(
+    () => (draft ? appliedCodeIds(draft, postHls) : new Set<number>()),
+    [draft, postHls],
+  );
+  const groupHlIds = useMemo(() => {
+    if (!draft) return [] as number[];
+    if (draft.groupId) return postHls.filter(h => h.segment_group_id === draft.groupId).map(h => h.id);
+    if (draft.spans.length === 1) {
+      const key = spanKey(draft.spans[0]);
+      return postHls.filter(h => !h.segment_group_id && highlightSpanKey(h) === key).map(h => h.id);
+    }
+    return [];
+  }, [draft, postHls]);
+  const activeIds = useMemo(() => new Set([...groupHlIds, ...(flashHlId ? [flashHlId] : [])]),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rangeHls.map(h => h.id).join(','), flashHlId]);
+    [groupHlIds.join(','), flashHlId]);
   const pickerCodes = derived!.recent.map(id => derived!.codeById.get(id)!).filter(Boolean);
 
+  // Allow adding another span only when the current draft has no saved single-range codes yet,
+  // or when already editing / building a multi-segment group.
+  const canAddSpan = Boolean(
+    draft
+    && !draft.collecting
+    && (draft.spans.length > 1 || draft.groupId || groupHlIds.length === 0),
+  );
+
   const toggle = (ref: CodeRef, on: boolean) => {
-    if (!draft) return;
-    const d = draft;
-    const id = 'id' in ref ? ref.id : studio.findByLabel(ref.label)?.id;
-    const mine = id === undefined ? [] : rangeHls.filter(h => h.code_id === id);
-    if (mine.some(h => h.id < 0)) return; // still saving
+    if (!draft || draft.collecting) return;
+    const codeId = 'id' in ref ? ref.id : studio.findByLabel(ref.label)?.id;
     if (on) {
-      if (mine.length) return;
-      studio.addHighlight({ sample_id: post.sample_id, source: d.source, external_source_id: d.extId, paragraph_idx: d.pIdx, start_offset: d.start, end_offset: d.end, quote: d.quote }, id === undefined ? ref : { id });
+      if (codeId !== undefined && applied.has(codeId)) return;
+      // Pending temp ids: avoid double-submit while a save is in flight for this group.
+      if (groupHlIds.some(id => id < 0)) return;
+      const needsGroup = draft.spans.length > 1 || Boolean(draft.groupId);
+      const groupId = needsGroup ? (draft.groupId || newSegmentGroupId()) : null;
+      let rows;
+      if (codeId === undefined) {
+        rows = draft.spans.map(s => ({
+          sample_id: post.sample_id,
+          source: s.source,
+          external_source_id: s.extId,
+          paragraph_idx: s.pIdx,
+          start_offset: s.start,
+          end_offset: s.end,
+          quote: s.quote,
+          segment_group_id: groupId,
+        }));
+      } else {
+        const plan = planApplyCode(
+          post.sample_id,
+          { ...draft, groupId: groupId || draft.groupId },
+          codeId,
+          postHls,
+        );
+        rows = plan.toCreate.map(({ code_id: _c, ...rest }) => { void _c; return { ...rest, segment_group_id: groupId }; });
+      }
+      if (!rows.length) return;
+      void studio.addHighlights(rows, codeId === undefined ? ref : { id: codeId }).then(saved => {
+        if (groupId && !draft.groupId && saved.length) {
+          setDraft({ ...draft, groupId });
+        }
+      });
     } else {
-      for (const h of mine) studio.deleteHighlight(h.id);
+      if (codeId === undefined) return;
+      const ids = planRemoveCode(draft, codeId, postHls);
+      if (!ids.length) return;
+      if (ids.some(id => id < 0)) return;
+      studio.deleteHighlights(ids);
     }
+  };
+
+  const startCollect = () => {
+    if (!draft || !canAddSpan) return;
+    setDraft({ ...draft, collecting: true });
+    toast('قطعهٔ بعدی را انتخاب کنید');
+  };
+
+  const removeSpanIdx = (idx: number) => {
+    if (!draft) return;
+    const span = draft.spans[idx];
+    if (!span) return;
+    if (draft.groupId) {
+      const ids = planRemoveSpanFromGroup(draft.groupId, span, postHls);
+      if (ids.length) studio.deleteHighlights(ids);
+    }
+    const next = removeSpanFromDraft(draft, idx);
+    setDraft(next);
   };
 
   const picker = draft && (
     <CodePicker
-      key={`${draft.source}-${draft.pIdx}-${draft.start}-${draft.end}`}
+      key={`${draft.groupId || 'new'}-${draft.spans.map(spanKey).join(';')}-${draft.collecting}`}
       codes={pickerCodes}
       themes={ws!.themes}
       counts={derived!.countByCode}
@@ -163,6 +280,11 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       dropUp={narrow || popPos?.bottom !== undefined}
       onClose={() => setDraft(null)}
       onToggle={toggle}
+      spans={draft.spans}
+      collecting={draft.collecting}
+      canAddSpan={canAddSpan}
+      onStartCollect={startCollect}
+      onRemoveSpan={removeSpanIdx}
     />
   );
 
@@ -170,10 +292,10 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     const m = new Map<string, typeof postHls>();
     const sorted = [...postHls].sort((a, b) => (a.source === b.source ? a.paragraph_idx - b.paragraph_idx || a.start_offset - b.start_offset || a.id - b.id : a.source === 'post' ? -1 : 1));
     for (const h of sorted) {
-      const key = h.paragraph_idx < 0 ? `m${h.id}` : `${h.source}|${h.paragraph_idx}|${h.start_offset}|${h.end_offset}`;
+      const key = listGroupKey(h);
       m.set(key, [...(m.get(key) || []), h]);
     }
-    return [...m.entries()].map(([key, hls]) => ({ key, hls }));
+    return [...m.entries()].map(([key, hls]) => ({ key, hls, spans: uniqueSpansFromHighlights(hls) }));
   }, [postHls]);
 
   // ---- manual code for links that could not be extracted
@@ -182,7 +304,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
   const addManual = () => {
     const quote = mQuote.trim(), label = mCode.trim();
     if (!quote || !label) { toast('نقل‌قول و نام کد هر دو لازم است', { error: true }); return; }
-    studio.addHighlight({ sample_id: post.sample_id, source: 'external', external_source_id: exts[0]?.id ?? null, paragraph_idx: -1, start_offset: 0, end_offset: 0, quote }, { label });
+    studio.addHighlight({ sample_id: post.sample_id, source: 'external', external_source_id: exts[0]?.id ?? null, paragraph_idx: -1, start_offset: 0, end_offset: 0, quote, segment_group_id: null }, { label });
     setMQuote(''); setMCode('');
   };
 
@@ -213,6 +335,20 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
   const metrics = [
     ['واکنش', post.reactions], ['نظر', post.comments], ['اشتراک', post.shares],
   ].filter(([, v]) => v !== null && v !== undefined) as [string, number][];
+
+  const draftRangesByP = useMemo(() => {
+    const m = new Map<number, { start: number; end: number }[]>();
+    if (!draft) return m;
+    // Hide draft tint when the span already has saved highlights (they paint themselves).
+    for (const s of draft.spans) {
+      if (s.source !== source) continue;
+      const key = spanKey(s);
+      const saved = postHls.some(h => highlightSpanKey(h) === key && (draft.groupId ? h.segment_group_id === draft.groupId : !h.segment_group_id));
+      if (saved) continue;
+      m.set(s.pIdx, [...(m.get(s.pIdx) || []), { start: s.start, end: s.end }]);
+    }
+    return m;
+  }, [draft, source, postHls]);
 
   return (
     <article className="mx-auto w-full max-w-[760px] px-3.5 pb-10 pt-4 sm:px-8 sm:pt-5">
@@ -274,11 +410,11 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
         onPointerDown={e => { lastPointer.current = e.pointerType === 'touch' ? 'touch' : 'mouse'; }}
         onMouseUp={() => { if (lastPointer.current === 'mouse') setTimeout(capture, 0); }}
       >
-        <p className="mb-3 text-[12px] text-[var(--faint)]">روی یک جمله بزنید یا بخشی از متن را انتخاب کنید. روی هایلایت بزنید تا کدش را عوض یا حذف کنید.</p>
+        <p className="mb-3 text-[12px] text-[var(--faint)]">روی یک جمله بزنید یا بخشی را انتخاب کنید. برای چندقطعه، «افزودن قطعه» را بزنید و قطعه‌های پراکنده را یکی‌یکی اضافه کنید.</p>
         <div className={`prose-body ${source === 'external' ? 'is-ext' : ''}`}>
           {paragraphs.length ? paragraphs.map((t, i) => (
             <Paragraph key={`${source}-${i}`} pIdx={i} text={t} hls={hlsByP.get(i) || []} codeById={derived!.codeById}
-              draft={draft && draft.pIdx === i && draft.source === source && !rangeHls.length ? draft : null}
+              drafts={draftRangesByP.get(i) || []}
               activeHlIds={activeIds} showTags={showTags}
               onSentence={onSentence} onHighlight={onHighlight} />
           )) : <p className="text-[var(--muted)]">این پست متنی ندارد.</p>}
@@ -303,37 +439,49 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
         </div>
         {groups.length ? (
           <ul className="grid gap-1">
-            {groups.map(g => (
-              <li key={g.key} className="flex items-start gap-2 rounded-[4px] px-2 py-1.5 hover:bg-[var(--sunk)]">
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <div className="flex flex-wrap items-center gap-1">
-                    {g.hls.map(h => {
-                      const code = derived!.codeById.get(h.code_id);
-                      const c = colorVar(code?.color_idx);
-                      return (
-                        <span key={h.id} className="ltr inline-flex items-center rounded-[3px] font-mono text-[11.5px]" style={{ background: c.bg, color: c.fg }}>
-                          <span className="ps-1.5">{code?.label}</span>
-                          <button type="button" className="px-1.5 opacity-60 hover:opacity-100" onClick={() => studio.deleteHighlight(h.id)} aria-label={`برداشتن ${code?.label ?? ''}`} title="برداشتن این کد">×</button>
+            {groups.map(g => {
+              const codesUnique = [...new Map(g.hls.map(h => [h.code_id, h])).values()];
+              const multi = g.spans.length > 1;
+              return (
+                <li key={g.key} className="flex items-start gap-2 rounded-[4px] px-2 py-1.5 hover:bg-[var(--sunk)]">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
+                      {codesUnique.map(h => {
+                        const code = derived!.codeById.get(h.code_id);
+                        const c = colorVar(code?.color_idx);
+                        const ids = g.hls.filter(x => x.code_id === h.code_id).map(x => x.id);
+                        return (
+                          <span key={h.code_id} className="ltr inline-flex items-center rounded-[3px] font-mono text-[11.5px]" style={{ background: c.bg, color: c.fg }}>
+                            <span className="ps-1.5">{code?.label}</span>
+                            <button type="button" className="px-1.5 opacity-60 hover:opacity-100" onClick={() => studio.deleteHighlights(ids)} aria-label={`برداشتن ${code?.label ?? ''}`} title="برداشتن این کد">×</button>
+                          </span>
+                        );
+                      })}
+                      {multi && <span className="tag">{fa(g.spans.length)} قطعه</span>}
+                      {g.hls[0].source === 'external' && <span className="text-[11px] text-[var(--muted)]">[لینک]</span>}
+                    </div>
+                    <button type="button" className="text-start disabled:opacity-100" disabled={g.hls[0].paragraph_idx < 0} title="نمایش و ویرایش در متن"
+                      onClick={() => {
+                        const h = g.hls[0];
+                        if (h.source !== source) setSourceTab(h.source);
+                        setTimeout(() => {
+                          const el = wrap.current?.querySelector(`[data-hl="${h.id}"]`) as HTMLElement | null;
+                          if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); openFor(h.id, el); }
+                        }, 60);
+                      }}>
+                      {multi ? (
+                        <span className="ltr line-clamp-3 text-[13px] text-[var(--muted)]" dir="auto">
+                          {g.spans.map(s => `“${s.quote}”`).join(' · ')}
                         </span>
-                      );
-                    })}
-                    {g.hls[0].source === 'external' && <span className="text-[11px] text-[var(--muted)]">[لینک]</span>}
+                      ) : (
+                        <span className="ltr line-clamp-2 text-[13px] text-[var(--muted)]" dir="auto">“{g.hls[0].quote}”</span>
+                      )}
+                    </button>
                   </div>
-                  <button type="button" className="text-start disabled:opacity-100" disabled={g.hls[0].paragraph_idx < 0} title="نمایش و ویرایش در متن"
-                    onClick={() => {
-                      const h = g.hls[0];
-                      if (h.source !== source) setSourceTab(h.source);
-                      setTimeout(() => {
-                        const el = wrap.current?.querySelector(`[data-hl="${h.id}"]`) as HTMLElement | null;
-                        if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); openFor(h.id, el); }
-                      }, 60);
-                    }}>
-                    <span className="ltr line-clamp-2 text-[13px] text-[var(--muted)]" dir="auto">“{g.hls[0].quote}”</span>
-                  </button>
-                </div>
-                {g.hls.length > 1 && <span className="mt-0.5 text-[11px] text-[var(--faint)]">{fa(g.hls.length)} کد</span>}
-              </li>
-            ))}
+                  {codesUnique.length > 1 && <span className="mt-0.5 text-[11px] text-[var(--faint)]">{fa(codesUnique.length)} کد</span>}
+                </li>
+              );
+            })}
           </ul>
         ) : <p className="text-[12.5px] text-[var(--faint)]">هنوز چیزی در این پست کدگذاری نشده.</p>}
       </section>

@@ -126,9 +126,43 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
   async function addHighlight(draft: Omit<NewHighlight, 'code_id'>, ref: CodeRef) {
     try {
       const { code, created } = await ensureCode(ref);
-      const saved = await insertHighlight({ ...draft, code_id: code.id });
+      const saved = await insertHighlight({ ...draft, code_id: code.id, segment_group_id: draft.segment_group_id ?? null });
       pushUndo(created ? `کد تازهٔ «${code.label}» ساخته و اعمال شد` : `«${code.label}» اعمال شد`, async () => { await removeHighlightRaw(saved.id); });
-    } catch (e) { fail(e); }
+      return saved;
+    } catch (e) { fail(e); return null; }
+  }
+
+  /** Apply one code across one or more planned highlight rows (multi-segment = shared segment_group_id). One undo reverses all. */
+  async function addHighlights(rows: Omit<NewHighlight, 'code_id'>[], ref: CodeRef) {
+    if (!rows.length) return [];
+    try {
+      const { code, created } = await ensureCode(ref);
+      const saved: Highlight[] = [];
+      for (const row of rows) {
+        const existing = wsRef.current?.highlights.find(h =>
+          h.code_id === code.id
+          && h.sample_id === row.sample_id
+          && h.source === row.source
+          && h.paragraph_idx === row.paragraph_idx
+          && h.start_offset === row.start_offset
+          && h.end_offset === row.end_offset
+          && (h.segment_group_id || null) === (row.segment_group_id || null));
+        if (existing) continue;
+        saved.push(await insertHighlight({ ...row, code_id: code.id, segment_group_id: row.segment_group_id ?? null }));
+      }
+      if (!saved.length) return saved;
+      const ids = saved.map(h => h.id);
+      const n = saved.length;
+      const label = n > 1
+        ? (created
+          ? `کد تازهٔ «${code.label}» روی ${n.toLocaleString('fa-IR')} قطعه اعمال شد`
+          : `«${code.label}» روی ${n.toLocaleString('fa-IR')} قطعه اعمال شد`)
+        : (created ? `کد تازهٔ «${code.label}» ساخته و اعمال شد` : `«${code.label}» اعمال شد`);
+      pushUndo(label, async () => {
+        for (const id of ids) await removeHighlightRaw(id);
+      });
+      return saved;
+    } catch (e) { fail(e); return []; }
   }
 
   async function changeHighlightCode(id: number, ref: CodeRef) {
@@ -303,7 +337,7 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
 
   return {
     ws, derived, loadError, reload: load, sync, undo,
-    addHighlight, changeHighlightCode, deleteHighlight, deleteHighlights,
+    addHighlight, addHighlights, changeHighlightCode, deleteHighlight, deleteHighlights,
     createCode, updateCode, mergeCode, deleteCode, findByLabel,
     createTheme, deleteTheme, setStatus, syncFromStage50,
   };

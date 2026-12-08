@@ -7,19 +7,19 @@ interface Props {
   text: string;
   hls: Highlight[];
   codeById: Map<number, Code>;
-  draft: { start: number; end: number } | null;
+  drafts: { start: number; end: number }[];
   activeHlIds: Set<number>;
   showTags: boolean;
   onSentence: (pIdx: number, start: number, end: number, el: HTMLElement) => void;
   onHighlight: (hlId: number, el: HTMLElement) => void;
 }
 
-function ParagraphImpl({ pIdx, text, hls, codeById, draft, activeHlIds, showTags, onSentence, onHighlight }: Props) {
+function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTags, onSentence, onHighlight }: Props) {
   const sentences = splitSentences(text);
   const cuts = new Set([0, text.length]);
   for (const s of sentences) { cuts.add(s.start); cuts.add(s.end); }
   for (const h of hls) { cuts.add(Math.max(0, h.start_offset)); cuts.add(Math.min(text.length, h.end_offset)); }
-  if (draft) { cuts.add(Math.max(0, draft.start)); cuts.add(Math.min(text.length, draft.end)); }
+  for (const d of drafts) { cuts.add(Math.max(0, d.start)); cuts.add(Math.min(text.length, d.end)); }
   const pts = [...cuts].filter(x => x >= 0 && x <= text.length).sort((a, b) => a - b);
 
   const out: ReactNode[] = [];
@@ -30,7 +30,7 @@ function ParagraphImpl({ pIdx, text, hls, codeById, draft, activeHlIds, showTags
     const covering = hls
       .filter(h => h.start_offset <= a && h.end_offset >= b)
       .sort((x, y) => (x.end_offset - x.start_offset) - (y.end_offset - y.start_offset));
-    const inDraft = draft && draft.start <= a && draft.end >= b;
+    const inDraft = drafts.some(d => d.start <= a && d.end >= b);
     const sent = sentences.find(s => s.start <= a && s.end >= b);
 
     if (covering.length) {

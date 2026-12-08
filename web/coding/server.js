@@ -90,12 +90,27 @@ function isDirectRun() {
   return Boolean(entry) && path.resolve(entry) === THIS_FILE;
 }
 
+// Optional multi-segment grouping: one shared code on several disjoint spans.
+// Ensured once per database on first use so older Neon schemas stay readable.
+const ensuredSegmentGroup = new Set();
+async function ensureSegmentGroupColumn(sql, dbKey) {
+  if (ensuredSegmentGroup.has(dbKey)) return;
+  await sql`ALTER TABLE coding_highlights ADD COLUMN IF NOT EXISTS segment_group_id TEXT`;
+  await sql`CREATE INDEX IF NOT EXISTS coding_hl_segment_group_idx ON coding_highlights (coder_id, segment_group_id) WHERE segment_group_id IS NOT NULL`;
+  ensuredSegmentGroup.add(dbKey);
+}
+
 function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null }) {
   const router = express.Router();
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
   });
+  const readySql = async () => {
+    const sql = getSql();
+    await ensureSegmentGroupColumn(sql, dbName);
+    return sql;
+  };
 
   router.post('/login', async (req, res) => {
     const expected = process.env.TEAM_PASSWORD;
@@ -142,7 +157,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
     const coderId = parseCoderId(req.query.coder);
     if (!coderId) return res.status(400).json({ error: 'bad_coder' });
     try {
-      const sql = getSql();
+      const sql = await readySql();
       const [posts, externalSources, themes, codes, highlights, postStatus] = await Promise.all([
         // Blind post projection: omits reviewer_set, matched_families, matched_query_codes
         sql`
@@ -169,7 +184,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
           ORDER BY created_at, id`,
         sql`
           SELECT id, sample_id, source, external_source_id, paragraph_idx,
-                 start_offset, end_offset, quote, code_id, created_at, updated_at
+                 start_offset, end_offset, quote, code_id, segment_group_id,
+                 created_at, updated_at
           FROM coding_highlights
           WHERE coder_id = ${coderId}
           ORDER BY sample_id, source, paragraph_idx, start_offset, id`,
@@ -341,23 +357,44 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
     const endOffset = Number(req.body?.end_offset ?? 0);
     const quote = String(req.body?.quote || '').slice(0, 2000);
     const codeId = Number(req.body?.code_id);
+    const rawGroup = req.body?.segment_group_id;
+    const segmentGroupId = rawGroup == null || rawGroup === ''
+      ? null
+      : String(rawGroup).slice(0, 64);
     if (!coderId || !sampleId || !codeId || !quote) return res.status(400).json({ error: 'bad_request' });
 
     try {
-      const sql = getSql();
+      const sql = await readySql();
+      const existing = await sql`
+        SELECT id, sample_id, source, external_source_id, paragraph_idx,
+               start_offset, end_offset, quote, code_id, segment_group_id,
+               created_at, updated_at
+        FROM coding_highlights
+        WHERE coder_id = ${coderId}
+          AND sample_id = ${sampleId}
+          AND source = ${source}
+          AND paragraph_idx = ${pIdx}
+          AND start_offset = ${startOffset}
+          AND end_offset = ${endOffset}
+          AND code_id = ${codeId}
+          AND segment_group_id IS NOT DISTINCT FROM ${segmentGroupId}
+        LIMIT 1`;
+      if (existing.length) return res.json({ ok: true, highlight: existing[0], existed: true });
+
       const rows = await sql`
         INSERT INTO coding_highlights (
           coder_id, sample_id, source, external_source_id,
-          paragraph_idx, start_offset, end_offset, quote, code_id
+          paragraph_idx, start_offset, end_offset, quote, code_id, segment_group_id
         )
         SELECT ${coderId}, ${sampleId}, ${source}, ${extSourceId},
-               ${pIdx}, ${startOffset}, ${endOffset}, ${quote}, c.id
+               ${pIdx}, ${startOffset}, ${endOffset}, ${quote}, c.id, ${segmentGroupId}
         FROM coding_codes c
         WHERE c.id = ${codeId} AND c.coder_id = ${coderId}
         RETURNING id, sample_id, source, external_source_id, paragraph_idx,
-                  start_offset, end_offset, quote, code_id, created_at, updated_at`;
+                  start_offset, end_offset, quote, code_id, segment_group_id,
+                  created_at, updated_at`;
       if (!rows.length) return res.status(404).json({ error: 'bad_code' });
-      res.json({ ok: true, highlight: rows[0] });
+      res.json({ ok: true, highlight: rows[0], existed: false });
     } catch (e) {
       next(e);
     }
@@ -369,7 +406,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
     const codeId = Number(req.body?.code_id);
     if (!hlId || !coderId || !codeId) return res.status(400).json({ error: 'bad_request' });
     try {
-      const sql = getSql();
+      const sql = await readySql();
       const rows = await sql`
         UPDATE coding_highlights h
         SET code_id = c.id, updated_at = now()
@@ -377,7 +414,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
         WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
           AND c.id = ${codeId} AND c.coder_id = ${coderId}
         RETURNING h.id, h.sample_id, h.source, h.external_source_id, h.paragraph_idx,
-                  h.start_offset, h.end_offset, h.quote, h.code_id, h.created_at, h.updated_at`;
+                h.start_offset, h.end_offset, h.quote, h.code_id, h.segment_group_id,
+                h.created_at, h.updated_at`;
       if (!rows.length) return res.status(404).json({ error: 'not_found' });
       res.json({ ok: true, highlight: rows[0] });
     } catch (e) {
