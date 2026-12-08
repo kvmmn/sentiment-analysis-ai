@@ -33,18 +33,27 @@ How the apps are built: [web/swipe/README.md](web/swipe/README.md) and [web/codi
 
 The HTML page [docs/swipe-review.html](docs/swipe-review.html) is a separate local review screen. It is not the Vercel app. As of the database read on 12 November 2026, its Neon table `curation_decisions` on `_saintiment_apify_three_layer_db` had **0 rows**. The keep/reject counts below are from the team app database, not from that local screen.
 
+## Status hub
+
+Public project status (stages, verified counts, downloads, file map, open items) lives in one shared source: [`docs/hub/status.json`](docs/hub/status.json), rendered by [`docs/hub/render.js`](docs/hub/render.js).
+
+- GitHub Pages: [https://kvmmn.github.io/sentiment-analysis-ai/](https://kvmmn.github.io/sentiment-analysis-ai/)
+- Vercel tab: [https://saintiment.vercel.app/hub](https://saintiment.vercel.app/hub) (also the **وضعیت** nav item)
+
+After editing `docs/hub/`, run `node docs/hub/sync-public-copy.mjs` so the Vercel public copy matches. Pages is kept for now; the direction is for Vercel to become the center later.
+
 ## Screening counts
 
-Read on **12 November 2026** from Neon project `cool-cake-91875024`, database `_saintiment_swipe_team_db`. Counts only; no post text was read. Every assigned post had one decision. The latest `decided_at` in that table was **2026-11-12 16:48 UTC**. `decided_by` matched the assigned reviewer on every row.
+Re-read on **8 December 2026** from Neon project `cool-cake-91875024`, database `_saintiment_swipe_team_db`. Counts only; no post text was read. Every assigned post had one decision. The latest `decided_at` in that table was **2026-11-12 16:48 UTC**. `decided_by` matched the assigned reviewer on every row.
 
 | | Posts | Keep | Reject |
 | --- | ---: | ---: | ---: |
-| All three reviewers | 1,858 | 471 | 1,387 |
-| Morteza (stored name مرتضی, reviewer 1) | 620 | 130 | 490 |
-| Iman (stored name ایمان, reviewer 2) | 619 | 167 | 452 |
-| Kaveh (stored name کاوه, reviewer 3) | 619 | 174 | 445 |
+| All three reviewers | 1,858 | 395 | 1,463 |
+| Morteza (stored name مرتضی, reviewer 1) | 620 | 103 | 517 |
+| Iman (stored name ایمان, reviewer 2) | 619 | 169 | 450 |
+| Kaveh (stored name کاوه, reviewer 3) | 619 | 123 | 496 |
 
-These marks are the team's keep/reject screening. They are not a finished relevance codebook, and they are not a scientific finding. An earlier read of the same totals is in [project log §55](research/project-log.md#55-kept-posts-link-moved-to-the-bottom-of-the-sets-screen-2026-11-12). This README uses the 12 November read above.
+These marks are the team's keep/reject screening. They are not a finished relevance codebook, and they are not a scientific finding. An earlier public snapshot on **12 November 2026** listed 471 keep / 1,387 reject ([project log §55](research/project-log.md#55-kept-posts-link-moved-to-the-bottom-of-the-sets-screen-2026-11-12)); the live table and the 25 November sampling export used for Stage 4 both show **395** keep. This README uses the 8 December re-read above.
 
 ## Queries
 
@@ -100,7 +109,7 @@ Family totals from `queries.raw_hits_count` and distinct `post_query_hits.post_i
 
 1,618 posts matched one query code and 240 matched more than one. For each single Q ID, the distinct-post count equalled `raw_hits_count`. Thirty-seven queries are at the cap of 50; eleven are below it (Q07 13, Q08 11, Q10 34, Q11 14, Q12 10, Q20 47, Q23 30, Q24 37, Q36 32, Q37 38, Q40 42). The full Q-ID table is in the [query index](research/keywords/README.md#hit-counts).
 
-[docs/index.html](docs/index.html) prints different family raw-hit cells (686, 732, 540, 200). Its distinct-post cells match the table above. Use the Neon figures in this README for raw hits. That HTML page also links to `docs/layer2-query-decision-2026-10-16.html`, which is **not in this repository**. TODO: the 16 October note, if the team still has it.
+The current [status hub](docs/index.html) uses the Neon family raw-hit figures above. The archived 18 October summary ([docs/archive/2026-10-18-three-layer-apify-summary.html](docs/archive/2026-10-18-three-layer-apify-summary.html)) still prints older family raw-hit cells (686, 732, 540, 200); do not use those. That archived page also links to `docs/layer2-query-decision-2026-10-16.html`, which is **not in this repository**. TODO: the 16 October note, if the team still has it.
 
 ### Earlier executed list: 105 sub-queries (7 October 2026)
 
@@ -141,7 +150,7 @@ Not an approved research corpus. Ethics and terms of use are still open. No scie
 | --- | --- |
 | `_saintiment_apify_three_layer_db` | 1,858 `master_posts`, 2,158 `raw_items`, 48 `queries`, 0 `curation_decisions` |
 | `_saintiment_db` | 3,354 `master_posts` (Apify 2,954, Coresignal 200, Bright Data 200), 4,044 `raw_items` |
-| `_saintiment_swipe_team_db` | 1,858 posts, 471 keep, 1,387 reject |
+| `_saintiment_swipe_team_db` | 1,858 posts, 395 keep, 1,463 reject (re-read 8 December 2026) |
 
 The 18 October run record, costs, and file hashes remain in [project log §51](research/project-log.md#51-apify-48-query-three-layer-run-executed-and-loaded-into-neon-2026-10-18) and [data/README.md](data/README.md). Post text and author names are not in git.
 
@@ -176,7 +185,7 @@ The September pilot numbers, including the Run 013 analysis of 1,076 posts, stay
 
 ## Open
 
-1. Decide what the 471 kept posts are for. The screening marks are recorded; a relevance protocol is not.
+1. Decide what the 395 kept posts are for. The screening marks are recorded; a relevance protocol is not.
 2. Supply Version A (19) and Version B (85) if those lists are still wanted. They cannot be exported until the strings are in the repository.
 3. Keep query version 1 unfrozen until the team says otherwise.
 4. Ethics and terms of use before treating any pull as a research corpus. LinkedIn access approval is not established on the last recorded evidence.

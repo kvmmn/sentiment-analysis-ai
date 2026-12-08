@@ -5,6 +5,8 @@ import { STAGE_CONFIG } from '@/lib/stage';
 export const COMPARE_URL = `${STAGE_CONFIG.basePath}/compare`;
 export const CODES_URL = `${STAGE_CONFIG.basePath}/codes`;
 
+const HUB = { label: 'وضعیت', href: '/hub' };
+
 const STAGES: { step: number; num: string; label: string; count?: string; href: string }[] = [
   { step: 1, num: '۱', label: 'غربالگری', count: '۱٬۸۵۸', href: '/' },
   { step: 2, num: '۲', label: 'منتخب‌ها', count: '۳۹۵', href: '/kept' },
@@ -38,6 +40,7 @@ export function AppNav({ className = '' }: { className?: string }) {
 
   return (
     <nav aria-label="مراحل پروژه" className={`stage-nav ${className}`}>
+      <a href={HUB.href} className="stage-tab">{HUB.label}</a>{' '}
       {STAGES.map(st => {
         const active = st.step === STAGE_CONFIG.step;
         return (
@@ -83,7 +86,7 @@ export function GlobalHeader({
 }) {
   return (
     <header className="global-header">
-      <a href="/" className="brand-link ltr">
+      <a href="/hub" className="brand-link ltr">
         <i className="brand-dot" aria-hidden="true" />Saintiment
       </a>
       <span className="nav-div" aria-hidden="true" />

@@ -107,12 +107,15 @@ test('HTML assets include fixed global-header, chic light palette, stage-80 awar
     assert.match(html, /class="stage-nav"/);
     assert.match(html, /#f7f6f2/);
     assert.match(html, /#0f766e/);
+    assert.match(html, /href="\/hub"/);
     assert.match(html, /href="\/code\/"/);
     assert.match(html, /href="\/code-80\/"/);
     assert.match(html, /\/api\/coding-80/);
     assert.match(html, /fonts\.css\?v=2/);
     assert.doesNotMatch(html, /<\/a><a /);
   }
+  // Studio shell is a Parcel-inlined React bundle, so the hub link is a JS string.
+  assert.match(indexHtml, /href:"\/hub"/);
 });
 
 test('coding studio bundle exposes multi-segment UX (add span / shared group)', () => {

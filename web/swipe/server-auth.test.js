@@ -72,8 +72,8 @@ test('kept export rejects an unknown reviewer without querying', async () => {
 test('public UI has the kept page, who-kept filter, and download control', () => {
   assert.match(html, /id="keptScreen"/);
   assert.match(html, /id="appNav"/);
-  assert.match(html, /id="appNav"[\s\S]{0,400}href="\/"[\s\S]{0,200}href="\/kept"[\s\S]{0,200}href="\/code\/"/);
-  assert.match(html, /id="appNav"[\s\S]{0,900}href="\/code-80\/"/);
+  assert.match(html, /id="appNav"[\s\S]{0,500}href="\/hub"[\s\S]{0,300}href="\/"[\s\S]{0,200}href="\/kept"[\s\S]{0,200}href="\/code\/"/);
+  assert.match(html, /id="appNav"[\s\S]{0,1200}href="\/code-80\/"/);
   assert.match(html, /\.app-nav\{position:sticky;top:0/);
   assert.doesNotMatch(html, /prefers-color-scheme:dark/);
   assert.match(html, /class="text-btn kept-link" href="\/kept"/);
@@ -102,5 +102,24 @@ test('Express serves /kept as the same app shell', async () => {
     const text = await res.text();
     assert.match(text, /id="keptScreen"/);
     assert.match(text, /id="reviewScreen"/);
+  });
+});
+
+test('public /hub serves the shared status hub without a session', async () => {
+  await withServer(async base => {
+    const page = await fetch(base + '/hub');
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get('cache-control') || '', /no-store/);
+    const text = await page.text();
+    assert.match(text, /hub-assets\/status\.json/);
+    assert.match(text, /SaintimentHub/);
+    assert.match(text, /وضعیت/);
+
+    const status = await fetch(base + '/hub-assets/status.json');
+    assert.equal(status.status, 200);
+    const body = await status.json();
+    assert.equal(body.project, 'Saintiment');
+    assert.equal(body.stats?.screening?.keep, 395);
+    assert.equal(body.stats?.apify_three_layer?.master_posts, 1858);
   });
 });
