@@ -5,12 +5,24 @@ import { STAGE_CONFIG } from '@/lib/stage';
 export const COMPARE_URL = `${STAGE_CONFIG.basePath}/compare`;
 export const CODES_URL = `${STAGE_CONFIG.basePath}/codes`;
 
+const HUB = { key: 'hub', href: '/hub', label: 'هاب وضعیت' };
+
 const STAGES: { step: number; key: string; num: string; label: string; count?: string; href: string }[] = [
   { step: 1, key: 'swipe', num: '۱', label: 'غربالگری', count: '۱٬۸۵۸', href: '/' },
   { step: 2, key: 'kept', num: '۲', label: 'منتخب‌ها', count: '۳۹۵', href: '/kept' },
   { step: 3, key: 'code', num: '۳', label: 'کدگذاری ۵۰', href: '/code/' },
   { step: 4, key: 'code80', num: '۴', label: 'کدگذاری ۸۰', href: '/code-80/' },
 ];
+
+/** Brand mark: two opposing corner brackets (same geometry as assets/sentiment-ai-logo.png). */
+export function HubHomeIcon({ size = 20 }: { size?: number }) {
+  return (
+    <svg className="hub-home-mark" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M3.5 3.5H13a1.25 1.25 0 0 1 0 2.5H6V13a1.25 1.25 0 0 1-2.5 0V3.5z" />
+      <path fill="currentColor" d="M20.5 20.5H11a1.25 1.25 0 0 1 0-2.5H18V11a1.25 1.25 0 0 1 2.5 0v9.5z" />
+    </svg>
+  );
+}
 
 export function CompareIcon({ size = 15 }: { size?: number }) {
   return (
@@ -29,7 +41,7 @@ export function CompareLink({ post, label = 'مقایسهٔ کدگذارها', c
   );
 }
 
-/** Numbered stage stepper — same links/labels as web/shared/app-shell. */
+/** Numbered stage stepper — same links/labels as web/shared/app-shell (hub is the home icon, not a tab). */
 export function AppNav({ className = '' }: { className?: string }) {
   const activeRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
@@ -38,12 +50,11 @@ export function AppNav({ className = '' }: { className?: string }) {
 
   return (
     <nav aria-label="مراحل پروژه" className={`stage-nav ${className}`}>
-      <a href="/hub" data-nav="hub" className="stage-tab">وضعیت</a>
-      {STAGES.map(st => {
+      {STAGES.map((st, i) => {
         const on = st.step === STAGE_CONFIG.step;
         return (
           <span key={st.key} className="contents">
-            {' '}
+            {i > 0 ? ' ' : null}
             <a
               ref={on ? activeRef : undefined}
               href={st.href}
@@ -76,7 +87,7 @@ export function StageSubNav({ active, coderId, post, className = '' }: { active:
   );
 }
 
-/** Shared sticky header: brand + stage stepper + logout. Coding tools sit in ToolsSubnav below. */
+/** Shared sticky header: hub-home icon + stage stepper + logout. Coding tools sit in ToolsSubnav below. */
 export function GlobalHeader({
   demoMode,
   onLogout,
@@ -89,8 +100,8 @@ export function GlobalHeader({
 }) {
   return (
     <header className="global-header" id="appNav" data-saintiment-shell>
-      <a href="/hub" className="brand-link ltr">
-        <i className="brand-dot" aria-hidden="true" />Saintiment
+      <a href={HUB.href} className="hub-home" data-nav={HUB.key} title={HUB.label} aria-label={HUB.label}>
+        <HubHomeIcon />
       </a>
       <span className="nav-div" aria-hidden="true" />
       <AppNav />

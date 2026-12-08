@@ -5,8 +5,9 @@
 (function (global) {
   'use strict';
 
+  var HUB = { key: 'hub', href: '/hub', label: 'هاب وضعیت' };
+
   var STAGES = [
-    { key: 'hub', label: 'وضعیت', href: '/hub' },
     { key: 'swipe', num: '۱', label: 'غربالگری', count: '۱٬۸۵۸', href: '/' },
     { key: 'kept', num: '۲', label: 'منتخب‌ها', count: '۳۹۵', href: '/kept' },
     { key: 'code', num: '۳', label: 'کدگذاری ۵۰', href: '/code/', stage: 3 },
@@ -18,6 +19,16 @@
     { key: 'compare', label: 'مقایسه' },
     { key: 'codes', label: 'نقشهٔ کدها' },
   ];
+
+  /** Brand mark: two opposing corner brackets (same geometry as assets/sentiment-ai-logo.png). */
+  function hubHomeSvg() {
+    return (
+      '<svg class="hub-home-mark" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+        '<path fill="currentColor" d="M3.5 3.5H13a1.25 1.25 0 0 1 0 2.5H6V13a1.25 1.25 0 0 1-2.5 0V3.5z"/>' +
+        '<path fill="currentColor" d="M20.5 20.5H11a1.25 1.25 0 0 1 0-2.5H18V11a1.25 1.25 0 0 1 2.5 0v9.5z"/>' +
+      '</svg>'
+    );
+  }
 
   function codingBase(pathname) {
     return String(pathname || '').startsWith('/code-80') ? '/code-80' : '/code';
@@ -73,6 +84,15 @@
     }).join(' ');
   }
 
+  function hubHomeHtml(active) {
+    var on = active === HUB.key;
+    return (
+      '<a href="' + esc(HUB.href) + '" class="hub-home' + (on ? ' hub-home-on' : '') + '" data-nav="' + esc(HUB.key) + '"' +
+      ' title="' + esc(HUB.label) + '" aria-label="' + esc(HUB.label) + '"' +
+      (on ? ' aria-current="page"' : '') + '>' + hubHomeSvg() + '</a>'
+    );
+  }
+
   function headerHtml(opts) {
     var active = opts.active || detectActive(location.pathname);
     var logout = opts.logout
@@ -80,7 +100,7 @@
       : '';
     return (
       '<header class="global-header" id="appNav" data-saintiment-shell>' +
-        '<a href="/hub" class="brand-link ltr"><i class="brand-dot" aria-hidden="true"></i>Saintiment</a>' +
+        hubHomeHtml(active) +
         '<span class="nav-div" aria-hidden="true"></span>' +
         '<nav class="stage-nav" aria-label="مراحل پروژه">' + stageHtml(active) + '</nav>' +
         logout +
@@ -129,6 +149,13 @@
         a.removeAttribute('aria-current');
       }
     });
+    var home = root.querySelector('.hub-home');
+    if (home) {
+      var homeOn = active === HUB.key;
+      home.classList.toggle('hub-home-on', homeOn);
+      if (homeOn) home.setAttribute('aria-current', 'page');
+      else home.removeAttribute('aria-current');
+    }
   }
 
   function setHidden(root, tools, hidden) {
@@ -180,6 +207,7 @@
   }
 
   global.SaintimentShell = {
+    HUB: HUB,
     STAGES: STAGES,
     mount: mount,
     detectActive: detectActive,

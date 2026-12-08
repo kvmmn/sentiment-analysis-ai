@@ -1,6 +1,6 @@
 # Shared Saintiment app shell
 
-One sticky header for every team-app route: brand, stage stepper (وضعیت + ۱..۴), optional logout, and (on coding routes only) a secondary tools bar (استودیو / مقایسه / نقشهٔ کدها).
+One sticky header for every team-app route: hub-home brand icon (`/hub`, aria-label «هاب وضعیت»), stage stepper (۱..۴), optional logout, and (on coding routes only) a secondary tools bar (استودیو / مقایسه / نقشهٔ کدها).
 
 - Edit `app-shell.css` and `app-shell.js` here.
 - Refresh public copies: `node web/shared/app-shell/sync.mjs`
