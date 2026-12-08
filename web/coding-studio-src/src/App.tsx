@@ -6,7 +6,7 @@ import { STAGE_CONFIG } from '@/lib/stage';
 import { ToastProvider } from '@/components/Toasts';
 import { Studio } from '@/components/Studio';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { AppNav, CODES_URL, CodesLink, CompareIcon, CompareLink, COMPARE_URL, MapIcon, StageSubNav } from '@/components/AppNav';
+import { CODES_URL, CompareIcon, COMPARE_URL, GlobalHeader, MapIcon, StageSubNav } from '@/components/AppNav';
 
 const LAST_CODER = `saintiment_${STAGE_CONFIG.id}_last_coder`;
 
@@ -129,39 +129,28 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
 
   return (
     <div className="min-h-[100dvh]">
-      <header className="border-b border-[var(--line)] bg-[var(--card)]">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-2">
-          <a href="/" className="ltr font-mono text-[12.5px] font-bold text-[var(--ink)]">Saintiment</a>
-          {backend.mode === 'demo' && <span className="demo-badge">حالت نمایشی</span>}
-          {backend.mode === 'remote' && <AppNav className="ms-2" />}
-          <div className="ms-auto flex items-center gap-1.5">
-            {backend.mode === 'remote' && <StageSubNav active="studio" className="hidden md:inline-flex" />}
-            <ThemeToggle />
-            {backend.mode === 'remote' && <button type="button" className="icon-text" onClick={onLogout}>خروج</button>}
-          </div>
+      <GlobalHeader activeView="studio" demoMode={backend.mode === 'demo'} onLogout={backend.mode === 'remote' ? onLogout : undefined} />
+      {backend.mode === 'remote' && (
+        <div className="work-bar md:hidden">
+          <StageSubNav active="studio" className="w-full justify-center" />
         </div>
-      </header>
-      <main className="mx-auto grid max-w-5xl gap-8 px-5 py-10 lg:grid-cols-[1fr_1.4fr]">
+      )}
+      <ThemeToggle />
+      <main className="mx-auto grid max-w-5xl gap-8 px-4 py-7 sm:px-5 sm:py-10 lg:grid-cols-[1fr_1.4fr]">
         <section>
-          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-3 py-0.5 text-[12px] font-semibold text-[var(--muted)]">
+          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] px-3 py-0.5 text-[12px] font-semibold text-[var(--accent)]">
             مرحلهٔ {fa(STAGE_CONFIG.step)} از ۴ · {fa(STAGE_CONFIG.sampleSize)} پست
           </span>
           <h1 className="mb-3 text-[24px] font-bold leading-snug">{STAGE_CONFIG.title}</h1>
           <p className="text-[14px] leading-8 text-[var(--muted)]">{STAGE_CONFIG.subtitle}</p>
           <p className="mt-2 text-[13px] leading-7 text-[var(--faint)]">هر کدگذار کدنامه و هایلایت‌های جدای خودش را دارد. پست‌ها برای همه یکسان است و اطلاعات غربالگری در آن‌ها پنهان است.</p>
           {backend.mode === 'demo' && (
-            <p className="mt-4 rounded-[6px] border border-dashed border-[var(--warn)] p-3 text-[12.5px] leading-7 text-[var(--muted)]">
+            <p className="mt-4 rounded-[8px] border border-dashed border-[var(--warn)] p-3 text-[12.5px] leading-7 text-[var(--muted)]">
               این نسخه به سرور وصل نیست. پست‌ها ساختگی‌اند (نه از نمونهٔ پژوهش) و تغییرات فقط در همین مرورگر می‌ماند. روی Vercel همین صفحه به دادهٔ واقعی وصل می‌شود.
             </p>
           )}
-          <div className="mt-6 flex flex-wrap items-center gap-4">
+          <div className="mt-5 flex flex-wrap items-center gap-4">
             <button type="button" className="link text-[13px]" onClick={exportJson}>دانلود خروجی کامل (JSON) ↓</button>
-            {backend.mode === 'remote' && (
-              <>
-                <CompareLink label="مقایسه" className="md:hidden" />
-                <CodesLink label="نقشهٔ کدها" className="md:hidden" />
-              </>
-            )}
           </div>
         </section>
         <section className="grid content-start gap-3" aria-busy={!coders}>

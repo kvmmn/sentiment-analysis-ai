@@ -10,7 +10,7 @@ import { Codebook, type ConfirmReq } from './Codebook';
 import { ConfirmDialog, ShortcutsDialog } from './Dialogs';
 import { useToast } from './Toasts';
 import { ThemeToggle } from './ThemeToggle';
-import { AppNav, CodesLink, CompareLink } from './AppNav';
+import { GlobalHeader, StageSubNav } from './AppNav';
 
 interface Props {
   backend: Backend;
@@ -150,19 +150,16 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
 
   return (
     <div className={`studio flex h-[100dvh] flex-col ${focusCode ? 'focus-mode' : ''}`} data-focus={focusCode ?? undefined}>
-      {/* Top bar */}
-      <header className="flex h-12 flex-none items-center gap-2 border-b border-[var(--line)] bg-[var(--card)] px-2 sm:px-3">
+      <GlobalHeader activeView="studio" coderId={coderId} post={post?.sample_id} demoMode={backend.mode === 'demo'} />
+      {/* Secondary context & action bar */}
+      <div className="work-bar">
         <button type="button" className="icon" onClick={onBack} aria-label="بازگشت به کدگذارها" title="بازگشت به کدگذارها">→</button>
-        <div className="flex items-baseline gap-2">
-          <span className="hidden rounded-full border border-[var(--line)] bg-[var(--paper)] px-2 py-0.5 text-[11px] font-semibold text-[var(--muted)] sm:inline">{STAGE_CONFIG.shortTitle}</span>
+        <div className="flex items-center gap-2">
+          <span className="hidden rounded-full border border-[var(--accent-line)] bg-[var(--accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent)] sm:inline">{STAGE_CONFIG.shortTitle}</span>
           <h1 className="whitespace-nowrap text-[14px] font-bold">{coderName}</h1>
         </div>
         <span className={`sync sync-${studio.sync}`} role="status" aria-live="polite"><i />{syncText}</span>
-        {backend.mode === 'demo' && <span className="demo-badge" title="داده‌ها ساختگی‌اند و فقط در همین مرورگر می‌مانند"><span className="hidden sm:inline">حالت </span>نمایشی</span>}
-        {backend.mode === 'remote' && <AppNav className="stage-nav-compact ms-2 hidden 2xl:flex" />}
-        <div className="ms-auto flex items-center gap-0.5 sm:gap-1">
-          {backend.mode === 'remote' && <CodesLink coderId={coderId} label="نقشهٔ کدها" compact className="max-sm:px-2" />}
-          {backend.mode === 'remote' && <CompareLink post={post?.sample_id} label="مقایسه" compact className="me-1 max-sm:px-2" />}
+        <div className="ms-auto flex items-center gap-1">
           <button type="button" className="icon-text lg:hidden" onClick={() => setPanel(panel === 'posts' ? null : 'posts')} aria-expanded={panel === 'posts'}>پست‌ها</button>
           <button type="button" className="icon-text xl:hidden" onClick={() => setPanel(panel === 'codes' ? null : 'codes')} aria-expanded={panel === 'codes'}>کدنامه</button>
           <button type="button" className="icon" onClick={() => studio.undo()} aria-label="بازگردانی" title="بازگردانی (Ctrl+Z)">
@@ -186,7 +183,8 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
             )}
           </div>
         </div>
-      </header>
+        {backend.mode === 'remote' && <StageSubNav active="studio" coderId={coderId} post={post?.sample_id} className="w-full justify-center md:hidden" />}
+      </div>
 
       {!ws ? (
         <div className="grid flex-1 place-items-center p-6 text-center">
@@ -198,7 +196,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
         <div className="relative flex min-h-0 flex-1 overflow-hidden">
           {/* Posts column (right side in RTL) */}
           <aside className={`side side-posts ${panel === 'posts' ? 'side-open' : ''}`} aria-label="پست‌ها">
-            <PostList ws={ws} current={current} onPick={sid => go(sid)} filter={filter} setFilter={setFilter} />
+            <PostList ws={ws} current={current} onPick={sid => go(sid)} filter={filter} setFilter={setFilter} onClose={() => setPanel(null)} />
           </aside>
 
           {/* Reader */}
@@ -218,16 +216,16 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
               ) : <p className="p-8 text-[var(--muted)]">پستی برای نمایش نیست.</p>}
             </div>
             {/* Footer */}
-            <footer className="flex flex-none items-center gap-2 border-t border-[var(--line)] bg-[var(--card)] px-3 py-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:px-5">
+            <footer className="flex flex-none items-center gap-1.5 border-t border-[var(--line)] bg-[var(--card)] px-2.5 py-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:gap-2 sm:px-5">
               <button type="button" className="nav-btn" onClick={() => step(-1)} disabled={idx <= 0} aria-label="پست قبلی" title="پست قبلی (→)">→</button>
-              <span className="min-w-[64px] text-center text-[12px] tabular-nums text-[var(--muted)]">{fa(idx + 1)} / {fa(visible.length)}</span>
+              <span className="min-w-[52px] text-center text-[12px] tabular-nums text-[var(--muted)]">{fa(idx + 1)} / {fa(visible.length)}</span>
               <button type="button" className="nav-btn" onClick={() => step(1)} disabled={idx >= visible.length - 1} aria-label="پست بعدی" title="پست بعدی (←)">←</button>
               <span className="hidden text-[12px] text-[var(--faint)] md:inline">· {fa(coded)} از {fa(ws.posts.length)} تمام شده</span>
               <button type="button" onClick={toggleDone} aria-pressed={Boolean(st?.is_coded)} title="(M)"
                 className={`done-btn ms-auto ${st?.is_coded ? 'done-on' : ''}`}>
-                {st?.is_coded ? '✓ تمام شد' : 'علامت: تمام شد'}
+                {st?.is_coded ? '✓ تمام شد' : 'تمام شد'}
               </button>
-              <button type="button" className="btn" onClick={markDoneAndNext} title="علامت تمام شد و رفتن به پست ماندهٔ بعدی (Shift+M)">
+              <button type="button" className="btn min-h-[36px] px-3 text-[12.5px]" onClick={markDoneAndNext} title="علامت تمام شد و رفتن به پست ماندهٔ بعدی (Shift+M)">
                 {st?.is_coded ? 'بعدی ←' : 'تمام شد و بعدی ←'}
               </button>
             </footer>
@@ -235,7 +233,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
 
           {/* Codebook column (left side in RTL) */}
           <aside className={`side side-codes ${panel === 'codes' ? 'side-open' : ''}`} aria-label="کدنامه">
-            <Codebook studio={studio} confirm={setConfirmReq} onJump={(sid, hl) => go(sid, { hl })} focusCodeId={focusCode} setFocusCodeId={setFocusCode} />
+            <Codebook studio={studio} confirm={setConfirmReq} onJump={(sid, hl) => go(sid, { hl })} focusCodeId={focusCode} setFocusCodeId={setFocusCode} onClose={() => setPanel(null)} />
           </aside>
           {panel && <button type="button" aria-label="بستن" className="scrim" onClick={() => setPanel(null)} />}
         </div>

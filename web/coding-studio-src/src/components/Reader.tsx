@@ -215,7 +215,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
   ].filter(([, v]) => v !== null && v !== undefined) as [string, number][];
 
   return (
-    <article className="mx-auto w-full max-w-[760px] px-4 pb-10 pt-5 sm:px-8">
+    <article className="mx-auto w-full max-w-[760px] px-3.5 pb-10 pt-4 sm:px-8 sm:pt-5">
       {/* Meta */}
       <header className="mb-5 grid gap-1.5">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">

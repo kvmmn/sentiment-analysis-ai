@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { STAGE_CONFIG } from '@/lib/stage';
 
 // Stage-aware URLs for the active coding stage (/code or /code-80).
@@ -30,12 +31,17 @@ export function CompareLink({ post, label = 'مقایسهٔ کدگذارها', c
 
 // Numbered 4-stage Project Tab Bar shared across all stages (1: Screening -> 4: Main 80 Coding).
 export function AppNav({ className = '' }: { className?: string }) {
+  const activeRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    activeRef.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+  }, []);
+
   return (
     <nav aria-label="مراحل پروژه" className={`stage-nav ${className}`}>
       {STAGES.map(st => {
         const active = st.step === STAGE_CONFIG.step;
         return (
-          <a key={st.step} href={st.href} aria-current={active ? 'page' : undefined}
+          <a key={st.step} ref={active ? activeRef : undefined} href={st.href} aria-current={active ? 'page' : undefined}
             className={`stage-tab ${active ? 'stage-tab-on' : ''}`}>
             <span className="stage-num">{st.num}</span>{' '}
             <span>{st.label}</span>
@@ -58,6 +64,38 @@ export function StageSubNav({ active, coderId, post, className = '' }: { active:
       <a href={compareHref} aria-current={active === 'compare' ? 'page' : undefined} className={`sub-tab ${active === 'compare' ? 'sub-tab-on' : ''}`}>مقایسه</a>{' '}
       <a href={codesHref} aria-current={active === 'codes' ? 'page' : undefined} className={`sub-tab ${active === 'codes' ? 'sub-tab-on' : ''}`}>نقشهٔ کدها</a>
     </nav>
+  );
+}
+
+// Fixed 52px full-width Global Header aligned identically across /, /kept, /code*, and /code-80*.
+export function GlobalHeader({
+  activeView = 'studio',
+  coderId,
+  post,
+  demoMode,
+  onLogout,
+}: {
+  activeView?: 'studio' | 'compare' | 'codes';
+  coderId?: number | null;
+  post?: string | null;
+  demoMode?: boolean;
+  onLogout?: () => void;
+}) {
+  return (
+    <header className="global-header">
+      <a href="/" className="brand-link ltr">
+        <i className="brand-dot" aria-hidden="true" />Saintiment
+      </a>
+      <span className="nav-div" aria-hidden="true" />
+      <AppNav />
+      {demoMode && <span className="demo-badge">حالت نمایشی</span>}
+      {!demoMode && (
+        <div className="ms-auto flex flex-none items-center gap-2">
+          <StageSubNav active={activeView} coderId={coderId} post={post} className="hidden md:inline-flex" />
+          {onLogout && <button type="button" className="icon-text" onClick={onLogout}>خروج</button>}
+        </div>
+      )}
+    </header>
   );
 }
 

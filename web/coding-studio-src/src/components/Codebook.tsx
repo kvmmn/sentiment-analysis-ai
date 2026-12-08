@@ -12,9 +12,10 @@ interface Props {
   onJump: (sampleId: string, hlId: number) => void;
   focusCodeId: number | null;
   setFocusCodeId: (id: number | null) => void;
+  onClose?: () => void;
 }
 
-export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId }: Props) {
+export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId, onClose }: Props) {
   const { ws, derived } = studio;
   const [q, setQ] = useState('');
   const [openId, setOpenId] = useState<number | null>(null);
@@ -49,17 +50,18 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-[var(--line)] px-4 pb-3 pt-4">
-        <div className="mb-2 flex items-baseline justify-between gap-2">
+        <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="text-[15px] font-bold">کدنامه</h2>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             {STAGE_CONFIG.canSyncFrom50 && (
               <button type="button" onClick={runSyncFrom50} disabled={syncing50}
                 title="همگام‌سازی کدها و تم‌های جدید از مرحلهٔ ۵۰"
-                className="rounded-[4px] border border-[var(--line)] px-2 py-0.5 text-[11px] text-[var(--muted)] hover:bg-[var(--sunk)] hover:text-[var(--ink)]">
+                className="rounded-[6px] border border-[var(--line)] bg-[var(--paper)] px-2 py-0.5 text-[11px] text-[var(--muted)] hover:bg-[var(--sunk)] hover:text-[var(--ink)]">
                 {syncing50 ? 'در حال انتقال…' : '↻ از ۵۰'}
               </button>
             )}
-            <span className="text-[12px] text-[var(--muted)]">{fa(total)} کد · {fa(segs)} قطعه</span>
+            <span className="text-[12px] text-[var(--muted)]">{fa(total)} کد · {fa(segs)}</span>
+            {onClose && <button type="button" onClick={onClose} aria-label="بستن کدنامه" className="icon xl:hidden">×</button>}
           </div>
         </div>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="جست‌وجوی کد…" aria-label="جست‌وجوی کد" className="field w-full" dir="auto" />

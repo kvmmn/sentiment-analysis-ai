@@ -15,9 +15,9 @@ export function matches(ws: Workspace, sid: string, f: Filter) {
   return true;
 }
 
-interface Props { ws: Workspace; current: string | null; onPick: (sid: string) => void; filter: Filter; setFilter: (f: Filter) => void }
+interface Props { ws: Workspace; current: string | null; onPick: (sid: string) => void; filter: Filter; setFilter: (f: Filter) => void; onClose?: () => void }
 
-export function PostList({ ws, current, onPick, filter, setFilter }: Props) {
+export function PostList({ ws, current, onPick, filter, setFilter, onClose }: Props) {
   const [q, setQ] = useState('');
   const coded = ws.posts.filter(p => ws.status[p.sample_id]?.is_coded).length;
   const segCount = useMemo(() => {
@@ -34,9 +34,12 @@ export function PostList({ ws, current, onPick, filter, setFilter }: Props) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-[var(--line)] px-4 pb-3 pt-4">
-        <div className="mb-1.5 flex items-baseline justify-between">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
           <h2 className="text-[15px] font-bold">پست‌ها</h2>
-          <span className="text-[12px] text-[var(--muted)]">{fa(coded)} از {fa(ws.posts.length)} · {fa(pct)}٪</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[12px] text-[var(--muted)]">{fa(coded)} از {fa(ws.posts.length)} · {fa(pct)}٪</span>
+            {onClose && <button type="button" onClick={onClose} aria-label="بستن فهرست پست‌ها" className="icon lg:hidden">×</button>}
+          </div>
         </div>
         <div className="mb-3 h-[3px] overflow-hidden rounded-full bg-[var(--line)]"><i className="block h-full bg-[var(--ok)] transition-all" style={{ width: `${pct}%` }} /></div>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="جست‌وجو در متن، نویسنده یا شناسه…" aria-label="جست‌وجوی پست" className="field mb-2 w-full" dir="auto" />

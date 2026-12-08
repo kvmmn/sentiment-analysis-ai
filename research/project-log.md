@@ -1009,3 +1009,11 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - `npm --prefix web/swipe test`: 8/8 passing.
 - `npm --prefix web/coding test`: 4/4 passing (`server.test.js` covering shared auth on `/api/coding*` and `/api/coding-80*`, `sync-codebook` validation, `no-store` HTML routes, `301` redirects, and zero adjacent-link Persian letter-joining).
 - Live Neon local verification of `web/coding/server.js` (with temporary local `TEAM_PASSWORD`/`SESSION_SECRET`): confirmed `/api/coding/coders` (`50` posts intact), `/api/coding-80/coders` (`80` posts, `52`/`126`/`0` carried-over codes), `/api/coding-80/workspace?coder=2` (`C01`–`C80`, blind projection with `0` leaked screening/query fields), and idempotent `POST /api/coding-80/sync-codebook` (`added_themes: 0`, `added_codes: 0`).
+
+
+## 72. Fixed Global Header, Light-Only Palette, and Mobile UX Pass (2026-12-08)
+
+- Applied a unified chic light-only palette (`color-scheme: light`) across all stage surfaces (`web/swipe/public/index.html`, `web/coding-studio-src`, `web/coding/public/compare.html`, `web/coding/public/codes.html`): warm alabaster canvas `#f7f6f2`, white cards `#ffffff`, soft sub-bar `#faf9f6`, stone recess `#f1efe9`, border `#e5e2da`, deep slate ink `#181b20`, and deep spruce teal accent `#0f766e`.
+- Replaced dark-mode overrides and fixed global navigation alignment across desktop (`52px`) and mobile (`50px`) with `position: sticky; top: 0; z-index: 40; width: 100%`, frosted translucent white surface, and `overflow-x: clip` (fixing sticky positioning broken by `overflow-x: hidden`).
+- Fixed Tailwind `@layer components` cascade and added responsive mobile improvements across Studio, Compare, and Code Map: `minmax(0, 1fr)` grid tracks to stop horizontal overflow, horizontally scrollable mobile post chip strip and comparison table in `compare.html`, contained pill rows in `codes.html`, wrapping `.work-bar` in `Studio.tsx`, and mobile drawer close buttons (`×`) in `PostList.tsx` and `Codebook.tsx`.
+- Verified with `npm --prefix web/swipe test` (`8/8` passing), `npm --prefix web/coding test` (`4/4` passing), `npm --prefix web/coding-studio-src run typecheck` and `build`, and a Headless Chrome desktop (`1440×900`) + touch mobile (`390×844`) audit against live Neon databases.

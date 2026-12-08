@@ -9,30 +9,40 @@
 <link rel="stylesheet" href="/code/fonts/fonts.css?v=2">
 <style>
 :root{
-  --bg:#f6f5f2;--panel:#fff;--sunk:#efede8;--line:#e4e1da;--ink:#1d2127;--muted:#6a6e75;--faint:#9a9da3;
-  --agree:#f4c542;
+  --bg:#f7f6f2;--panel:#ffffff;--subbar:#faf9f6;--sunk:#f1efe9;--line:#e5e2da;--ink:#181b20;--muted:#5f6672;--faint:#8b919c;
+  --accent:#0f766e;--accent-soft:#edf6f5;--accent-line:#b8ded9;--agree:#f4c542;--nav-h:52px;
+  color-scheme:light;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0;overflow-x:clip}
 body{background:var(--bg);color:var(--ink);font:14px/1.65 var(--font-ui,system-ui,sans-serif)}
 button,input{font:inherit;color:inherit}
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);min-height:50px}
-.top h1{font-size:15px;margin:0 0 0 4px;white-space:nowrap}
-.stage-nav{display:flex;align-items:center;gap:5px;overflow-x:auto;scrollbar-width:none}
+.global-header{position:sticky;top:0;z-index:40;width:100%;height:var(--nav-h);padding:0 20px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.brand-link{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:var(--ink);letter-spacing:-.01em;text-decoration:none;flex:none}
+.brand-dot{width:7px;height:7px;border-radius:999px;background:var(--accent);flex:none}
+.nav-div{width:1px;height:18px;background:var(--line);flex:none}
+.stage-nav{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none}
 .stage-nav::-webkit-scrollbar{display:none}
 .stage-tab{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--muted);border:1px solid transparent;white-space:nowrap;text-decoration:none;transition:background 150ms cubic-bezier(.23,1,.32,1),color 150ms cubic-bezier(.23,1,.32,1),transform 140ms cubic-bezier(.23,1,.32,1)}
 .stage-tab:active{transform:scale(.98)}
 .stage-tab:hover{background:var(--sunk);color:var(--ink)}
-.stage-tab[aria-current="page"]{background:var(--bg);color:var(--ink);border-color:var(--ink);font-weight:650}
+.stage-tab[aria-current="page"]{background:var(--accent-soft);color:var(--ink);border-color:var(--accent-line);font-weight:650}
 .stage-num{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--sunk);color:var(--muted);line-height:1}
-.stage-tab[aria-current="page"] .stage-num{background:var(--ink);color:var(--panel)}
+.stage-tab[aria-current="page"] .stage-num{background:var(--accent);color:#fff}
 .stage-cnt{font-size:11px;color:var(--faint);font-weight:400}
-.stage-tab[aria-current="page"] .stage-cnt{color:var(--muted)}
-.sub-nav{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--bg)}
-.sub-tab{padding:3px 9px;border-radius:6px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;text-decoration:none}
+.stage-tab[aria-current="page"] .stage-cnt{color:var(--accent)}
+.sub-nav{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:8px;padding:2px;background:var(--sunk);flex:none}
+.sub-tab{padding:3px 10px;border-radius:6px;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap;text-decoration:none}
 .sub-tab:hover{color:var(--ink)}
-.sub-tab[aria-current="page"]{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.sub-tab[aria-current="page"]{background:var(--panel);color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(24,27,32,.07)}
+.work-bar{position:sticky;top:var(--nav-h);z-index:30;min-height:44px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 20px;background:var(--subbar);border-bottom:1px solid var(--line)}
+.work-bar h1{font-size:14px;margin:0;white-space:nowrap}
 .spacer{flex:1}
+@media (max-width:839px){.sub-nav-desk{display:none}}
+@media (min-width:840px){.sub-nav-mob{display:none}}
+@media (max-width:639px){:root{--nav-h:50px}.global-header{padding:0 12px;gap:8px}.work-bar{padding:6px 12px;gap:6px}}
+@media (max-width:540px){.stage-cnt{display:none}}
+@media (max-width:480px){.stage-tab{padding:3px 8px;font-size:12px;gap:4px}}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:12.5px;user-select:none}
 .chip[aria-pressed=false]{opacity:.4}
 .chip[aria-pressed=false] .dot{background:#bbb!important}
@@ -41,14 +51,14 @@ button,input{font:inherit;color:inherit}
 .seg button{border:0;background:none;padding:4px 11px;cursor:pointer;font-size:12.5px;color:var(--muted)}
 .seg button+button{border-inline-start:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-.layout{display:grid;grid-template-columns:220px minmax(0,1fr) 340px;height:calc(100vh - 51px)}
+.layout{display:grid;grid-template-columns:220px minmax(0,1fr) 340px;height:calc(100vh - 96px)}
 .posts{border-left:1px solid var(--line);overflow:auto;background:var(--panel)}
 .posts .head{position:sticky;top:0;background:var(--panel);display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted);z-index:2}
 .posts .psearch{position:sticky;top:33px;background:var(--panel);padding:6px 10px;border-bottom:1px solid var(--line);z-index:2}
-.posts .psearch input{width:100%;border:1px solid var(--line);border-radius:6px;padding:4px 9px;font-size:12px;background:var(--bg)}
-.posts button{display:flex;width:100%;align-items:center;gap:8px;border:0;border-bottom:1px solid var(--sunk);background:none;padding:6px 12px;text-align:start;cursor:pointer}
-.posts button:hover{background:var(--sunk)}
-.posts button[aria-current=true]{background:#eef0f7;box-shadow:inset -3px 0 0 var(--ink)}
+.posts .psearch input{width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;background:var(--bg)}
+.posts .plist button{display:flex;width:100%;align-items:center;gap:8px;border:0;border-bottom:1px solid var(--sunk);background:none;padding:6px 12px;text-align:start;cursor:pointer}
+.posts .plist button:hover{background:var(--sunk)}
+.posts .plist button[aria-current=true]{background:var(--accent-soft);box-shadow:inset -3px 0 0 var(--accent)}
 .sid{font-family:var(--font-mono,ui-monospace,monospace);font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;min-width:30px}
 .bars{display:flex;gap:3px;flex:1;justify-content:flex-end}
 .n{font-size:11px;min-width:20px;text-align:center;border-radius:3px;padding:0 3px;font-variant-numeric:tabular-nums}
@@ -101,7 +111,7 @@ table.cmp{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .memo header{display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--sunk);font-size:12.5px;font-weight:600}
 .memo header span.cnt{margin-inline-start:auto;font-weight:400;color:var(--muted);font-size:11.5px}
 .memo pre{margin:0;padding:8px 10px;white-space:pre-wrap;direction:ltr;text-align:left;font:12px/1.65 var(--font-ui,system-ui,sans-serif);color:#444}
-.center{display:grid;place-items:center;height:calc(100vh - 51px)}
+.center{display:grid;place-items:center;height:calc(100vh - 96px)}
 .login{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px;width:320px;display:grid;gap:10px}
 .login input{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .login button,.btn{border:0;border-radius:6px;padding:8px 12px;background:var(--ink);color:#fff;cursor:pointer}
@@ -109,25 +119,49 @@ table.cmp{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 .flash{animation:flash 1.3s ease}
 @keyframes flash{0%,45%{box-shadow:0 0 0 3px var(--agree)}100%{box-shadow:0 0 0 0 transparent}}
 kbd{font:11px var(--font-mono,ui-monospace,monospace);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--panel)}
-@media (max-width:1150px){.layout{grid-template-columns:190px minmax(0,1fr);height:auto}.side{grid-column:1/-1;border-right:0;border-top:1px solid var(--line)}.posts{max-height:calc(100vh - 51px);position:sticky;top:51px}}
+.cmp-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media (max-width:1150px){.layout{grid-template-columns:190px minmax(0,1fr);height:auto}.side{grid-column:1/-1;border-right:0;border-top:1px solid var(--line)}.posts{max-height:calc(100vh - 96px);position:sticky;top:96px}}
+@media (max-width:768px){
+  .layout{grid-template-columns:minmax(0,1fr);height:auto}
+  .posts{position:static;max-height:none;border-left:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:nowrap;align-items:center;gap:6px;padding:8px 12px;width:100%;min-width:0;overflow:hidden}
+  .posts .head{display:none}
+  .posts .psearch{position:static;padding:0;border:0;background:transparent;width:112px;flex:none}
+  .posts .plist{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;padding:2px 0}
+  .posts .plist::-webkit-scrollbar{display:none}
+  .posts .plist button{width:auto;flex:none;border:1px solid var(--line);border-radius:999px;padding:5px 10px;background:var(--bg);gap:6px}
+  .posts .plist button[aria-current=true]{background:var(--accent-soft);border-color:var(--accent-line);box-shadow:none}
+  .posts .plist .ov{display:none}
+  .reader{padding:14px 12px 60px;overflow:visible;min-width:0}
+  .text{padding:16px 14px;font-size:16px;line-height:2}
+  table.cmp{min-width:540px}
+  .cmp th{position:static}
+}
 </style>
 </head>
 <body>
-<div class="top">
-  <h1 id="pageTitle">مقایسهٔ کدگذاری‌ها</h1>
+<header class="global-header">
+  <a href="/" class="brand-link ltr"><i class="brand-dot" aria-hidden="true"></i>Saintiment</a><span class="nav-div" aria-hidden="true"></span>
   <nav class="stage-nav" aria-label="مراحل پروژه">
     <a class="stage-tab" href="/"><span class="stage-num">۱</span> غربالگری <span class="stage-cnt">۱٬۸۵۸</span></a>
     <a class="stage-tab" href="/kept"><span class="stage-num">۲</span> منتخب‌ها <span class="stage-cnt">۳۹۵</span></a>
     <a class="stage-tab" data-stage="3" href="/code/"><span class="stage-num">۳</span> کدگذاری ۵۰</a>
     <a class="stage-tab" data-stage="4" href="/code-80/"><span class="stage-num">۴</span> کدگذاری ۸۰</a>
   </nav>
-  <nav class="sub-nav" id="subNav" aria-label="نماهای این مرحله">
+  <nav class="sub-nav sub-nav-desk" aria-label="نماهای این مرحله">
+    <a class="sub-tab" data-sub="studio" href="/code/">استودیو</a>
+    <a class="sub-tab" data-sub="compare" href="/code/compare" aria-current="page">مقایسه</a>
+    <a class="sub-tab" data-sub="codes" href="/code/codes">نقشهٔ کدها</a>
+  </nav>
+</header>
+<div class="work-bar">
+  <h1 id="pageTitle">مقایسهٔ کدگذاری‌ها</h1>
+  <nav class="sub-nav sub-nav-mob" aria-label="نماهای این مرحله">
     <a class="sub-tab" data-sub="studio" href="/code/">استودیو</a>
     <a class="sub-tab" data-sub="compare" href="/code/compare" aria-current="page">مقایسه</a>
     <a class="sub-tab" data-sub="codes" href="/code/codes">نقشهٔ کدها</a>
   </nav>
   <span class="spacer"></span>
-  <div id="coderChips" style="display:flex;gap:6px"></div>
+  <div id="coderChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   <div class="seg" role="group" aria-label="کدام بخش‌ها">
     <button type="button" data-mode="all" aria-pressed="true">همه</button>
     <button type="button" data-mode="shared" aria-pressed="false" title="فقط عبارت‌هایی که دو نفر یا بیشتر کد گذاشته‌اند">مشترک</button>
@@ -146,13 +180,12 @@ const API = IS_80 ? '/api/coding-80' : '/api/coding';
 const STAGE_LABEL = IS_80 ? 'کدگذاری ۸۰' : 'کدگذاری ۵۰';
 document.title = `مقایسهٔ ${STAGE_LABEL} · Saintiment`;
 document.getElementById('pageTitle').textContent = `مقایسه · ${STAGE_LABEL}`;
-document.querySelector(`.stage-tab[data-stage="${IS_80 ? 4 : 3}"]`)?.setAttribute('aria-current', 'page');
-const subStudio = document.querySelector('#subNav a[data-sub="studio"]');
-const subCompare = document.querySelector('#subNav a[data-sub="compare"]');
-const subCodes = document.querySelector('#subNav a[data-sub="codes"]');
-if (subStudio) subStudio.href = `${BASE}/`;
-if (subCompare) subCompare.href = `${BASE}/compare`;
-if (subCodes) subCodes.href = `${BASE}/codes`;
+const activeStage = document.querySelector(`.stage-tab[data-stage="${IS_80 ? 4 : 3}"]`);
+activeStage?.setAttribute('aria-current', 'page');
+activeStage?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+document.querySelectorAll('.sub-nav a[data-sub="studio"]').forEach(a => { a.href = `${BASE}/`; });
+document.querySelectorAll('.sub-nav a[data-sub="compare"]').forEach(a => { a.href = `${BASE}/compare`; });
+document.querySelectorAll('.sub-nav a[data-sub="codes"]').forEach(a => { a.href = `${BASE}/codes`; });
 
 const CC = { 1:'#2563c9', 2:'#c2410c', 3:'#15803d' };            // one colour per coder
 const app = document.getElementById('app');
@@ -328,7 +361,7 @@ function renderTable(p) {
   const loose = (D().byPost.get(p.sample_id) || []).filter(h => S.on.has(h.coder_id) && !anchored(p).includes(h));
   const looseRows = loose.length ? `<tr><td class="k"><span class="badge b-one">بیرون از متن</span></td><td class="pass">${loose.map(h => esc(h.quote)).join('<br>')}</td>${coders.map(c => `<td>${loose.filter(h => h.coder_id === c.id).map(h => tag(h, true)).join('') || '<span class="none">—</span>'}</td>`).join('')}</tr>` : '';
   if (!rows && !looseRows) return '<p class="empty">در این حالت چیزی برای مقایسه نیست.</p>';
-  return `<div class="card" style="overflow:visible"><table class="cmp"><thead><tr><th></th><th>عبارت</th>${coders.map(c => `<th><span class="dot" style="background:${CC[c.id]}"></span> ${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${rows}${looseRows}</tbody></table></div>`;
+  return `<div class="card cmp-wrap"><table class="cmp"><thead><tr><th></th><th>عبارت</th>${coders.map(c => `<th><span class="dot" style="background:${CC[c.id]}"></span> ${esc(c.name)}</th>`).join('')}</tr></thead><tbody>${rows}${looseRows}</tbody></table></div>`;
 }
 
 function selBox(p) {
@@ -377,7 +410,7 @@ function render(keepScroll) {
   }).join('') || '<p class="empty" style="padding:12px">پستی پیدا نشد.</p>';
   const legend = D().coders.map(c => `<span><span class="sw" style="background:${CC[c.id]}"></span>${esc(c.name)}</span>`).join('') + '<span><span class="sw" style="background:#f4c54266"></span>دو نفر یا بیشتر</span>';
   app.innerHTML = `<div class="layout${S.labels ? '' : ' hide-lbl'}">
-    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${D().posts.length.toLocaleString('fa-IR')})</span>${[1,2,3].map(c => `<span class="dot" style="background:${CC[c]}" title="${esc(name(c))}"></span>`).join('')}<span class="ov">هم‌پوشانی</span></div><div class="psearch"><input type="search" id="pq" placeholder="جست‌وجوی پست (${IS_80 ? 'C12' : 'S12'})…" value="${esc(S.pq)}"></div>${list}</aside>
+    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${D().posts.length.toLocaleString('fa-IR')})</span>${[1,2,3].map(c => `<span class="dot" style="background:${CC[c]}" title="${esc(name(c))}"></span>`).join('')}<span class="ov">هم‌پوشانی</span></div><div class="psearch"><input type="search" id="pq" placeholder="جست‌وجو (${IS_80 ? 'C12' : 'S12'})…" value="${esc(S.pq)}"></div><div class="plist">${list}</div></aside>
     <main class="reader" id="reader"><div class="wrap">${p ? `
       <div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}</div>
       <div class="card text" id="ptext">${renderText(p)}</div>

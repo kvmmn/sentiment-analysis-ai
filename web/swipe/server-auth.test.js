@@ -73,7 +73,9 @@ test('public UI has the kept page, who-kept filter, and download control', () =>
   assert.match(html, /id="keptScreen"/);
   assert.match(html, /id="appNav"/);
   assert.match(html, /id="appNav"[\s\S]{0,400}href="\/"[\s\S]{0,200}href="\/kept"[\s\S]{0,200}href="\/code\/"/);
-  assert.match(html, /id="appNav"[\s\S]{0,600}href="\/code-80\/"/);
+  assert.match(html, /id="appNav"[\s\S]{0,900}href="\/code-80\/"/);
+  assert.match(html, /\.app-nav\{position:sticky;top:0/);
+  assert.doesNotMatch(html, /prefers-color-scheme:dark/);
   assert.match(html, /class="text-btn kept-link" href="\/kept"/);
   assert.match(html, /id="setsGrid"/);
   assert.ok(html.indexOf('id="setsGrid"') < html.indexOf('class="text-btn kept-link" href="/kept"'));
