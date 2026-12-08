@@ -1,8 +1,11 @@
 # Main Team Coding Sample (`n = 80`) — Methodology & Provenance (2026-12-07)
 
-**Status:** completed  
+**Status:** completed (historical Stage-4 sampling design)  
 **Date:** 2026-12-07  
 **Purpose:** Draw a reproducible, fresh, representative sample of **80 posts** (`C01`–`C80`) from the remaining eligible team-curated corpus (`329` posts after excluding the `50` posts in Stage 1 [`S01`–`S50`]) for shared team coding across Morteza, Iman, and Kaveh in the `/code-80/` studio, using each coder's codebook carried over from Stage 1. This record serves as shared methodological evidence for both the scientific article and master's thesis.
+
+> [!NOTE]
+> **Stage-4 composition intent (2026-12-08):** the team is considering replacing this “fresh 80 excluding Stage 3” design with **Stage-3’s 50 + 30 new** (`S01`–`S50` + `E01`–`E30`). See [`2026-12-08-coding-sample-80-extend-50.md`](2026-12-08-coding-sample-80-extend-50.md). This 2026-12-07 record stays as the completed provenance for the original `C01`–`C80` draw. Production `_saintiment_coding_80_db` still holds `C01`–`C80` until that extend composition is confirmed and applied.
 
 > [!NOTE]
 > This public record contains aggregate counts, methodological rules, and cryptographic hashes only. No post texts, author names, URLs, or personal records are stored in git.

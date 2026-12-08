@@ -1,0 +1,1206 @@
+{
+  "generated_at": "2026-12-08T22:31:43.814397+00:00",
+  "composition": "stage50_carry_over_plus_30_new",
+  "sample_size": 80,
+  "carry_over_count": 50,
+  "new_count": 30,
+  "carry_over_sample_ids": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S05",
+    "S06",
+    "S07",
+    "S08",
+    "S09",
+    "S10",
+    "S11",
+    "S12",
+    "S13",
+    "S14",
+    "S15",
+    "S16",
+    "S17",
+    "S18",
+    "S19",
+    "S20",
+    "S21",
+    "S22",
+    "S23",
+    "S24",
+    "S25",
+    "S26",
+    "S27",
+    "S28",
+    "S29",
+    "S30",
+    "S31",
+    "S32",
+    "S33",
+    "S34",
+    "S35",
+    "S36",
+    "S37",
+    "S38",
+    "S39",
+    "S40",
+    "S41",
+    "S42",
+    "S43",
+    "S44",
+    "S45",
+    "S46",
+    "S47",
+    "S48",
+    "S49",
+    "S50"
+  ],
+  "new_sample_ids": [
+    "E01",
+    "E02",
+    "E03",
+    "E04",
+    "E05",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10",
+    "E11",
+    "E12",
+    "E13",
+    "E14",
+    "E15",
+    "E16",
+    "E17",
+    "E18",
+    "E19",
+    "E20",
+    "E21",
+    "E22",
+    "E23",
+    "E24",
+    "E25",
+    "E26",
+    "E27",
+    "E28",
+    "E29",
+    "E30"
+  ],
+  "seed": 20261208,
+  "blind_order_seed": 20261209,
+  "eligibility_rules": {
+    "min_prose_words": 15,
+    "min_prose_chars": 100,
+    "exact_normalized_text_dedup": true,
+    "exclude_stage_50_posts_from_new_30": true,
+    "max_posts_per_author_within_full_composition": 1,
+    "blocked_authors_from_carry_over_50": true
+  },
+  "source_mode": "neon",
+  "inputs": {
+    "coding_db": "_saintiment_coding_db",
+    "swipe_db": "_saintiment_swipe_team_db",
+    "three_layer_db": "_saintiment_apify_three_layer_db"
+  },
+  "counts": {
+    "curated_keep_total": 395,
+    "excluded_insufficient_prose": 11,
+    "excluded_exact_duplicate_text": 5,
+    "eligible_frame_before_50_exclusion": 379,
+    "carry_over_stage_50": 50,
+    "eligible_remaining_for_new_30": 329,
+    "new_extension_total": 30,
+    "unique_authors_in_full_composition": 80,
+    "author_overlap_carry_vs_new": 0
+  },
+  "new_30_strata_quotas": [
+    {
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "eligible_remaining_count": 65,
+      "quota": 6,
+      "realized": 6
+    },
+    {
+      "reviewer_set": "Iman",
+      "primary_family": "direct",
+      "eligible_remaining_count": 26,
+      "quota": 2,
+      "realized": 2
+    },
+    {
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "eligible_remaining_count": 36,
+      "quota": 3,
+      "realized": 3
+    },
+    {
+      "reviewer_set": "Iman",
+      "primary_family": "technical_and_pedagogy",
+      "eligible_remaining_count": 12,
+      "quota": 1,
+      "realized": 1
+    },
+    {
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "eligible_remaining_count": 50,
+      "quota": 5,
+      "realized": 5
+    },
+    {
+      "reviewer_set": "Kaveh",
+      "primary_family": "direct",
+      "eligible_remaining_count": 15,
+      "quota": 1,
+      "realized": 1
+    },
+    {
+      "reviewer_set": "Kaveh",
+      "primary_family": "process",
+      "eligible_remaining_count": 23,
+      "quota": 2,
+      "realized": 2
+    },
+    {
+      "reviewer_set": "Kaveh",
+      "primary_family": "technical_and_pedagogy",
+      "eligible_remaining_count": 13,
+      "quota": 1,
+      "realized": 1
+    },
+    {
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "eligible_remaining_count": 48,
+      "quota": 4,
+      "realized": 4
+    },
+    {
+      "reviewer_set": "Morteza",
+      "primary_family": "direct",
+      "eligible_remaining_count": 16,
+      "quota": 2,
+      "realized": 2
+    },
+    {
+      "reviewer_set": "Morteza",
+      "primary_family": "process",
+      "eligible_remaining_count": 17,
+      "quota": 2,
+      "realized": 2
+    },
+    {
+      "reviewer_set": "Morteza",
+      "primary_family": "technical_and_pedagogy",
+      "eligible_remaining_count": 8,
+      "quota": 1,
+      "realized": 1
+    }
+  ],
+  "representativeness_new_30": {
+    "eligible_remaining": {
+      "n": 329,
+      "reviewer_set": {
+        "Iman": {
+          "count": 139,
+          "pct": 42.25
+        },
+        "Kaveh": {
+          "count": 101,
+          "pct": 30.7
+        },
+        "Morteza": {
+          "count": 89,
+          "pct": 27.05
+        }
+      },
+      "primary_family": {
+        "cognition": {
+          "count": 163,
+          "pct": 49.54
+        },
+        "direct": {
+          "count": 57,
+          "pct": 17.33
+        },
+        "process": {
+          "count": 76,
+          "pct": 23.1
+        },
+        "technical_and_pedagogy": {
+          "count": 33,
+          "pct": 10.03
+        }
+      },
+      "author_type": {
+        "company": {
+          "count": 51,
+          "pct": 15.5
+        },
+        "profile": {
+          "count": 278,
+          "pct": 84.5
+        }
+      },
+      "year": {
+        "2023": {
+          "count": 1,
+          "pct": 0.3
+        },
+        "2024": {
+          "count": 1,
+          "pct": 0.3
+        },
+        "2025": {
+          "count": 21,
+          "pct": 6.38
+        },
+        "2026": {
+          "count": 306,
+          "pct": 93.01
+        }
+      },
+      "text_chars": {
+        "min": 147.0,
+        "q1": 922.0,
+        "median": 1408.0,
+        "q3": 2055.0,
+        "iqr": 1133.0,
+        "max": 3589.0
+      }
+    },
+    "new_30": {
+      "n": 30,
+      "reviewer_set": {
+        "Iman": {
+          "count": 12,
+          "pct": 40.0
+        },
+        "Kaveh": {
+          "count": 9,
+          "pct": 30.0
+        },
+        "Morteza": {
+          "count": 9,
+          "pct": 30.0
+        }
+      },
+      "primary_family": {
+        "cognition": {
+          "count": 15,
+          "pct": 50.0
+        },
+        "direct": {
+          "count": 5,
+          "pct": 16.67
+        },
+        "process": {
+          "count": 7,
+          "pct": 23.33
+        },
+        "technical_and_pedagogy": {
+          "count": 3,
+          "pct": 10.0
+        }
+      },
+      "author_type": {
+        "company": {
+          "count": 4,
+          "pct": 13.33
+        },
+        "profile": {
+          "count": 26,
+          "pct": 86.67
+        }
+      },
+      "year": {
+        "2026": {
+          "count": 30,
+          "pct": 100.0
+        }
+      },
+      "text_chars": {
+        "min": 346.0,
+        "q1": 856.5,
+        "median": 1316.0,
+        "q3": 1642.8,
+        "iqr": 786.2,
+        "max": 2825.0
+      }
+    }
+  },
+  "representativeness_full_80": {
+    "n": 80,
+    "reviewer_set": {
+      "Iman": {
+        "count": 34,
+        "pct": 42.5
+      },
+      "Kaveh": {
+        "count": 24,
+        "pct": 30.0
+      },
+      "Morteza": {
+        "count": 22,
+        "pct": 27.5
+      }
+    },
+    "primary_family": {
+      "cognition": {
+        "count": 40,
+        "pct": 50.0
+      },
+      "direct": {
+        "count": 13,
+        "pct": 16.25
+      },
+      "process": {
+        "count": 19,
+        "pct": 23.75
+      },
+      "technical_and_pedagogy": {
+        "count": 8,
+        "pct": 10.0
+      }
+    },
+    "author_type": {
+      "company": {
+        "count": 14,
+        "pct": 17.5
+      },
+      "profile": {
+        "count": 66,
+        "pct": 82.5
+      }
+    },
+    "year": {
+      "2025": {
+        "count": 2,
+        "pct": 2.5
+      },
+      "2026": {
+        "count": 78,
+        "pct": 97.5
+      }
+    },
+    "text_chars": {
+      "min": 228.0,
+      "q1": 857.5,
+      "median": 1353.5,
+      "q3": 1906.2,
+      "iqr": 1048.8,
+      "max": 2905.0
+    }
+  },
+  "posts": [
+    {
+      "sample_id": "S01",
+      "source_post_id": "7504901945850224640",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-09-13",
+      "text_chars": 913
+    },
+    {
+      "sample_id": "S02",
+      "source_post_id": "7508023062651502592",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "technical_and_pedagogy",
+      "author_type": "profile",
+      "posted_at": "2026-09-22",
+      "text_chars": 2350
+    },
+    {
+      "sample_id": "S03",
+      "source_post_id": "7482781156308856832",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-07-14",
+      "text_chars": 2008
+    },
+    {
+      "sample_id": "S04",
+      "source_post_id": "7502943845819658240",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "company",
+      "posted_at": "2026-09-08",
+      "text_chars": 247
+    },
+    {
+      "sample_id": "S05",
+      "source_post_id": "7516842227843690496",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-16",
+      "text_chars": 2684
+    },
+    {
+      "sample_id": "S06",
+      "source_post_id": "7507443078081957888",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-20",
+      "text_chars": 1891
+    },
+    {
+      "sample_id": "S07",
+      "source_post_id": "7512517380585975808",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-04",
+      "text_chars": 228
+    },
+    {
+      "sample_id": "S08",
+      "source_post_id": "7516860628934897664",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-10-16",
+      "text_chars": 1895
+    },
+    {
+      "sample_id": "S09",
+      "source_post_id": "7397262723497013249",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "technical_and_pedagogy",
+      "author_type": "profile",
+      "posted_at": "2025-11-20",
+      "text_chars": 1739
+    },
+    {
+      "sample_id": "S10",
+      "source_post_id": "7506559348446359552",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-09-18",
+      "text_chars": 1757
+    },
+    {
+      "sample_id": "S11",
+      "source_post_id": "7509161682733191168",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-09-25",
+      "text_chars": 1253
+    },
+    {
+      "sample_id": "S12",
+      "source_post_id": "7517419226924621824",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-18",
+      "text_chars": 1551
+    },
+    {
+      "sample_id": "S13",
+      "source_post_id": "7511999469006184448",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-03",
+      "text_chars": 1253
+    },
+    {
+      "sample_id": "S14",
+      "source_post_id": "7437767827677372416",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-03-12",
+      "text_chars": 2730
+    },
+    {
+      "sample_id": "S15",
+      "source_post_id": "7515789675786313729",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-13",
+      "text_chars": 1391
+    },
+    {
+      "sample_id": "S16",
+      "source_post_id": "7458119779866869761",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "direct",
+      "author_type": "company",
+      "posted_at": "2026-05-07",
+      "text_chars": 2905
+    },
+    {
+      "sample_id": "S17",
+      "source_post_id": "7517290878546235392",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "company",
+      "posted_at": "2026-10-17",
+      "text_chars": 273
+    },
+    {
+      "sample_id": "S18",
+      "source_post_id": "7515458281268584448",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-12",
+      "text_chars": 2080
+    },
+    {
+      "sample_id": "S19",
+      "source_post_id": "7482864977633075200",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-07-14",
+      "text_chars": 885
+    },
+    {
+      "sample_id": "S20",
+      "source_post_id": "7513618280402767872",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-07",
+      "text_chars": 633
+    },
+    {
+      "sample_id": "S21",
+      "source_post_id": "7515709367938211841",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "process",
+      "author_type": "company",
+      "posted_at": "2026-10-13",
+      "text_chars": 2261
+    },
+    {
+      "sample_id": "S22",
+      "source_post_id": "7510715508120535040",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-29",
+      "text_chars": 422
+    },
+    {
+      "sample_id": "S23",
+      "source_post_id": "7503414822617907200",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-09",
+      "text_chars": 2294
+    },
+    {
+      "sample_id": "S24",
+      "source_post_id": "7444201738565378048",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-03-30",
+      "text_chars": 2293
+    },
+    {
+      "sample_id": "S25",
+      "source_post_id": "7513705935425523712",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-07",
+      "text_chars": 804
+    },
+    {
+      "sample_id": "S26",
+      "source_post_id": "7517611255956697088",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "process",
+      "author_type": "company",
+      "posted_at": "2026-10-18",
+      "text_chars": 812
+    },
+    {
+      "sample_id": "S27",
+      "source_post_id": "7515360832466116608",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "technical_and_pedagogy",
+      "author_type": "profile",
+      "posted_at": "2026-10-12",
+      "text_chars": 2286
+    },
+    {
+      "sample_id": "S28",
+      "source_post_id": "7464563453568122880",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "company",
+      "posted_at": "2026-05-25",
+      "text_chars": 1034
+    },
+    {
+      "sample_id": "S29",
+      "source_post_id": "7512780735141834752",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-05",
+      "text_chars": 1006
+    },
+    {
+      "sample_id": "S30",
+      "source_post_id": "7517528883777167360",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-10-18",
+      "text_chars": 1327
+    },
+    {
+      "sample_id": "S31",
+      "source_post_id": "7503753249829826560",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "technical_and_pedagogy",
+      "author_type": "profile",
+      "posted_at": "2026-09-10",
+      "text_chars": 1742
+    },
+    {
+      "sample_id": "S32",
+      "source_post_id": "7517472740992249856",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-18",
+      "text_chars": 1575
+    },
+    {
+      "sample_id": "S33",
+      "source_post_id": "7374849765009764352",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "company",
+      "posted_at": "2025-09-19",
+      "text_chars": 789
+    },
+    {
+      "sample_id": "S34",
+      "source_post_id": "7507038719233904640",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-19",
+      "text_chars": 967
+    },
+    {
+      "sample_id": "S35",
+      "source_post_id": "7516340357614252032",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-15",
+      "text_chars": 2839
+    },
+    {
+      "sample_id": "S36",
+      "source_post_id": "7513998317471707138",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-08",
+      "text_chars": 597
+    },
+    {
+      "sample_id": "S37",
+      "source_post_id": "7517626258759905280",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-18",
+      "text_chars": 1355
+    },
+    {
+      "sample_id": "S38",
+      "source_post_id": "7449380926297468928",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-04-13",
+      "text_chars": 2765
+    },
+    {
+      "sample_id": "S39",
+      "source_post_id": "7449743718103937024",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-04-14",
+      "text_chars": 2246
+    },
+    {
+      "sample_id": "S40",
+      "source_post_id": "7510975920292425728",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-30",
+      "text_chars": 1595
+    },
+    {
+      "sample_id": "S41",
+      "source_post_id": "7516310789369085952",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-15",
+      "text_chars": 1654
+    },
+    {
+      "sample_id": "S42",
+      "source_post_id": "7500072385010810881",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "company",
+      "posted_at": "2026-08-31",
+      "text_chars": 312
+    },
+    {
+      "sample_id": "S43",
+      "source_post_id": "7516856581880320001",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "technical_and_pedagogy",
+      "author_type": "profile",
+      "posted_at": "2026-10-16",
+      "text_chars": 811
+    },
+    {
+      "sample_id": "S44",
+      "source_post_id": "7517223237332758528",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "company",
+      "posted_at": "2026-10-17",
+      "text_chars": 813
+    },
+    {
+      "sample_id": "S45",
+      "source_post_id": "7491099500900696064",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-08-06",
+      "text_chars": 1194
+    },
+    {
+      "sample_id": "S46",
+      "source_post_id": "7508815702326353923",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-24",
+      "text_chars": 1286
+    },
+    {
+      "sample_id": "S47",
+      "source_post_id": "7512845067489980416",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-05",
+      "text_chars": 1940
+    },
+    {
+      "sample_id": "S48",
+      "source_post_id": "7513194288243998720",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-06",
+      "text_chars": 1691
+    },
+    {
+      "sample_id": "S49",
+      "source_post_id": "7432543328904220673",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-02-25",
+      "text_chars": 1178
+    },
+    {
+      "sample_id": "S50",
+      "source_post_id": "7517590091637182465",
+      "role": "carry_over_stage_50",
+      "reviewer_set": "Kaveh",
+      "primary_family": "direct",
+      "author_type": "company",
+      "posted_at": "2026-10-18",
+      "text_chars": 1590
+    },
+    {
+      "sample_id": "E01",
+      "source_post_id": "7441788038357180416",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "technical_and_pedagogy",
+      "author_type": "profile",
+      "posted_at": "2026-03-23",
+      "text_chars": 901
+    },
+    {
+      "sample_id": "E02",
+      "source_post_id": "7515775860138774528",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-13",
+      "text_chars": 1450
+    },
+    {
+      "sample_id": "E03",
+      "source_post_id": "7506488449642680320",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-17",
+      "text_chars": 1653
+    },
+    {
+      "sample_id": "E04",
+      "source_post_id": "7510397936581832704",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-09-28",
+      "text_chars": 1352
+    },
+    {
+      "sample_id": "E05",
+      "source_post_id": "7516760936096043008",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-16",
+      "text_chars": 1834
+    },
+    {
+      "sample_id": "E06",
+      "source_post_id": "7489213349562548224",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-08-01",
+      "text_chars": 1612
+    },
+    {
+      "sample_id": "E07",
+      "source_post_id": "7510509176771551233",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-29",
+      "text_chars": 1374
+    },
+    {
+      "sample_id": "E08",
+      "source_post_id": "7482275140953899008",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-07-13",
+      "text_chars": 856
+    },
+    {
+      "sample_id": "E09",
+      "source_post_id": "7516877208431538177",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-16",
+      "text_chars": 1305
+    },
+    {
+      "sample_id": "E10",
+      "source_post_id": "7463795912222404608",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "company",
+      "posted_at": "2026-05-23",
+      "text_chars": 822
+    },
+    {
+      "sample_id": "E11",
+      "source_post_id": "7512859462697865216",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "company",
+      "posted_at": "2026-10-05",
+      "text_chars": 400
+    },
+    {
+      "sample_id": "E12",
+      "source_post_id": "7515661368893743104",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-13",
+      "text_chars": 703
+    },
+    {
+      "sample_id": "E13",
+      "source_post_id": "7517490699861344256",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-18",
+      "text_chars": 2203
+    },
+    {
+      "sample_id": "E14",
+      "source_post_id": "7465045606479298561",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-05-26",
+      "text_chars": 1327
+    },
+    {
+      "sample_id": "E15",
+      "source_post_id": "7468074057234624512",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-06-03",
+      "text_chars": 2005
+    },
+    {
+      "sample_id": "E16",
+      "source_post_id": "7511430414218092545",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-10-01",
+      "text_chars": 970
+    },
+    {
+      "sample_id": "E17",
+      "source_post_id": "7514927343245881344",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-10-11",
+      "text_chars": 2522
+    },
+    {
+      "sample_id": "E18",
+      "source_post_id": "7517427663771226112",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-18",
+      "text_chars": 1006
+    },
+    {
+      "sample_id": "E19",
+      "source_post_id": "7516602147103309824",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-15",
+      "text_chars": 346
+    },
+    {
+      "sample_id": "E20",
+      "source_post_id": "7514234495286398976",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "process",
+      "author_type": "company",
+      "posted_at": "2026-10-09",
+      "text_chars": 1526
+    },
+    {
+      "sample_id": "E21",
+      "source_post_id": "7508495668185894912",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-09-23",
+      "text_chars": 2825
+    },
+    {
+      "sample_id": "E22",
+      "source_post_id": "7496210500536545280",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "technical_and_pedagogy",
+      "author_type": "profile",
+      "posted_at": "2026-08-20",
+      "text_chars": 1601
+    },
+    {
+      "sample_id": "E23",
+      "source_post_id": "7516837875481686019",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-16",
+      "text_chars": 2551
+    },
+    {
+      "sample_id": "E24",
+      "source_post_id": "7513885067086155776",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "direct",
+      "author_type": "profile",
+      "posted_at": "2026-10-08",
+      "text_chars": 704
+    },
+    {
+      "sample_id": "E25",
+      "source_post_id": "7513863240406253568",
+      "role": "new_extension",
+      "reviewer_set": "Kaveh",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-08",
+      "text_chars": 858
+    },
+    {
+      "sample_id": "E26",
+      "source_post_id": "7498393073358491648",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "technical_and_pedagogy",
+      "author_type": "profile",
+      "posted_at": "2026-08-26",
+      "text_chars": 940
+    },
+    {
+      "sample_id": "E27",
+      "source_post_id": "7512575230037393408",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-10-04",
+      "text_chars": 365
+    },
+    {
+      "sample_id": "E28",
+      "source_post_id": "7517348296181440513",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "process",
+      "author_type": "profile",
+      "posted_at": "2026-10-17",
+      "text_chars": 1020
+    },
+    {
+      "sample_id": "E29",
+      "source_post_id": "7416785623270985728",
+      "role": "new_extension",
+      "reviewer_set": "Morteza",
+      "primary_family": "cognition",
+      "author_type": "profile",
+      "posted_at": "2026-01-13",
+      "text_chars": 2108
+    },
+    {
+      "sample_id": "E30",
+      "source_post_id": "7516137720323194880",
+      "role": "new_extension",
+      "reviewer_set": "Iman",
+      "primary_family": "process",
+      "author_type": "company",
+      "posted_at": "2026-10-14",
+      "text_chars": 459
+    }
+  ],
+  "notes": {
+    "supersedes": "experiments/2026-12-07-main-coding-sample-80.md (fresh C01-C80 excluding Stage 3)",
+    "undecided_id_scheme": "Keeping S01-S50 + E01-E30 for continuity; whether to remumber into a single C01-C80 blind series later is undecided and left to the team.",
+    "production_apply": "Do not rebuild production `_saintiment_coding_80_db` until the team confirms this composition; preview migration first."
+  }
+}
