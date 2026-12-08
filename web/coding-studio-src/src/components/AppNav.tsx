@@ -41,11 +41,24 @@ export function CompareLink({ post, label = 'مقایسهٔ کدگذارها', c
   );
 }
 
+/** Scroll the tab strip only. Scrolling the anchor itself follows its href on some mobile browsers. */
+function revealStageTab(tab: HTMLElement | null) {
+  const nav = tab?.closest('.stage-nav');
+  if (!nav || !tab) return;
+  const navRect = nav.getBoundingClientRect();
+  const tabRect = tab.getBoundingClientRect();
+  if (!navRect.width || !tabRect.width) return;
+  let delta = 0;
+  if (tabRect.left < navRect.left) delta = tabRect.left - navRect.left - 8;
+  else if (tabRect.right > navRect.right) delta = tabRect.right - navRect.right + 8;
+  if (delta) nav.scrollBy({ left: delta, top: 0 });
+}
+
 /** Numbered stage stepper — same links/labels as web/shared/app-shell (hub is the home icon, not a tab). */
 export function AppNav({ className = '' }: { className?: string }) {
   const activeRef = useRef<HTMLAnchorElement>(null);
   useEffect(() => {
-    activeRef.current?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+    revealStageTab(activeRef.current);
   }, []);
 
   return (

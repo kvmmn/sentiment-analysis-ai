@@ -42,7 +42,8 @@
     if (p === '/swipe') return 'swipe';
     if (p.indexOf('/code-80') === 0) return 'code80';
     if (p.indexOf('/code') === 0) return 'code';
-    return 'swipe';
+    // Unrecognized paths are not screening. Highlighting غربال here made every stray load look selected as stage 1.
+    return 'hub';
   }
 
   function detectSub(pathname) {
@@ -145,6 +146,22 @@
     });
   }
 
+  // Scroll the tab strip only. Scrolling the anchor itself follows its href on some mobile
+  // browsers (the غربال tab points at /swipe), so a load could leave the page the user opened.
+  function revealStageTab(a) {
+    if (!a || !a.closest) return;
+    var nav = a.closest('.stage-nav');
+    if (!nav || typeof nav.getBoundingClientRect !== 'function') return;
+    var navRect = nav.getBoundingClientRect();
+    var tabRect = a.getBoundingClientRect();
+    if (!navRect.width || !tabRect.width) return;
+    var delta = 0;
+    if (tabRect.left < navRect.left) delta = tabRect.left - navRect.left - 8;
+    else if (tabRect.right > navRect.right) delta = tabRect.right - navRect.right + 8;
+    if (!delta || typeof nav.scrollBy !== 'function') return;
+    nav.scrollBy({ left: delta, top: 0 });
+  }
+
   function setActiveOn(root, active, tools) {
     if (!root) return;
     root.querySelectorAll('.stage-tab').forEach(function (a) {
@@ -153,7 +170,7 @@
       a.classList.toggle('on', on);
       if (on) {
         a.setAttribute('aria-current', 'page');
-        try { a.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) { /* ignore */ }
+        revealStageTab(a);
       } else {
         a.removeAttribute('aria-current');
       }

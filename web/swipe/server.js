@@ -273,9 +273,14 @@ app.get(['/hub', '/hub/'], (req, res) => sendPublicHtml(res, 'hub.html'));
 // Brand/home and site root open Hub; screening stays on its stage tab at /swipe.
 app.get(['/', '/index.html'], (req, res) => res.redirect(302, '/hub'));
 app.get(['/swipe', '/swipe/'], (req, res) => sendPublicHtml(res, 'index.html'));
+app.get(['/kept', '/kept/'], (req, res) => sendPublicHtml(res, 'index.html'));
 // Do not auto-serve public/index.html at / (that would undo the Hub redirect).
 app.use(express.static(PUBLIC_DIR, { maxAge: 0, index: false, setHeaders: (res, file) => { if (file.endsWith('.html')) res.set(HTML_HEADERS); } }));
-app.get('/{*splat}', (req, res) => sendPublicHtml(res, 'index.html'));
+// Any other address used to fall through to the screening page. Send browsers to Hub.
+app.get('/{*splat}', (req, res) => {
+  if (/\.[a-z0-9]+$/i.test(req.path || '')) return res.status(404).type('text/plain').send('Not found');
+  res.redirect(302, '/hub');
+});
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {

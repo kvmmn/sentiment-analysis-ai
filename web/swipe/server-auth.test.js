@@ -98,6 +98,11 @@ test('public UI has the kept page, who-kept filter, and download control', () =>
   assert.match(html, /id="reviewScreen"/);
   assert.match(html, /\/api\/export/);
   assert.match(html, /onclick="decide\('keep'\)"/);
+  assert.match(html, /function onSwipePath/);
+  assert.match(html, /location\.replace\('\/hub'\)/);
+  assert.match(html, /id="loginTitle"/);
+  assert.doesNotMatch(html, /setHidden\(id === 'loginScreen'\)/);
+  assert.doesNotMatch(html, /active: onKeptPath\(\) \? 'kept' : 'swipe'/);
   assert.match(html, /window\.history\.pushState/);
   assert.match(html, /undoStack/);
   assert.doesNotMatch(html, /let [^=]*\bhistory\b/);
@@ -129,6 +134,16 @@ test('root redirects to /hub; screening stays on /swipe', async () => {
     assert.match(text, /id="reviewScreen"/);
     assert.match(text, /id="keptScreen"/);
     assert.match(text, /SaintimentShell\.mount/);
+  });
+});
+
+test('unknown addresses redirect to the hub instead of the screening page', async () => {
+  await withServer(async base => {
+    const stray = await fetch(base + '/not-a-stage', { redirect: 'manual' });
+    assert.equal(stray.status, 302);
+    assert.equal(stray.headers.get('location'), '/hub');
+    const missingFile = await fetch(base + '/missing-asset.js', { redirect: 'manual' });
+    assert.equal(missingFile.status, 404);
   });
 });
 

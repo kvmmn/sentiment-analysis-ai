@@ -1109,3 +1109,16 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - README + `docs/hub/status.json` (synced to `web/swipe/public/hub-assets/`) record the new paths.
 
 **Verification:** `npm --prefix web/swipe test` (13/13, including root→hub redirect); `npm --prefix web/coding-studio-src test` (17/17) + `build`; `npm --prefix web/coding test` (6/6). No secrets.
+
+## 81. Loads no longer fall through to screening (2026-12-08)
+
+**Request (Kaveh):** wherever the app loads, it was opening screening (غربال) on its own.
+
+**Cause:** after root moved to `/hub`, the swipe service still answered every other unmatched address with the screening page. The page also treated every path except `/kept` as screening, and the stage tab called `scrollIntoView()` on the link itself (href `/swipe`), which some mobile browsers follow.
+
+**Change:**
+- `GET /kept` is explicit. Any other extensionless path redirects `302` to `/hub`. A missing file with an extension is `404`, not the screening page.
+- The screening page stays on `/swipe` and `/kept` only. Any other path replaces the location with `/hub` before showing a set. The غربال tab is highlighted only on `/swipe`. Login keeps the stage tabs visible and names the route (غربالگری on `/swipe`, منتخب‌ها on `/kept`).
+- The shared shell and the Coding Studio header scroll the tab strip, not the anchor. An unrecognized path highlights the hub, not screening.
+
+**Verification:** `npm --prefix web/swipe test` (14/14); shared shell unit tests (3/3); `npm --prefix web/coding-studio-src test` (17/17) + rebuild of `web/coding/public/index.html`; `npm --prefix web/coding test` (6/6). Local browser check: `/` and `/not-a-stage` open the hub with غربال unselected; `/swipe` stays on screening; `/kept` stays on منتخب‌ها. No secrets. No post text.
