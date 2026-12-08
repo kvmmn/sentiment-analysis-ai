@@ -55,8 +55,8 @@
       "step": 4,
       "label": "کدگذاری ۸۰",
       "path": "https://saintiment.vercel.app/code-80/",
-      "count_label": "۸۰ (۵۰+۳۰ در انتظار تأیید)",
-      "detail": "ترکیب پیشنهادی: همان S01–S50 با پیوستگی کامل کد/هایلایت/یادداشت + ۳۰ پست جدید E01–E30. تولید هنوز C01–C80 قبلی را دارد تا تیم تأیید کند. استودیو، مقایسه (/code-80/compare)، نقشهٔ کدها (/code-80/codes)."
+      "count_label": "S01–S50 + E01–E30",
+      "detail": "نمونهٔ اصلی: همان ۵۰ پست مرحلهٔ ۳ با پیوستگی کامل کد/هایلایت/یادداشت + ۳۰ پست جدید. Neon _saintiment_coding_80_db. استودیو، مقایسه (/code-80/compare)، نقشهٔ کدها (/code-80/codes)."
     }
   ],
   "stats": {
@@ -121,20 +121,24 @@
     "coding_80": {
       "database": "_saintiment_coding_80_db",
       "posts": 80,
+      "composition": "S01–S50 carry-over + E01–E30 new",
+      "s_posts": 50,
+      "e_posts": 30,
       "coders": 3,
       "themes": 5,
       "codes": 178,
-      "highlights": 0,
-      "coded_post_status_rows": 0,
+      "highlights": 209,
+      "coded_post_status_rows": 99,
+      "coded_posts": 98,
+      "notes_rows": 72,
       "by_coder": [
-        { "id": 1, "label": "مرتضی", "themes": 0, "codes": 52, "highlights": 0, "coded_posts": 0 },
-        { "id": 2, "label": "ایمان", "themes": 5, "codes": 126, "highlights": 0, "coded_posts": 0 },
-        { "id": 3, "label": "کاوه", "themes": 0, "codes": 0, "highlights": 0, "coded_posts": 0 }
+        { "id": 1, "label": "مرتضی", "themes": 0, "codes": 52, "highlights": 79, "coded_posts": 50, "notes": 24 },
+        { "id": 2, "label": "ایمان", "themes": 5, "codes": 126, "highlights": 130, "coded_posts": 48, "notes": 48 },
+        { "id": 3, "label": "کاوه", "themes": 0, "codes": 0, "highlights": 0, "coded_posts": 0, "notes": 0 }
       ],
-      "note": "تولید هنوز نمونهٔ قبلی C01–C80 است (کدنامه منتقل‌شده؛ ۰ هایلایت). ترکیب پیشنهادی ۵۰+۳۰ (S01–S50 با پیوستگی کامل + E01–E30) در PR آماده است و فقط پس از تأیید تیم روی production اعمال می‌شود. پیش‌نمایش روی شاخهٔ Neon coding-80-50-plus-30-preview تأیید پیوستگی گرفت.",
-      "pending_composition": "stage50_carry_over_plus_30_new",
-      "pending_experiment": "experiments/2026-12-08-coding-sample-80-extend-50.md",
-      "source": "بازخوانی Neon production در 2026-12-08 (فقط شمارش‌ها؛ DB تولید تغییر نکرد)"
+      "note": "پس از تأیید تیم، production با ۵۰+۳۰ بازسازی شد (PR #43). پیوستگی S01–S50 با مرحلهٔ ۳ تأیید شد؛ C01–C80 قبلی جایگزین شد.",
+      "experiment": "experiments/2026-12-08-coding-sample-80-extend-50.md",
+      "source": "بازخوانی Neon production پس از apply در 2026-12-08 (فقط شمارش‌ها)"
     }
   },
   "downloads": {
