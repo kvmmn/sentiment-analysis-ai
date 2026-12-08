@@ -155,40 +155,12 @@ mark{padding:0 3px;border-radius:4px;font-weight:500}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);font-size:13px;padding:6px 14px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.show{opacity:1}
 .hidden{display:none!important}
-.app-nav{position:sticky;top:0;z-index:40;width:100%;height:var(--nav-h);border-bottom:1px solid var(--line);background:rgba(255,255,255,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.app-nav-inner{width:100%;height:100%;padding:0 20px;display:flex;align-items:center;gap:12px}
-.app-brand{display:inline-flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:var(--fg);letter-spacing:-.01em;text-decoration:none;flex:none}
-.app-brand:hover{text-decoration:none}
-.app-dot{width:7px;height:7px;border-radius:999px;background:var(--accent);flex:none}
-.app-div{width:1px;height:18px;background:var(--line);flex:none}
-.app-nav-links{display:flex;align-items:center;gap:6px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none}
-.app-nav-links::-webkit-scrollbar{display:none}
-.app-nav-link{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--muted);border:1px solid transparent;white-space:nowrap;text-decoration:none;transition:background 150ms cubic-bezier(.23,1,.32,1),color 150ms cubic-bezier(.23,1,.32,1),transform 140ms cubic-bezier(.23,1,.32,1)}
-.app-nav-link:active{transform:scale(.98)}
-.app-nav-link:hover{color:var(--fg);background:var(--sunk);text-decoration:none}
-.app-nav-link.on{background:var(--accent-soft);color:var(--fg);border-color:var(--accent-line);font-weight:650}
-.st-n{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:999px;font-size:10.5px;font-weight:700;background:var(--sunk);color:var(--muted);line-height:1}
-.app-nav-link.on .st-n{background:var(--accent);color:#fff}
-.st-c{font-size:11px;color:var(--faint);font-weight:400}
-.app-nav-link.on .st-c{color:var(--accent)}
-@media (max-width:639px){:root{--nav-h:50px}.app-nav-inner{padding:0 12px;gap:8px}}
-@media (max-width:540px){.st-c{display:none}}
-@media (max-width:480px){.app-nav-link{padding:3px 8px;font-size:12px;gap:4px}}
 </style>
+<link rel="stylesheet" href="/app-shell/app-shell.css">
 </head>
 <body>
-<nav class="app-nav hidden" id="appNav" aria-label="مراحل پروژه">
-  <div class="app-nav-inner">
-    <a class="app-brand ltr" href="/hub"><i class="app-dot" aria-hidden="true"></i>Saintiment</a><span class="app-div" aria-hidden="true"></span>
-    <div class="app-nav-links">
-      <a class="app-nav-link" data-nav="hub" href="/hub">وضعیت</a>
-      <a class="app-nav-link on" data-nav="swipe" href="/"><span class="st-n">۱</span> غربالگری <span class="st-c">۱٬۸۵۸</span></a>
-      <a class="app-nav-link" data-nav="kept" href="/kept"><span class="st-n">۲</span> منتخب‌ها <span class="st-c">۳۹۵</span></a>
-      <a class="app-nav-link" data-nav="code" href="/code/"><span class="st-n">۳</span> کدگذاری ۵۰</a>
-      <a class="app-nav-link" data-nav="code80" href="/code-80/"><span class="st-n">۴</span> کدگذاری ۸۰</a>
-    </div>
-  </div>
-</nav>
+<div id="app-shell-root"></div>
+<script src="/app-shell/app-shell.js"></script>
 <div class="toast" id="toast"></div>
 
 <!-- Login -->
@@ -584,6 +556,21 @@ function toast(msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1400);
 }
 
+function onKeptPath() {
+  return location.pathname.replace(/\/+$/, '') === '/kept';
+}
+
+let shellApi = null;
+function ensureShell() {
+  if (shellApi) return shellApi;
+  shellApi = SaintimentShell.mount('#app-shell-root', {
+    active: onKeptPath() ? 'kept' : 'swipe',
+    logout: () => { doLogout(); },
+    hidden: true
+  });
+  return shellApi;
+}
+
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => {
     const on = s.id === id;
@@ -591,24 +578,10 @@ function showScreen(id) {
     if (on) s.removeAttribute('inert');
     else s.setAttribute('inert', '');
   });
-  const nav = $('appNav');
-  if (nav) {
-    nav.classList.toggle('hidden', id === 'loginScreen');
-    const activeKey = id === 'keptScreen' ? 'kept' : 'swipe';
-    nav.querySelectorAll('.app-nav-link').forEach(a => {
-      const active = a.dataset.nav === activeKey;
-      a.classList.toggle('on', active);
-      if (active) {
-        a.setAttribute('aria-current', 'page');
-        a.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
-      } else a.removeAttribute('aria-current');
-    });
-  }
+  const shell = ensureShell();
+  shell.setHidden(id === 'loginScreen');
+  shell.setActive(id === 'keptScreen' ? 'kept' : 'swipe');
   window.scrollTo(0, 0);
-}
-
-function onKeptPath() {
-  return location.pathname.replace(/\/+$/, '') === '/kept';
 }
 
 function goSets() {
@@ -1053,6 +1026,7 @@ window.addEventListener('popstate', () => {
 
 // ---- Boot ----
 (async () => {
+  ensureShell();
   try {
     const res = await fetch('/api/me', { credentials: 'same-origin' });
     if (res.ok) await (onKeptPath() ? showKept() : showSets());

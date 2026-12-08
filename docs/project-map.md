@@ -25,6 +25,7 @@ Structure adopted: 2026-09-17. Start at the [root README](../README.md) for curr
 | `docs/hub/`                   | Shared status-hub content (`status.json` + renderer) for GitHub Pages and Vercel `/hub`      | Public                   |
 | `web/swipe/`                  | Hosted team swipe-review app (Express + public UI on Vercel); post text stays in Neon        | Public code; data in Neon |
 | `web/swipe/public/hub-assets/`| Generated copy of `docs/hub/` assets for the Vercel status tab (refresh via sync script)     | Public                   |
+| `web/shared/app-shell/`       | Canonical sticky app header (brand + stage stepper + coding tools bar); sync into public copies | Public                |
 | `_local/submissions/`         | Preserved incoming packages plus provenance and extracts                                     | Ignored                  |
 | `_local/archive/`             | Dated past reports, reviews and team summaries                                               | Ignored                  |
 | `_local/work/`                | Editable work for a named experiment, created when needed                                    | Ignored                  |

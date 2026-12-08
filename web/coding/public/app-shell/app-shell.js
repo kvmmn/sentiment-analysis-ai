@@ -1,0 +1,192 @@
+/**
+ * Saintiment shared app shell — one sticky header for hub / swipe / kept / coding.
+ * Mount once; only page content changes under it. Coding routes get a tools sub-nav bar.
+ */
+(function (global) {
+  'use strict';
+
+  var STAGES = [
+    { key: 'hub', label: 'وضعیت', href: '/hub' },
+    { key: 'swipe', num: '۱', label: 'غربالگری', count: '۱٬۸۵۸', href: '/' },
+    { key: 'kept', num: '۲', label: 'منتخب‌ها', count: '۳۹۵', href: '/kept' },
+    { key: 'code', num: '۳', label: 'کدگذاری ۵۰', href: '/code/', stage: 3 },
+    { key: 'code80', num: '۴', label: 'کدگذاری ۸۰', href: '/code-80/', stage: 4 },
+  ];
+
+  var SUB = [
+    { key: 'studio', label: 'استودیو' },
+    { key: 'compare', label: 'مقایسه' },
+    { key: 'codes', label: 'نقشهٔ کدها' },
+  ];
+
+  function codingBase(pathname) {
+    return String(pathname || '').startsWith('/code-80') ? '/code-80' : '/code';
+  }
+
+  function detectActive(pathname) {
+    var p = String(pathname || '/').replace(/\/+$/, '') || '/';
+    if (p === '/hub') return 'hub';
+    if (p === '/kept') return 'kept';
+    if (p.indexOf('/code-80') === 0) return 'code80';
+    if (p.indexOf('/code') === 0) return 'code';
+    return 'swipe';
+  }
+
+  function detectSub(pathname) {
+    var p = String(pathname || '');
+    if (/\/codes\/?$/.test(p) || p.indexOf('/codes') !== -1) return 'codes';
+    if (/\/compare\/?$/.test(p) || p.indexOf('/compare') !== -1) return 'compare';
+    if (p.indexOf('/code') === 0) return 'studio';
+    return null;
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function stageHtml(active) {
+    return STAGES.map(function (st) {
+      var on = st.key === active;
+      var bits = [];
+      if (st.num) bits.push('<span class="stage-num">' + esc(st.num) + '</span>');
+      bits.push(esc(st.label));
+      if (st.count) bits.push('<span class="stage-cnt">' + esc(st.count) + '</span>');
+      var attrs = ' class="stage-tab' + (on ? ' stage-tab-on on' : '') + '" href="' + esc(st.href) + '" data-nav="' + esc(st.key) + '"';
+      if (st.stage) attrs += ' data-stage="' + st.stage + '"';
+      if (on) attrs += ' aria-current="page"';
+      return '<a' + attrs + '>' + bits.join(' ') + '</a>';
+    }).join(' '); // spaces between anchors prevent Persian letter-joining across links
+  }
+
+  function subHtml(base, activeSub) {
+    return SUB.map(function (s) {
+      var href = s.key === 'studio' ? base + '/' : base + '/' + s.key;
+      var on = s.key === activeSub;
+      return (
+        '<a class="sub-tab' + (on ? ' sub-tab-on' : '') + '" data-sub="' + esc(s.key) + '" href="' + esc(href) + '"' +
+        (on ? ' aria-current="page"' : '') + '>' + esc(s.label) + '</a>'
+      );
+    }).join(' ');
+  }
+
+  function headerHtml(opts) {
+    var active = opts.active || detectActive(location.pathname);
+    var logout = opts.logout
+      ? '<div class="shell-actions"><button type="button" class="shell-logout" data-shell-logout>خروج</button></div>'
+      : '';
+    return (
+      '<header class="global-header" id="appNav" data-saintiment-shell>' +
+        '<a href="/hub" class="brand-link ltr"><i class="brand-dot" aria-hidden="true"></i>Saintiment</a>' +
+        '<span class="nav-div" aria-hidden="true"></span>' +
+        '<nav class="stage-nav" aria-label="مراحل پروژه">' + stageHtml(active) + '</nav>' +
+        logout +
+      '</header>'
+    );
+  }
+
+  function toolsHtml(opts) {
+    if (!opts.codingSubnav) return '';
+    var base = opts.codingBase || codingBase(location.pathname);
+    var activeSub = opts.codingSubnav === true ? detectSub(location.pathname) : opts.codingSubnav;
+    return (
+      '<nav class="tools-subnav" data-saintiment-tools aria-label="نماهای این مرحله">' +
+        '<div class="sub-nav">' + subHtml(base, activeSub) + '</div>' +
+      '</nav>'
+    );
+  }
+
+  function bindLogout(root, opts) {
+    var btn = root.querySelector('[data-shell-logout]');
+    if (!btn || !opts.logout) return;
+    btn.addEventListener('click', function () {
+      if (typeof opts.logout === 'function') {
+        opts.logout();
+        return;
+      }
+      var url = typeof opts.logout === 'string' ? opts.logout : opts.logout.url;
+      if (!url) return;
+      fetch(url, { method: 'POST', credentials: 'same-origin' }).finally(function () {
+        if (opts.onLoggedOut) opts.onLoggedOut();
+        else location.assign('/');
+      });
+    });
+  }
+
+  function setActiveOn(root, active) {
+    if (!root) return;
+    root.querySelectorAll('.stage-tab').forEach(function (a) {
+      var on = a.getAttribute('data-nav') === active;
+      a.classList.toggle('stage-tab-on', on);
+      a.classList.toggle('on', on);
+      if (on) {
+        a.setAttribute('aria-current', 'page');
+        try { a.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) { /* ignore */ }
+      } else {
+        a.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function setHidden(root, tools, hidden) {
+    if (root) root.classList.toggle('shell-hidden', !!hidden);
+    if (tools) tools.classList.toggle('shell-hidden', !!hidden);
+  }
+
+  function mount(target, options) {
+    var opts = options || {};
+    var el = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!el) throw new Error('SaintimentShell: mount target not found');
+
+    var active = opts.active || detectActive(location.pathname);
+    var showTools = !!opts.codingSubnav;
+    el.innerHTML = headerHtml({ active: active, logout: opts.logout }) + (showTools ? toolsHtml(opts) : '');
+
+    var header = el.querySelector('[data-saintiment-shell]');
+    var tools = el.querySelector('[data-saintiment-tools]');
+    bindLogout(el, opts);
+    setActiveOn(header, active);
+    if (opts.hidden) setHidden(header, tools, true);
+
+    var api = {
+      el: el,
+      header: header,
+      tools: tools,
+      setActive: function (key) { setActiveOn(header, key); },
+      setHidden: function (hidden) { setHidden(header, tools, hidden); },
+      setCodingSubnav: function (activeSub) {
+        if (!tools) return;
+        var base = opts.codingBase || codingBase(location.pathname);
+        tools.innerHTML = '<div class="sub-nav">' + subHtml(base, activeSub) + '</div>';
+      },
+    };
+    el._saintimentShell = api;
+    return api;
+  }
+
+  /** Infer mount options from the current path (static coding / hub pages). */
+  function autoOptions(extra) {
+    var active = detectActive(location.pathname);
+    var coding = active === 'code' || active === 'code80';
+    var opts = Object.assign({
+      active: active,
+      codingSubnav: coding ? (detectSub(location.pathname) || 'studio') : false,
+      codingBase: coding ? codingBase(location.pathname) : undefined,
+    }, extra || {});
+    return opts;
+  }
+
+  global.SaintimentShell = {
+    STAGES: STAGES,
+    mount: mount,
+    detectActive: detectActive,
+    detectSub: detectSub,
+    codingBase: codingBase,
+    autoOptions: autoOptions,
+    headerHtml: headerHtml,
+    toolsHtml: toolsHtml,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

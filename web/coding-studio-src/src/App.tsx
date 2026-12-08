@@ -6,7 +6,7 @@ import { STAGE_CONFIG } from '@/lib/stage';
 import { ToastProvider } from '@/components/Toasts';
 import { Studio } from '@/components/Studio';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { CODES_URL, CompareIcon, COMPARE_URL, GlobalHeader, MapIcon, StageSubNav } from '@/components/AppNav';
+import { CODES_URL, CompareIcon, COMPARE_URL, GlobalHeader, MapIcon, ToolsSubnav } from '@/components/AppNav';
 
 const LAST_CODER = `saintiment_${STAGE_CONFIG.id}_last_coder`;
 
@@ -129,12 +129,8 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
 
   return (
     <div className="min-h-[100dvh]">
-      <GlobalHeader activeView="studio" demoMode={backend.mode === 'demo'} onLogout={backend.mode === 'remote' ? onLogout : undefined} />
-      {backend.mode === 'remote' && (
-        <div className="work-bar md:hidden">
-          <StageSubNav active="studio" className="w-full justify-center" />
-        </div>
-      )}
+      <GlobalHeader demoMode={backend.mode === 'demo'} onLogout={backend.mode === 'remote' ? onLogout : undefined} />
+      {backend.mode === 'remote' && <ToolsSubnav active="studio" />}
       <ThemeToggle />
       <main className="mx-auto grid max-w-5xl gap-8 px-4 py-7 sm:px-5 sm:py-10 lg:grid-cols-[1fr_1.4fr]">
         <section>

@@ -70,11 +70,19 @@ test('kept export rejects an unknown reviewer without querying', async () => {
 });
 
 test('public UI has the kept page, who-kept filter, and download control', () => {
+  const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
   assert.match(html, /id="keptScreen"/);
-  assert.match(html, /id="appNav"/);
-  assert.match(html, /id="appNav"[\s\S]{0,500}href="\/hub"[\s\S]{0,300}href="\/"[\s\S]{0,200}href="\/kept"[\s\S]{0,200}href="\/code\/"/);
-  assert.match(html, /id="appNav"[\s\S]{0,1200}href="\/code-80\/"/);
-  assert.match(html, /\.app-nav\{position:sticky;top:0/);
+  assert.match(html, /id="app-shell-root"/);
+  assert.match(html, /app-shell\/app-shell\.css/);
+  assert.match(html, /app-shell\/app-shell\.js/);
+  assert.match(html, /SaintimentShell\.mount/);
+  assert.match(shellJs, /id="appNav"/);
+  assert.match(shellJs, /href: '\/hub'/);
+  assert.match(shellJs, /href: '\/'/);
+  assert.match(shellJs, /href: '\/kept'/);
+  assert.match(shellJs, /href: '\/code\/'/);
+  assert.match(shellJs, /href: '\/code-80\/'/);
+  assert.match(shellJs, /global-header/);
   assert.doesNotMatch(html, /prefers-color-scheme:dark/);
   assert.match(html, /class="text-btn kept-link" href="\/kept"/);
   assert.match(html, /id="setsGrid"/);
@@ -113,10 +121,15 @@ test('public /hub serves the shared status hub without a session', async () => {
     const text = await page.text();
     assert.match(text, /hub-assets\/status\.json/);
     assert.match(text, /SaintimentHub/);
+    assert.match(text, /SaintimentShell\.mount/);
+    assert.match(text, /app-shell\/app-shell\.css/);
+    assert.match(text, /id="app-shell-root"/);
+    assert.match(text, /with-app-shell/);
     assert.match(text, /وضعیت/);
     assert.match(text, /lang="fa"/);
     assert.match(text, /dir="rtl"/);
     assert.match(text, /هاب وضعیت/);
+    assert.doesNotMatch(text, /<nav class="app-nav"/);
 
     const status = await fetch(base + '/hub-assets/status.json');
     assert.equal(status.status, 200);
@@ -140,6 +153,11 @@ test('public /hub serves the shared status hub without a session', async () => {
     const renderText = await render.text();
     assert.match(renderText, /هاب وضعیت/);
     assert.match(renderText, /شمارش‌های غربالگری/);
+    assert.match(renderText, /suppressBrand|hub-top-shell/);
     assert.doesNotMatch(renderText, /Project status hub/);
+
+    const shell = await fetch(base + '/app-shell/app-shell.js');
+    assert.equal(shell.status, 200);
+    assert.match(await shell.text(), /SaintimentShell/);
   });
 });

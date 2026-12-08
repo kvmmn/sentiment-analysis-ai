@@ -1057,3 +1057,13 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Verification:** `npm --prefix web/swipe test` 9/9 (hub asserts `lang/dir`, Persian title, no English hub chrome strings, `text-align: start`). Node render check of `SaintimentHub.render` passes. Browser visual pass confirmed Persian RTL on desktop; phone overflow mitigation shipped in CSS — residual narrow-width overflow remains a known follow-up if still seen after deploy. Rebased onto main after multi-segment (#35).
 
 **Out of scope / unchanged:** anonymization; unpublishing GitHub Pages; no invented stats.
+
+## 76. Shared persistent app header shell (2026-12-08)
+
+**Request (Kaveh):** each tab had its own header variant (hub second brand row; screening/kept/coding rebuilt nav independently). Need one persistent shared shell; only content changes. Coding tools sub-nav may sit under the shared header. Soft navigation preferred if cheap; full SPA out of scope. No ethics anonymization or experiments cards.
+
+**Approach:** canonical [`web/shared/app-shell/`](../web/shared/app-shell/) (`app-shell.css` + `app-shell.js` + `sync.mjs`). Public copies under `web/swipe/public/app-shell/` and `web/coding/public/app-shell/`. Static pages (`hub.html`, swipe `index.html`, `compare.html`, `codes.html`) mount via `SaintimentShell.mount`. Coding Studio React (`AppNav.tsx` / `GlobalHeader` / `ToolsSubnav`) imports the same CSS and mirrors the markup. Hub renderer skips the duplicate brand row on Vercel (`suppressBrand` / `hub-top-shell`). Coding tools (استودیو / مقایسه / نقشهٔ کدها) live in `.tools-subnav` under the shared header, not inside a second brand/stepper.
+
+**Verification:** `npm --prefix web/swipe test` (12/12, including shared shell unit tests); `npm --prefix web/coding test` (5/5); `npm --prefix web/coding-studio-src test` (11/11) + `typecheck` + `build`. No secrets. PR not merged.
+
+**Out of scope / unchanged:** soft cross-service SPA navigation; ethics anonymization; experiments cards; unpublishing GitHub Pages.

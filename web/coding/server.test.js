@@ -96,24 +96,32 @@ test('all Stage 3 (/code) and Stage 4 (/code-80) HTML routes return 200 with no-
   });
 });
 
-test('HTML assets include fixed global-header, chic light palette, stage-80 awareness, self-hosted fonts, and zero letter-joining links', () => {
+test('HTML assets include shared app-shell, chic light palette, stage-80 awareness, self-hosted fonts, and zero letter-joining links', () => {
+  const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
   assert.match(indexHtml, /\/code-80/);
   assert.match(indexHtml, /global-header/);
+  assert.match(indexHtml, /tools-subnav|ToolsSubnav/);
   assert.match(indexHtml, /#f7f6f2/);
   assert.match(indexHtml, /#0f766e/);
   assert.match(indexHtml, /fonts\.css\?v=2/);
   for (const html of [compareHtml, codesHtml]) {
-    assert.match(html, /class="global-header"/);
-    assert.match(html, /class="stage-nav"/);
+    assert.match(html, /app-shell\/app-shell\.css/);
+    assert.match(html, /app-shell\/app-shell\.js/);
+    assert.match(html, /id="app-shell-root"/);
+    assert.match(html, /SaintimentShell\.mount/);
     assert.match(html, /#f7f6f2/);
     assert.match(html, /#0f766e/);
-    assert.match(html, /href="\/hub"/);
-    assert.match(html, /href="\/code\/"/);
-    assert.match(html, /href="\/code-80\/"/);
     assert.match(html, /\/api\/coding-80/);
     assert.match(html, /fonts\.css\?v=2/);
     assert.doesNotMatch(html, /<\/a><a /);
+    assert.doesNotMatch(html, /<header class="global-header">/);
   }
+  assert.match(shellJs, /class="global-header"/);
+  assert.match(shellJs, /class="stage-nav"/);
+  assert.match(shellJs, /href: '\/hub'/);
+  assert.match(shellJs, /href: '\/code\/'/);
+  assert.match(shellJs, /href: '\/code-80\/'/);
+  assert.match(shellJs, /\.join\(' '\)/);
   // Studio shell is a Parcel-inlined React bundle, so the hub link is a JS string.
   assert.match(indexHtml, /href:"\/hub"/);
 });
