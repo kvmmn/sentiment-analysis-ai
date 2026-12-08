@@ -44,6 +44,9 @@ test('shared shell JS lists stage routes, one hub home icon, and separates ancho
   assert.match(jsSource, /\.join\(' '\)/);
   assert.match(jsSource, /data-saintiment-shell/);
   assert.match(jsSource, /tools-subnav/);
+  assert.match(jsSource, /revealStageTab/);
+  assert.doesNotMatch(jsSource, /scrollIntoView/);
+  assert.match(jsSource, /Unrecognized paths are not screening/);
   // Hub is the home icon only — not a competing text brand or وضعیت stage tab.
   assert.doesNotMatch(jsSource, /brand-link/);
   assert.doesNotMatch(jsSource, /brand-dot/);
@@ -122,4 +125,11 @@ test('SaintimentShell.mount renders one hub-home icon header and optional tools 
   assert.doesNotMatch(coding.innerHTML, /hub-home-on/);
   assert.doesNotMatch(coding.innerHTML, />وضعیت</);
   assert.doesNotMatch(coding.innerHTML, /<\/a><a /);
+  assert.equal(window.SaintimentShell.detectActive('/swipe'), 'swipe');
+  assert.equal(window.SaintimentShell.detectActive('/kept'), 'kept');
+  assert.equal(window.SaintimentShell.detectActive('/hub'), 'hub');
+  assert.equal(window.SaintimentShell.detectActive('/'), 'hub');
+  assert.equal(window.SaintimentShell.detectActive('/no-such-page'), 'hub');
+  assert.equal(window.SaintimentShell.detectActive('/code/compare'), 'code');
+  assert.equal(window.SaintimentShell.detectActive('/code-80/codes'), 'code80');
 });

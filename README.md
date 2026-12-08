@@ -22,7 +22,7 @@ The Telegram group **Sentiment Analysis AI** is the team's main communication ch
 
 ## Team workflow stages on Vercel
 
-The hosted team app ([https://saintiment.vercel.app/](https://saintiment.vercel.app/)) opens the status hub at root (`/` → `/hub`). Four numbered stage tabs sit across every screen (protected by the shared team password; post texts stay in Neon, never in this public repository):
+The hosted team app ([https://saintiment.vercel.app/](https://saintiment.vercel.app/)) opens the status hub at root (`/` → `/hub`). Any other address on that host that is not one of the stage routes below also opens the hub. Screening does not open unless its own tab (`/swipe`) is opened. Four numbered stage tabs sit across every screen (protected by the shared team password; post texts stay in Neon, never in this public repository):
 
 1. **Stage 1 — Screening (`/swipe`):** Each reviewer screens an assigned share of the 1,858 Apify posts (`keep` or `reject`), stored in Neon `_saintiment_swipe_team_db`.
 2. **Stage 2 — Kept posts (`/kept`):** Browse kept posts with a who-kept filter and export `saintiment_kept_posts.json` (reviewer-stripped).

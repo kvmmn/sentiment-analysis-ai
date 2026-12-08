@@ -33,7 +33,7 @@ a:hover{text-decoration:underline}
 .screen:not(.active) .actions,.screen:not(.active) .hint{display:none!important;pointer-events:none!important}
 
 /* Login */
-#loginScreen.active{display:grid;place-items:center;min-height:100vh;min-height:100dvh}
+#loginScreen.active{display:grid;place-items:center;min-height:calc(100vh - var(--nav-h));min-height:calc(100dvh - var(--nav-h))}
 .login{width:100%;max-width:340px;display:grid;gap:14px;text-align:center}
 .login h1{margin:0;font-size:20px;font-weight:700}
 .login input{font-size:16px;font-weight:500;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:center;direction:ltr}
@@ -166,7 +166,7 @@ mark{padding:0 3px;border-radius:4px;font-weight:500}
 <!-- Login -->
 <section class="screen" id="loginScreen">
   <form class="login" onsubmit="doLogin(event)">
-    <h1>غربالگری پست‌ها</h1>
+    <h1 id="loginTitle">ورود تیم</h1>
     <div class="muted" style="font-size:13.5px">رمز تیم را وارد کنید</div>
     <input type="password" id="passwordInput" autocomplete="current-password" required aria-label="رمز تیم">
     <button type="submit" class="primary" id="loginBtn">ورود</button>
@@ -556,17 +556,34 @@ function toast(msg) {
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 1400);
 }
 
+function pathName() {
+  return location.pathname.replace(/\/+$/, '') || '/';
+}
 function onKeptPath() {
-  return location.pathname.replace(/\/+$/, '') === '/kept';
+  return pathName() === '/kept';
+}
+function onSwipePath() {
+  return pathName() === '/swipe';
+}
+function stageKeyFor() {
+  if (onKeptPath()) return 'kept';
+  if (onSwipePath()) return 'swipe';
+  try { return SaintimentShell.detectActive(location.pathname); }
+  catch (e) { return 'hub'; }
+}
+function syncRouteChrome() {
+  document.title = onKeptPath() ? 'Saintiment — منتخب‌ها' : (onSwipePath() ? 'Saintiment — غربالگری' : 'Saintiment');
+  const h = $('loginTitle');
+  if (!h) return;
+  h.textContent = onKeptPath() ? 'منتخب‌ها' : (onSwipePath() ? 'غربالگری پست‌ها' : 'ورود تیم');
 }
 
 let shellApi = null;
 function ensureShell() {
   if (shellApi) return shellApi;
   shellApi = SaintimentShell.mount('#app-shell-root', {
-    active: onKeptPath() ? 'kept' : 'swipe',
-    logout: () => { doLogout(); },
-    hidden: true
+    active: stageKeyFor(),
+    logout: () => { doLogout(); }
   });
   return shellApi;
 }
@@ -579,12 +596,10 @@ function showScreen(id) {
     else s.setAttribute('inert', '');
   });
   const shell = ensureShell();
-  shell.setHidden(id === 'loginScreen');
-  // Stage active state: kept route vs screening (sets + review). Login keeps the path's stage highlight.
-  const stageKey = id === 'keptScreen' ? 'kept'
-    : (id === 'loginScreen' && onKeptPath()) ? 'kept'
-    : 'swipe';
-  shell.setActive(stageKey);
+  shell.setHidden(false);
+  syncRouteChrome();
+  // Highlight غربال only on /swipe. Other addresses keep their own stage.
+  shell.setActive(stageKeyFor());
   window.scrollTo(0, 0);
 }
 
@@ -622,7 +637,9 @@ async function doLogin(e) {
     const res = await api('/api/login', { method: 'POST', body: JSON.stringify({ password: $('passwordInput').value }) });
     if (!res.ok) { err.textContent = res.status === 401 ? 'رمز اشتباه است' : 'خطای سرور'; return; }
     $('passwordInput').value = '';
-    await (onKeptPath() ? showKept() : showSets());
+    if (onKeptPath()) await showKept();
+    else if (onSwipePath()) await showSets();
+    else location.replace('/hub');
   } catch (e2) { err.textContent = 'اتصال برقرار نشد'; }
   finally { btn.disabled = false; }
 }
@@ -1023,6 +1040,7 @@ window.addEventListener('keydown', e => {
 });
 
 window.addEventListener('popstate', () => {
+  if (!onKeptPath() && !onSwipePath()) return;
   if (onKeptPath()) showKept();
   else if ($('loginScreen').classList.contains('active')) return;
   else showSets();
@@ -1030,6 +1048,11 @@ window.addEventListener('popstate', () => {
 
 // ---- Boot ----
 (async () => {
+  // This file is the screening/kept shell. Any other address belongs on the hub, not غربال.
+  if (!onKeptPath() && !onSwipePath()) {
+    location.replace('/hub');
+    return;
+  }
   ensureShell();
   try {
     const res = await fetch('/api/me', { credentials: 'same-origin' });

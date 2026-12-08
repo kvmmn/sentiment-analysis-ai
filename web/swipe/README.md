@@ -35,7 +35,7 @@ needs the team-password session cookie.
 ```bash
 cd web/swipe && npm install
 npm test   # 8 tests: export omits who-kept; /api/kept needs session
-node --env-file=/path/to/swipe.env server.js   # http://localhost:3000
+node --env-file=/path/to/swipe.env server.js   # http://localhost:3000/hub  (screening is /swipe)
 ```
 
 ## Getting results back into the pipeline

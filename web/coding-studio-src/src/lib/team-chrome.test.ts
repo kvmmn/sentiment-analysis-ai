@@ -36,6 +36,8 @@ test('Stage stepper and tools subnav stay mounted without remote-mode gates', ()
 
 test('AppNav marks the current stage with aria-current and active classes', () => {
   assert.match(appNav, /aria-current=\{on \? 'page' : undefined\}/);
+  assert.match(appNav, /function revealStageTab/);
+  assert.doesNotMatch(appNav, /scrollIntoView/);
   assert.match(appNav, /stage-tab-on on/);
   assert.match(appNav, /sub-tab-on/);
   assert.match(appNav, /aria-current=\{active === 'studio' \? 'page'/);
