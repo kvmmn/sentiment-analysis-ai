@@ -4,6 +4,14 @@ import type { Post, Source } from '@/lib/types';
 import type { Studio } from '@/lib/useStudio';
 import { FETCH_LABEL, colorVar, fa, offsetIn, splitParagraphs } from '@/lib/text';
 import {
+  type AnonRule,
+  type TextTransform,
+  buildAnonRules,
+  resolveAuthorCode,
+  transformQuote,
+  transformText,
+} from '@/lib/anon';
+import {
   type Draft,
   type DraftSpan,
   addSpanToDraft,
@@ -35,9 +43,10 @@ interface Props {
   sourceTab: Source;
   setSourceTab: (s: Source) => void;
   showTags: boolean;
+  anonOn?: boolean;
 }
 
-export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, setSourceTab, showTags }: Props) {
+export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, setSourceTab, showTags, anonOn = false }: Props) {
   const toast = useToast();
   const { ws, derived } = studio;
   const wrap = useRef<HTMLDivElement>(null);
@@ -78,7 +87,34 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
   const extracted = exts.find(e => e.fetch_status === 'extracted' && e.extracted_text);
   const firstExt = extracted || exts[0] || null;
   const source: Source = sourceTab === 'external' && extracted ? 'external' : 'post';
-  const paragraphs = useMemo(() => splitParagraphs(source === 'external' ? extracted!.extracted_text : post.post_text), [source, extracted, post.post_text]);
+  const anonRules: AnonRule[] = useMemo(
+    () => buildAnonRules(ws!.anon_entities || [], ws!.anon_aliases || []),
+    [ws],
+  );
+  const originalParagraphs = useMemo(
+    () => splitParagraphs(source === 'external' ? extracted!.extracted_text : post.post_text),
+    [source, extracted, post.post_text],
+  );
+  const paraXf: TextTransform[] | null = useMemo(() => {
+    if (!anonOn) return null;
+    return originalParagraphs.map(t => transformText(t, anonRules));
+  }, [anonOn, originalParagraphs, anonRules]);
+  const paragraphs = useMemo(
+    () => (paraXf ? paraXf.map(x => x.text) : originalParagraphs),
+    [paraXf, originalParagraphs],
+  );
+  const authorCode = anonOn
+    ? resolveAuthorCode(post.sample_id, ws!.anon_entities || [], ws!.anon_aliases || [], post.author_name, post.author_type)
+    : null;
+  const displayHeadline = anonOn && post.author_headline
+    ? transformText(post.author_headline, anonRules).text
+    : post.author_headline;
+  const displayExtTitle = anonOn && firstExt?.title
+    ? transformText(firstExt.title, anonRules).text
+    : firstExt?.title;
+  const displayNewsletter = anonOn && post.newsletter_title
+    ? transformText(post.newsletter_title, anonRules).text
+    : post.newsletter_title;
   const status = ws!.status[post.sample_id];
   const postHls = useMemo(() => ws!.highlights.filter(h => h.sample_id === post.sample_id), [ws, post.sample_id]);
   const hlsByP = useMemo(() => {
@@ -86,9 +122,24 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     for (const h of postHls) if (h.source === source) m.set(h.paragraph_idx, [...(m.get(h.paragraph_idx) || []), h]);
     return m;
   }, [postHls, source]);
+  const displayHlsByP = useMemo(() => {
+    if (!paraXf) return hlsByP;
+    const m = new Map<number, typeof postHls>();
+    for (const [pIdx, hls] of hlsByP) {
+      const xf = paraXf[pIdx];
+      if (!xf) { m.set(pIdx, hls); continue; }
+      m.set(pIdx, hls.map(h => ({
+        ...h,
+        start_offset: xf.toDisplay(h.start_offset),
+        end_offset: xf.toDisplay(h.end_offset),
+      })));
+    }
+    return m;
+  }, [hlsByP, paraXf]);
 
   const makeSpan = useCallback((pIdx: number, start: number, end: number): DraftSpan => {
-    const text = paragraphs[pIdx] || '';
+    // start/end are always original offsets; quote from stored text.
+    const text = originalParagraphs[pIdx] || '';
     return {
       source,
       pIdx,
@@ -97,11 +148,18 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       quote: text.slice(start, end),
       extId: source === 'external' ? extracted?.id ?? null : null,
     };
-  }, [paragraphs, source, extracted]);
+  }, [originalParagraphs, source, extracted]);
 
-  // ---- open the picker
+  // ---- open the picker (UI offsets are in display space when anon is on)
   const openNew = useCallback((pIdx: number, start: number, end: number, rect: DOMRect) => {
-    const span = makeSpan(pIdx, start, end);
+    let s = start;
+    let e = end;
+    if (paraXf?.[pIdx]) {
+      s = paraXf[pIdx].toOriginal(start);
+      e = paraXf[pIdx].toOriginal(end);
+      if (s > e) [s, e] = [e, s];
+    }
+    const span = makeSpan(pIdx, s, e);
     const cur = draftRef.current;
     if (cur?.collecting) {
       const next = addSpanToDraft(cur, span, rect);
@@ -110,7 +168,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       return;
     }
     setDraft(draftFromSpan(span, rect));
-  }, [makeSpan, setDraft, toast]);
+  }, [makeSpan, setDraft, toast, paraXf]);
 
   const onSentence = useCallback((pIdx: number, start: number, end: number, el: HTMLElement) => openNew(pIdx, start, end, el.getBoundingClientRect()), [openNew]);
   const openFor = useCallback((hlId: number, el: HTMLElement) => {
@@ -300,6 +358,8 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     setDraft(next);
   };
 
+  const showQuote = (q: string) => (anonOn ? transformQuote(q, anonRules) : q);
+
   const picker = draft && (
     <CodePicker
       key={`${draft.groupId || 'new'}-${draft.spans.map(spanKey).join(';')}-${draft.collecting}`}
@@ -317,6 +377,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       canAddSpan={canAddSpan}
       onStartCollect={startCollect}
       onRemoveSpan={removeSpanIdx}
+      formatQuote={showQuote}
     />
   );
 
@@ -403,26 +464,38 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       const key = spanKey(s);
       const saved = postHls.some(h => highlightSpanKey(h) === key && (draft.groupId ? h.segment_group_id === draft.groupId : !h.segment_group_id));
       if (saved) continue;
-      m.set(s.pIdx, [...(m.get(s.pIdx) || []), { start: s.start, end: s.end }]);
+      const xf = paraXf?.[s.pIdx];
+      const start = xf ? xf.toDisplay(s.start) : s.start;
+      const end = xf ? xf.toDisplay(s.end) : s.end;
+      m.set(s.pIdx, [...(m.get(s.pIdx) || []), { start, end }]);
     }
     return m;
-  }, [draft, source, postHls]);
+  }, [draft, source, postHls, paraXf]);
 
   return (
     <article className="mx-auto w-full max-w-[760px] px-3.5 pb-10 pt-4 sm:px-8 sm:pt-5">
       {/* Meta */}
       <header className="mb-5 grid gap-1.5">
+        {anonOn && (
+          <p className="text-[12px] text-[var(--muted)]">
+            نمای ناشناس فعال
+            {authorCode && <> · نویسنده: <b className="ltr font-mono" dir="ltr">{authorCode}</b></>}
+            <span className="text-[var(--faint)]"> — دادهٔ خام در پایگاه می‌ماند</span>
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="sid">{post.sample_id}</span>
-          <h2 className="ltr text-[17px] font-bold leading-snug" dir="auto">{post.author_name || 'Unknown'}</h2>
+          <h2 className="ltr text-[17px] font-bold leading-snug" dir={anonOn ? 'ltr' : 'auto'}>
+            {anonOn ? (authorCode || 'P?') : (post.author_name || 'Unknown')}
+          </h2>
           <span className="tag">{post.author_type === 'company' ? 'صفحهٔ شرکت' : post.author_type === 'profile' ? 'فرد' : post.author_type || '—'}</span>
           {post.has_external_link && <span className="tag tag-warn">لینک بیرونی</span>}
         </div>
-        {post.author_headline && <p className="ltr text-[13px] text-[var(--muted)]" dir="auto">{post.author_headline}</p>}
+        {displayHeadline && <p className="ltr text-[13px] text-[var(--muted)]" dir="auto">{displayHeadline}</p>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[var(--muted)]">
           {post.posted_at && <span className="ltr tabular-nums">{post.posted_at}</span>}
           {metrics.map(([k, v]) => <span key={k}>{fa(v)} {k}</span>)}
-          {post.post_url && <a href={post.post_url} target="_blank" rel="noopener noreferrer" className="link">LinkedIn ↗</a>}
+          {!anonOn && post.post_url && <a href={post.post_url} target="_blank" rel="noopener noreferrer" className="link">LinkedIn ↗</a>}
         </div>
       </header>
 
@@ -437,7 +510,9 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
               </div>
             ) : <span className="font-semibold">لینک بیرونی</span>}
             <div className="flex items-center gap-3">
-              <a className="link" href={firstExt?.resolved_url || firstExt?.original_url || post.newsletter_url || post.post_url || '#'} target="_blank" rel="noopener noreferrer">لینک اصلی ↗</a>
+              {!anonOn && (
+                <a className="link" href={firstExt?.resolved_url || firstExt?.original_url || post.newsletter_url || post.post_url || '#'} target="_blank" rel="noopener noreferrer">لینک اصلی ↗</a>
+              )}
               <label className="flex cursor-pointer items-center gap-1.5">
                 <input type="checkbox" className="accent-[var(--accent)]" checked={Boolean(status?.link_reviewed)} onChange={e => studio.setStatus(post.sample_id, { link_reviewed: e.target.checked })} />
                 <span>لینک بررسی شد</span>
@@ -445,7 +520,9 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
             </div>
           </div>
           <p className="mt-2 text-[12.5px] text-[var(--muted)]">
-            {firstExt ? <><b className="ltr text-[var(--ink)]">{firstExt.domain || 'link'}</b>{firstExt.title && <> — <span className="ltr" dir="auto">{firstExt.title}</span></>} · {FETCH_LABEL[firstExt.fetch_status] || firstExt.fetch_status}</> : (post.newsletter_title || 'لینک بیرونی پیوست است')}
+            {firstExt
+              ? <><b className="ltr text-[var(--ink)]">{anonOn ? 'منبع' : (firstExt.domain || 'link')}</b>{displayExtTitle && <> — <span className="ltr" dir="auto">{displayExtTitle}</span></>} · {FETCH_LABEL[firstExt.fetch_status] || firstExt.fetch_status}</>
+              : (displayNewsletter || 'لینک بیرونی پیوست است')}
           </p>
           {!extracted && (
             <div className="mt-3 grid gap-2 border-t border-dashed border-[var(--line)] pt-3">
@@ -471,7 +548,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
         <p className="mb-3 text-[12px] text-[var(--faint)]">روی یک جمله بزنید یا بخشی را انتخاب کنید. برای چندقطعه، «افزودن قطعه» را بزنید و قطعه‌های پراکنده را یکی‌یکی اضافه کنید.</p>
         <div className={`prose-body ${source === 'external' ? 'is-ext' : ''}`}>
           {paragraphs.length ? paragraphs.map((t, i) => (
-            <Paragraph key={`${source}-${i}`} pIdx={i} text={t} hls={hlsByP.get(i) || []} codeById={derived!.codeById}
+            <Paragraph key={`${source}-${i}`} pIdx={i} text={t} hls={displayHlsByP.get(i) || []} codeById={derived!.codeById}
               drafts={draftRangesByP.get(i) || []}
               activeHlIds={activeIds} showTags={showTags}
               onSentence={onSentence} onHighlight={onHighlight} />
@@ -520,10 +597,10 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
                       }}>
                       {multi ? (
                         <span className="ltr line-clamp-3 text-[13px] text-[var(--muted)]" dir="auto">
-                          {g.spans.map(s => `“${s.quote}”`).join(' · ')}
+                          {g.spans.map(s => `“${showQuote(s.quote)}”`).join(' · ')}
                         </span>
                       ) : (
-                        <span className="ltr line-clamp-2 text-[13px] text-[var(--muted)]" dir="auto">“{g.hls[0].quote}”</span>
+                        <span className="ltr line-clamp-2 text-[13px] text-[var(--muted)]" dir="auto">“{showQuote(g.hls[0].quote)}”</span>
                       )}
                     </button>
                   </div>

@@ -37,6 +37,25 @@ export const DEMO_EXT = [
     extracted_text: null, extracted_chars: null, fetch_status: 'login_required', http_status: 403 },
 ];
 
+/** Fixture anon map (mirrors Option C seed-from-author_name). Not study authors. */
+export const DEMO_ANON_ENTITIES = [
+  { id: 1, entity_kind: 'person', code: 'P1', display_label: null, linked_sample_authors: ['D01'] },
+  { id: 2, entity_kind: 'org', code: 'ORG1', display_label: null, linked_sample_authors: ['D02'] },
+  { id: 3, entity_kind: 'person', code: 'P2', display_label: null, linked_sample_authors: ['D03'] },
+  { id: 4, entity_kind: 'person', code: 'P3', display_label: null, linked_sample_authors: ['D04'] },
+  { id: 5, entity_kind: 'person', code: 'P4', display_label: null, linked_sample_authors: ['D05'] },
+  { id: 6, entity_kind: 'org', code: 'ORG2', display_label: null, linked_sample_authors: ['D06'] },
+];
+
+export const DEMO_ANON_ALIASES = [
+  { id: 1, entity_id: 1, surface: 'Demo Author A', match_mode: 'exact' },
+  { id: 2, entity_id: 2, surface: 'Demo Company B', match_mode: 'exact' },
+  { id: 3, entity_id: 3, surface: 'Demo Author C', match_mode: 'exact' },
+  { id: 4, entity_id: 4, surface: 'Demo Author D', match_mode: 'exact' },
+  { id: 5, entity_id: 5, surface: 'Demo Author E', match_mode: 'exact' },
+  { id: 6, entity_id: 6, surface: 'Demo Company F', match_mode: 'exact' },
+];
+
 export function demoSeed() {
   return {
     seq: 100,

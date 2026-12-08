@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { Code, Coder, ExtSource, Highlight, NewHighlight, Post, PostStatus, Theme, Workspace } from './types';
-import { DEMO_CODERS, DEMO_POSTS, DEMO_EXT, demoSeed } from './demoData';
+import type { AnonAlias, AnonEntity, Code, Coder, ExtSource, Highlight, NewHighlight, Post, PostStatus, Theme, Workspace } from './types';
+import { DEMO_CODERS, DEMO_POSTS, DEMO_EXT, DEMO_ANON_ENTITIES, DEMO_ANON_ALIASES, demoSeed } from './demoData';
 import { safeStorage } from './text';
 import { STAGE_CONFIG } from './stage';
 
@@ -52,6 +52,24 @@ const normPost = (p: any): Post => ({ ...p, sample_id: String(p.sample_id), post
 const normStatus = (s: any): PostStatus => ({ sample_id: String(s.sample_id), is_coded: Boolean(s.is_coded), link_reviewed: Boolean(s.link_reviewed), coder_notes: String(s.coder_notes ?? '') });
 const normCoder = (c: any): Coder => ({ id: Number(c.id), name: String(c.name ?? ''), name_en: c.name_en ?? null, total_posts: Number(c.total_posts) || 0, coded_count: Number(c.coded_count) || 0, codes_count: Number(c.codes_count) || 0, highlights_count: Number(c.highlights_count) || 0, last_activity: c.last_activity ?? null });
 
+const normAnonEntity = (e: any): AnonEntity => ({
+  id: Number(e.id),
+  entity_kind: String(e.entity_kind ?? 'person'),
+  code: String(e.code ?? ''),
+  display_label: e.display_label ?? null,
+  linked_sample_authors: Array.isArray(e.linked_sample_authors)
+    ? e.linked_sample_authors.map(String)
+    : (typeof e.linked_sample_authors === 'string' && e.linked_sample_authors.startsWith('{')
+      ? e.linked_sample_authors.replace(/^\{|\}$/g, '').split(',').map((s: string) => s.replace(/^"|"$/g, '').trim()).filter(Boolean)
+      : []),
+});
+const normAnonAlias = (a: any): AnonAlias => ({
+  id: Number(a.id),
+  entity_id: Number(a.entity_id),
+  surface: String(a.surface ?? ''),
+  match_mode: String(a.match_mode || 'exact'),
+});
+
 function toWorkspace(r: any): Workspace {
   const status: Record<string, PostStatus> = {};
   for (const s of r.post_status || []) { const ns = normStatus(s); status[ns.sample_id] = ns; }
@@ -62,6 +80,8 @@ function toWorkspace(r: any): Workspace {
     codes: (r.codes || []).map(normCode),
     highlights: (r.highlights || []).map(normHl),
     status,
+    anon_entities: (r.anon_entities || []).map(normAnonEntity),
+    anon_aliases: (r.anon_aliases || []).map(normAnonAlias),
   };
 }
 
@@ -154,6 +174,7 @@ export function createDemoBackend(): Backend {
         posts: DEMO_POSTS, external_sources: DEMO_EXT,
         themes: db.themes.filter(mine(coderId)), codes: db.codes.filter(mine(coderId)),
         highlights: db.highlights.filter(mine(coderId)), post_status: db.status.filter(mine(coderId)),
+        anon_entities: DEMO_ANON_ENTITIES, anon_aliases: DEMO_ANON_ALIASES,
       }));
     },
     async createCode(coderId, label, color_idx, theme_id) {

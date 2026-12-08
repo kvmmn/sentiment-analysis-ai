@@ -150,6 +150,28 @@ CREATE TABLE IF NOT EXISTS coding_post_status (
     PRIMARY KEY (coder_id, sample_id)
 );
 
+-- Display-only anonymization map (Option C). Never rewrite coding_posts.post_text.
+CREATE TABLE IF NOT EXISTS coding_anon_entities (
+    id BIGSERIAL PRIMARY KEY,
+    entity_kind TEXT NOT NULL CHECK (entity_kind IN ('person', 'org', 'loc', 'handle', 'other')),
+    code TEXT NOT NULL,
+    display_label TEXT,
+    linked_sample_authors TEXT[] NOT NULL DEFAULT '{}',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (entity_kind, code)
+);
+
+CREATE TABLE IF NOT EXISTS coding_anon_aliases (
+    id BIGSERIAL PRIMARY KEY,
+    entity_id BIGINT NOT NULL REFERENCES coding_anon_entities(id) ON DELETE CASCADE,
+    surface TEXT NOT NULL,
+    match_mode TEXT NOT NULL DEFAULT 'exact' CHECK (match_mode IN ('exact', 'ci', 'regex')),
+    UNIQUE (entity_id, surface)
+);
+
+CREATE INDEX IF NOT EXISTS coding_anon_aliases_entity_idx ON coding_anon_aliases (entity_id);
+
 CREATE TABLE IF NOT EXISTS coding_events (
     id BIGSERIAL PRIMARY KEY,
     table_name TEXT NOT NULL,
