@@ -1017,3 +1017,21 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Replaced dark-mode overrides and fixed global navigation alignment across desktop (`52px`) and mobile (`50px`) with `position: sticky; top: 0; z-index: 40; width: 100%`, frosted translucent white surface, and `overflow-x: clip` (fixing sticky positioning broken by `overflow-x: hidden`).
 - Fixed Tailwind `@layer components` cascade and added responsive mobile improvements across Studio, Compare, and Code Map: `minmax(0, 1fr)` grid tracks to stop horizontal overflow, horizontally scrollable mobile post chip strip and comparison table in `compare.html`, contained pill rows in `codes.html`, wrapping `.work-bar` in `Studio.tsx`, and mobile drawer close buttons (`×`) in `PostList.tsx` and `Codebook.tsx`.
 - Verified with `npm --prefix web/swipe test` (`8/8` passing), `npm --prefix web/coding test` (`4/4` passing), `npm --prefix web/coding-studio-src run typecheck` and `build`, and a Headless Chrome desktop (`1440×900`) + touch mobile (`390×844`) audit against live Neon databases.
+
+## 73. Shared project status hub on GitHub Pages and Vercel (2026-12-08)
+
+**Request (Kaveh, 2026-12-08):** complete the public GitHub Pages status hub so anyone can reach stages, files, history, reports, and verified stats; then mirror that same hub as a main tab on the Vercel app. Prefer one shared content source. Do not invent stats. Do not remove Pages yet; prepare so Vercel can become the center later. Anonymization and multi-segment coding are out of scope.
+
+**Shared source:** [`docs/hub/status.json`](../docs/hub/status.json) (facts), [`docs/hub/render.js`](../docs/hub/render.js), [`docs/hub/hub.css`](../docs/hub/hub.css). GitHub Pages [`docs/index.html`](../docs/index.html) loads `./hub/*`. Vercel `/hub` loads a generated copy under `web/swipe/public/hub-assets/` refreshed by `node docs/hub/sync-public-copy.mjs`. The older Persian Apify summary moved to [`docs/archive/2026-10-18-three-layer-apify-summary.html`](../docs/archive/2026-10-18-three-layer-apify-summary.html) with a supersession note.
+
+**Vercel nav:** primary **وضعیت** tab (and brand link) on screening/kept, Coding Studio, Compare, and Code map, pointing to `/hub`. Hub routes are public (no team password); post text is still not embedded.
+
+**Neon re-read (2026-12-08, counts only, project `cool-cake-91875024`):**
+- `_saintiment_apify_three_layer_db`: 1,858 `master_posts`, 2,158 `raw_items`, 48 `queries`, `SUM(raw_hits_count)` 2,158, family raw hits direct 602 / cognition 756 / process 600 / technical_and_pedagogy 200, distinct posts 544 / 681 / 538 / 190, 0 `curation_decisions`.
+- `_saintiment_swipe_team_db`: 1,858 posts, 395 keep / 1,463 reject, latest `decided_at` 2026-11-12 16:48 UTC; by reviewer Morteza 103/517, Iman 169/450, Kaveh 123/496. Earlier public README snapshot (12 November) had listed 471/1,387.
+- `_saintiment_coding_db`: 50 posts; Morteza 52 codes / 79 highlights / 50 coded; Iman 5 themes / 126 codes / 130 highlights / 48 coded; Kaveh 0/0/0.
+- `_saintiment_coding_80_db`: 80 posts; codebooks carried over (52 / 126 / 0 codes); 0 highlights and 0 coded-status rows.
+
+**Verification:** `npm --prefix web/swipe test` (9/9, including public `/hub` + `status.json`); `npm --prefix web/coding test` (4/4); `npm --prefix web/coding-studio-src run typecheck` and `build`. No secrets committed. Pages not unpublished.
+
+**Unresolved:** Version A/B query files, missing 16 October HTML note, what the 395 kept posts are for, Stage 4 coding progress, ethics/ToS, article/thesis; Pages retirement deferred until Kaveh asks.

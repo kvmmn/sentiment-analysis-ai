@@ -267,8 +267,11 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'not_found' }));
 const PUBLIC_DIR = path.join(path.dirname(THIS_FILE), 'public');
 // HTML is never cached (on Vercel every file has the same old Last-Modified date, so a cached page could survive a deploy).
 const HTML_HEADERS = { 'Cache-Control': 'no-store, max-age=0' };
+const sendPublicHtml = (res, name) => res.sendFile(path.join(PUBLIC_DIR, name), { headers: HTML_HEADERS, etag: false, lastModified: false });
+// Public project status hub (shared content with GitHub Pages docs/hub/). No team password.
+app.get(['/hub', '/hub/'], (req, res) => sendPublicHtml(res, 'hub.html'));
 app.use(express.static(PUBLIC_DIR, { maxAge: 0, setHeaders: (res, file) => { if (file.endsWith('.html')) res.set(HTML_HEADERS); } }));
-app.get('/{*splat}', (req, res) => res.sendFile(path.join(PUBLIC_DIR, 'index.html'), { headers: HTML_HEADERS, etag: false, lastModified: false }));
+app.get('/{*splat}', (req, res) => sendPublicHtml(res, 'index.html'));
 
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
