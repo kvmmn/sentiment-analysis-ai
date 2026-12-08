@@ -143,7 +143,7 @@
     });
   }
 
-  function setActiveOn(root, active) {
+  function setActiveOn(root, active, tools) {
     if (!root) return;
     root.querySelectorAll('.stage-tab').forEach(function (a) {
       var on = a.getAttribute('data-nav') === active;
@@ -162,6 +162,26 @@
       home.classList.toggle('hub-home-on', homeOn);
       if (homeOn) home.setAttribute('aria-current', 'page');
       else home.removeAttribute('aria-current');
+    }
+    // Keep tools sub-tabs in sync when the mount root still holds the tools bar.
+    var toolsRoot = tools || (root.parentNode && root.parentNode.querySelector
+      ? root.parentNode.querySelector('[data-saintiment-tools]')
+      : null);
+    if (toolsRoot) {
+      var path = '';
+      try {
+        var loc = (typeof globalThis !== 'undefined' && globalThis.location) || null;
+        path = loc && loc.pathname ? String(loc.pathname) : '';
+      } catch (e) { path = ''; }
+      var activeSub = detectSub(path) || 'studio';
+      toolsRoot.querySelectorAll('.sub-tab').forEach(function (a) {
+        var key = a.getAttribute('data-sub');
+        if (!key) return;
+        var on = key === activeSub;
+        a.classList.toggle('sub-tab-on', on);
+        if (on) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
     }
   }
 
@@ -182,14 +202,14 @@
     var header = el.querySelector('[data-saintiment-shell]');
     var tools = el.querySelector('[data-saintiment-tools]');
     bindLogout(el, opts);
-    setActiveOn(header, active);
+    setActiveOn(header, active, tools);
     if (opts.hidden) setHidden(header, tools, true);
 
     var api = {
       el: el,
       header: header,
       tools: tools,
-      setActive: function (key) { setActiveOn(header, key); },
+      setActive: function (key) { setActiveOn(header, key, tools); },
       setHidden: function (hidden) { setHidden(header, tools, hidden); },
       setCodingSubnav: function (activeSub) {
         if (!tools) return;

@@ -580,7 +580,11 @@ function showScreen(id) {
   });
   const shell = ensureShell();
   shell.setHidden(id === 'loginScreen');
-  shell.setActive(id === 'keptScreen' ? 'kept' : 'swipe');
+  // Stage active state: kept route vs screening (sets + review). Login keeps the path's stage highlight.
+  const stageKey = id === 'keptScreen' ? 'kept'
+    : (id === 'loginScreen' && onKeptPath()) ? 'kept'
+    : 'swipe';
+  shell.setActive(stageKey);
   window.scrollTo(0, 0);
 }
 

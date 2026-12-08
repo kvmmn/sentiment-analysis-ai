@@ -13,4 +13,4 @@ Commit the rebuilt `web/coding/public/index.html` together with source changes. 
 
 **Multi-segment coding:** use «افزودن قطعه» in the code picker to collect disjoint spans across paragraphs, then apply one shared code. Persisted rows share a nullable `segment_group_id` on `coding_highlights` (added automatically by the API when missing).
 
-Without the API (for example inside a claude.ai artifact) the page runs on placeholder demo posts that are not part of the study sample. Add `?demo` to the URL to force demo mode.
+Team UI always targets the real coding API. Offline `/code` surfaces show a retry screen (no demo/display-mode chrome). `createDemoBackend()` remains available for unit/integration fixtures only.

@@ -150,8 +150,8 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
 
   return (
     <div className={`studio flex h-[100dvh] flex-col ${focusCode ? 'focus-mode' : ''}`} data-focus={focusCode ?? undefined}>
-      <GlobalHeader demoMode={backend.mode === 'demo'} />
-      {backend.mode === 'remote' && <ToolsSubnav active="studio" coderId={coderId} post={post?.sample_id} />}
+      <GlobalHeader />
+      <ToolsSubnav active="studio" coderId={coderId} post={post?.sample_id} />
       {/* Page tools bar under the shared shell (not a second brand/stepper) */}
       <div className="work-bar">
         <button type="button" className="icon" onClick={onBack} aria-label="بازگشت به کدگذارها" title="بازگشت به کدگذارها">→</button>
@@ -179,7 +179,6 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
               <div className="pop absolute end-0 top-10 z-50 w-60 p-1 text-[13px]" onMouseLeave={() => setMenu(false)}>
                 <button type="button" className="menu-item" onClick={exportCsv}>قطعه‌های من (CSV)</button>
                 <button type="button" className="menu-item" onClick={exportJson}>خروجی کامل همه (JSON)</button>
-                {backend.resetDemo && <button type="button" className="menu-item text-[var(--danger)]" onClick={() => { backend.resetDemo!(); setMenu(false); studio.reload(); }}>بازنشانی دادهٔ نمایشی</button>}
               </div>
             )}
           </div>

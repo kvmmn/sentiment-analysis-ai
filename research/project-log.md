@@ -1086,3 +1086,14 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Stage nav: dual labels; ≤420px shows short forms (`کد ۵۰`, `کد ۸۰`, …) via shared [`web/shared/app-shell/`](../web/shared/app-shell/) + React mirror; synced public copies.
 
 **Verification:** `npm --prefix web/coding-studio-src test` (14/14) + `typecheck` + `build` into `web/coding/public/index.html`; `npm --prefix web/coding test` (6/6); `npm --prefix web/swipe test` (12/12); shared shell unit tests. No secrets.
+
+## 79. Remove Coding Studio demo chrome; keep stage/tools tabs active (2026-12-08)
+
+**Request (Kaveh):** remove demo/display mode («نمایشی») from Coding Studio team UI so the real API path is the default; clean `?demo` and related banners/toggles from normal use. Keep stage/tools tabs always visible with full access and a clear active state on swipe, kept, hub, coding 50/80, compare, and code map. Prefer `web/shared/app-shell/`. Do not break internal demo fixtures used by tests.
+
+**Change:**
+- Coding Studio: removed offline «ادامه در حالت نمایشی», demo badge, demo banner, `?demo` boot entry, and «بازنشانی دادهٔ نمایشی» menu. Offline `/code` retries the API only. `createDemoBackend()` remains for fixtures / non-http previews without team chrome.
+- Stage stepper + tools subnav (`ShellChrome` / `ToolsSubnav`) mount on boot, offline, login, coder picker, and studio; compare/code-map entry cards are no longer gated on remote mode.
+- Shared shell CSS strengthens active hub/stage/tools styles; swipe maps login/kept/review screens to the correct stage highlight; `setActive` keeps tools sub-tabs in sync when present.
+
+**Verification:** `npm --prefix web/coding-studio-src test` (17/17) + `typecheck` + `build`; `npm --prefix web/coding test` (6/6); `npm --prefix web/swipe test` (12/12); shared shell unit tests (3/3). No secrets.
