@@ -135,6 +135,7 @@ CREATE TABLE IF NOT EXISTS coding_highlights (
     end_offset INTEGER NOT NULL DEFAULT 0,
     quote TEXT NOT NULL,
     code_id BIGINT NOT NULL REFERENCES coding_codes(id) ON DELETE CASCADE,
+    segment_group_id TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -163,6 +164,7 @@ CREATE TABLE IF NOT EXISTS coding_events (
 CREATE INDEX IF NOT EXISTS coding_ext_sample_idx ON coding_external_sources (sample_id);
 CREATE INDEX IF NOT EXISTS coding_codes_coder_idx ON coding_codes (coder_id);
 CREATE INDEX IF NOT EXISTS coding_hl_coder_sample_idx ON coding_highlights (coder_id, sample_id);
+CREATE INDEX IF NOT EXISTS coding_hl_segment_group_idx ON coding_highlights (coder_id, segment_group_id) WHERE segment_group_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS coding_events_coder_idx ON coding_events (coder_id, changed_at);
 
 CREATE OR REPLACE FUNCTION log_coding_event() RETURNS TRIGGER AS $$

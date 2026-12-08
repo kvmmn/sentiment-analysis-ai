@@ -1036,7 +1036,17 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Unresolved:** Version A/B query files, missing 16 October HTML note, what the 395 kept posts are for, Stage 4 coding progress, ethics/ToS, article/thesis; Pages retirement deferred until Kaveh asks.
 
-## 74. Persian RTL UI pass for hub and app chrome (2026-12-08)
+## 74. Multi-segment coding: one shared code on disjoint spans (2026-12-08)
+
+**Request (Kaveh):** fix Multi-segment Coding so several separate, scattered spans in different paragraphs of one post can share one code as a single logical coding act (the inverse of several codes on one contiguous passage). Preserve single-range and multi-code-on-one-range behaviour. RTL Persian UX for adding/removing spans, applying a shared code, and undo. Automated tests. Do not anonymize or unpublish Pages in this change.
+
+**Grouping design:** nullable `segment_group_id` (TEXT) on `coding_highlights`. Ordinary single-range rows keep `NULL`. A multi-segment apply writes one highlight row per span with the same non-null group id and the same `code_id`. The API adds the column with `ALTER TABLE … IF NOT EXISTS` on first workspace/highlight use for both Stage 3 and Stage 4 databases; seed schema in `src/ingest/build_coding_db.py` includes the column. No new table.
+
+**UX (`web/coding-studio-src`, rebuilt into `web/coding/public/index.html`):** code picker «افزودن قطعه» collects further within-paragraph selections across paragraphs; chips list each pending/group span with remove; applying a code creates all rows in one undoable act; removing a span from a saved group deletes that span’s rows in the group; existing multi-code on one range is unchanged.
+
+**Verification:** `npm --prefix web/coding-studio-src test` (11/11: segment planning, remove span, undo, duplicate guard, `offsetIn` with label tags via linkedom); `npm run typecheck` + `build`; `npm --prefix web/coding test` (including bundle strings for multi-segment UX). Merged with main after status hub (#34).
+
+## 75. Persian RTL UI pass for hub and app chrome (2026-12-08)
 
 **Request (Kaveh, 2026-12-08):** keep all team UI pages Persian with careful RTL; Status tab must not land on an English page; English only for technical data, numbers, queries, codes/identifiers, and implementation payload.
 
@@ -1044,7 +1054,6 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Shells:** [`docs/index.html`](../docs/index.html) and [`web/swipe/public/hub.html`](../web/swipe/public/hub.html) set `lang="fa" dir="rtl"` with Persian titles/loading/error copy. Swipe title and coding studio title use Persian chrome; swipe `.open-post` uses `margin-inline-start`.
 
-**Verification:** `npm --prefix web/swipe test` 9/9 (hub asserts `lang/dir`, Persian title, no English hub chrome strings, `text-align: start`). Node render check of `SaintimentHub.render` passes. Browser visual pass confirmed Persian RTL on desktop; phone overflow mitigation shipped in CSS — residual narrow-width overflow remains a known follow-up if still seen after deploy.
+**Verification:** `npm --prefix web/swipe test` 9/9 (hub asserts `lang/dir`, Persian title, no English hub chrome strings, `text-align: start`). Node render check of `SaintimentHub.render` passes. Browser visual pass confirmed Persian RTL on desktop; phone overflow mitigation shipped in CSS — residual narrow-width overflow remains a known follow-up if still seen after deploy. Rebased onto main after multi-segment (#35).
 
 **Out of scope / unchanged:** anonymization; unpublishing GitHub Pages; no invented stats.
-

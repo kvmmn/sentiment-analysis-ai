@@ -53,6 +53,8 @@ export interface Highlight {
   end_offset: number;
   quote: string;
   code_id: number;
+  /** Shared id for one multi-segment coding act (same code on disjoint spans). Null for ordinary single-range rows. */
+  segment_group_id: string | null;
   created_at?: string;
 }
 

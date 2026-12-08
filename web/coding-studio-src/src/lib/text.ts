@@ -19,14 +19,19 @@ export function splitSentences(text: string): Range[] {
 // Character offset of (node, offset) inside a paragraph element, ignoring label tags drawn into the text.
 export function offsetIn(pEl: HTMLElement, node: Node, offset: number): number {
   const skip = (n: Node) => Boolean(n.parentElement?.closest('[data-skip]'));
-  const walker = document.createTreeWalker(pEl, NodeFilter.SHOW_TEXT);
+  const doc = pEl.ownerDocument || document;
+  const view = doc.defaultView;
+  const SHOW_TEXT = view?.NodeFilter?.SHOW_TEXT ?? 4;
+  const TEXT_NODE = view?.Node?.TEXT_NODE ?? 3;
+  const FOLLOWING = view?.Node?.DOCUMENT_POSITION_FOLLOWING ?? 4;
+  const walker = doc.createTreeWalker(pEl, SHOW_TEXT);
   let total = 0;
   let t: Node | null;
-  if (node.nodeType !== Node.TEXT_NODE) {
+  if (node.nodeType !== TEXT_NODE) {
     const stop = node.childNodes[offset] || null;
     while ((t = walker.nextNode())) {
-      if (stop && (stop === t || stop.contains(t) || (stop.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING))) break;
-      if (!stop && !node.contains(t) && (node.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+      if (stop && (stop === t || stop.contains(t) || (stop.compareDocumentPosition(t) & FOLLOWING))) break;
+      if (!stop && !node.contains(t) && (node.compareDocumentPosition(t) & FOLLOWING)) break;
       if (!skip(t)) total += t.nodeValue?.length || 0;
     }
     return total;

@@ -43,7 +43,9 @@ export const normHl = (h: any): Highlight => ({
   id: Number(h.id), sample_id: String(h.sample_id), source: h.source === 'external' ? 'external' : 'post',
   external_source_id: nn(h.external_source_id), paragraph_idx: Number(h.paragraph_idx ?? 0),
   start_offset: Number(h.start_offset ?? 0), end_offset: Number(h.end_offset ?? 0), quote: String(h.quote ?? ''),
-  code_id: Number(h.code_id), created_at: h.created_at,
+  code_id: Number(h.code_id),
+  segment_group_id: h.segment_group_id ? String(h.segment_group_id) : null,
+  created_at: h.created_at,
 });
 const normExt = (e: any): ExtSource => ({ ...e, id: Number(e.id), sample_id: String(e.sample_id), extracted_chars: nn(e.extracted_chars), http_status: nn(e.http_status) });
 const normPost = (p: any): Post => ({ ...p, sample_id: String(p.sample_id), post_text: String(p.post_text ?? ''), reactions: nn(p.reactions), comments: nn(p.comments), shares: nn(p.shares), text_chars: nn(p.text_chars), external_url_count: nn(p.external_url_count), has_external_link: Boolean(p.has_external_link) });
@@ -198,7 +200,24 @@ export function createDemoBackend(): Backend {
     },
     async createHighlight(coderId, h) {
       if (!db.codes.some(c => c.coder_id === coderId && Number(c.id) === h.code_id)) throw new ApiError('bad_code', 404);
-      const row = { ...h, id: id(), coder_id: coderId, code_id: String(h.code_id), created_at: now() };
+      const dup = db.highlights.find(x =>
+        x.coder_id === coderId
+        && x.sample_id === h.sample_id
+        && x.source === h.source
+        && Number(x.paragraph_idx) === h.paragraph_idx
+        && Number(x.start_offset) === h.start_offset
+        && Number(x.end_offset) === h.end_offset
+        && Number(x.code_id) === h.code_id
+        && (x.segment_group_id || null) === (h.segment_group_id || null));
+      if (dup) return wait(normHl(dup));
+      const row = {
+        ...h,
+        id: id(),
+        coder_id: coderId,
+        code_id: String(h.code_id),
+        segment_group_id: h.segment_group_id || null,
+        created_at: now(),
+      };
       db.highlights.push(row); save();
       return wait(normHl(row));
     },
