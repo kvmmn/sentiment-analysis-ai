@@ -1097,3 +1097,15 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Shared shell CSS strengthens active hub/stage/tools styles; swipe maps login/kept/review screens to the correct stage highlight; `setActive` keeps tools sub-tabs in sync when present.
 
 **Verification:** `npm --prefix web/coding-studio-src test` (17/17) + `typecheck` + `build`; `npm --prefix web/coding test` (6/6); `npm --prefix web/swipe test` (12/12); shared shell unit tests (3/3). No secrets.
+
+## 80. Site root opens Hub, not screening (2026-12-08)
+
+**Request (Kaveh):** opening https://saintiment.vercel.app/ should land on Hub (`/hub`), not Swipe/screening. Keep `/kept`, `/code`, and other routes working; swipe remains reachable from its stage tab. Prefer brand/home and root → Hub.
+
+**Change:**
+- `web/swipe/server.js`: `GET /` and `/index.html` redirect `302` → `/hub`; screening served at `/swipe`; static middleware uses `index: false` so `public/index.html` cannot undo the redirect.
+- Shared app shell + React `AppNav`: stage ۱ href is `/swipe`; logout returns to `/hub`; `detectActive` treats `/` and `/hub` as hub.
+- Swipe UI `goSets()` pushes `/swipe` when leaving `/kept`.
+- README + `docs/hub/status.json` (synced to `web/swipe/public/hub-assets/`) record the new paths.
+
+**Verification:** `npm --prefix web/swipe test` (13/13, including root→hub redirect); `npm --prefix web/coding-studio-src test` (17/17) + `build`; `npm --prefix web/coding test` (6/6). No secrets.

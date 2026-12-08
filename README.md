@@ -22,9 +22,9 @@ The Telegram group **Sentiment Analysis AI** is the team's main communication ch
 
 ## Team workflow stages on Vercel
 
-The hosted team app ([https://saintiment.vercel.app/](https://saintiment.vercel.app/)) is organized into four numbered top-level stage tabs across every screen (protected by the shared team password; post texts stay in Neon, never in this public repository):
+The hosted team app ([https://saintiment.vercel.app/](https://saintiment.vercel.app/)) opens the status hub at root (`/` → `/hub`). Four numbered stage tabs sit across every screen (protected by the shared team password; post texts stay in Neon, never in this public repository):
 
-1. **Stage 1 — Screening (`/`):** Each reviewer screens an assigned share of the 1,858 Apify posts (`keep` or `reject`), stored in Neon `_saintiment_swipe_team_db`.
+1. **Stage 1 — Screening (`/swipe`):** Each reviewer screens an assigned share of the 1,858 Apify posts (`keep` or `reject`), stored in Neon `_saintiment_swipe_team_db`.
 2. **Stage 2 — Kept posts (`/kept`):** Browse kept posts with a who-kept filter and export `saintiment_kept_posts.json` (reviewer-stripped).
 3. **Stage 3 — Initial Coding, 50 posts (`/code/`):** Calibration coding sample `S01`–`S50` ([sampling & provenance](experiments/2026-11-25-initial-coding-sample-50.md)) stored in Neon `_saintiment_coding_db`, with Studio (`/code/`), Compare (`/code/compare`), and Code Map (`/code/codes`).
 4. **Stage 4 — Main Coding, 80 posts (`/code-80/`):** Fresh stratified sample `C01`–`C80` drawn from the 329 remaining eligible `keep` posts ([sampling & provenance](experiments/2026-12-07-main-coding-sample-80.md)) stored in Neon `_saintiment_coding_80_db`, pre-seeded with each coder's themes and codes from Stage 3 and including Studio (`/code-80/`), Compare (`/code-80/compare`), and Code Map (`/code-80/codes`).
@@ -38,7 +38,7 @@ The HTML page [docs/swipe-review.html](docs/swipe-review.html) is a separate loc
 Public project status (stages, verified counts, downloads, file map, open items) lives in one shared source: [`docs/hub/status.json`](docs/hub/status.json), rendered by [`docs/hub/render.js`](docs/hub/render.js). Hub chrome is Persian RTL; numbers, identifiers, and query filenames stay English.
 
 - GitHub Pages: [https://kvmmn.github.io/sentiment-analysis-ai/](https://kvmmn.github.io/sentiment-analysis-ai/)
-- Vercel tab: [https://saintiment.vercel.app/hub](https://saintiment.vercel.app/hub) (also the **وضعیت** nav item)
+- Vercel hub: [https://saintiment.vercel.app/](https://saintiment.vercel.app/) redirects to [`/hub`](https://saintiment.vercel.app/hub) (brand/home icon in the app shell)
 
 After editing `docs/hub/`, run `node docs/hub/sync-public-copy.mjs` so the Vercel public copy matches. Pages is kept for now; the direction is for Vercel to become the center later.
 

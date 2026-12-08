@@ -14,7 +14,7 @@
     "vercel_hub": {
       "label": "زبانهٔ وضعیت Vercel",
       "url": "https://saintiment.vercel.app/hub",
-      "note": "همان محتوای مشترک این هاب. جهت‌گیری: به‌تدریج Vercel مرکز پروژه شود."
+      "note": "همان محتوای مشترک این هاب. ریشهٔ https://saintiment.vercel.app/ به /hub هدایت می‌شود. جهت‌گیری: به‌تدریج Vercel مرکز پروژه شود."
     },
     "github_repo": {
       "label": "مخزن GitHub",
@@ -30,9 +30,9 @@
       "id": "screen",
       "step": 1,
       "label": "غربالگری",
-      "path": "https://saintiment.vercel.app/",
+      "path": "https://saintiment.vercel.app/swipe",
       "count_label": "1,858",
-      "detail": "غربالگری keep/reject روی پیکرهٔ سه‌لایهٔ Apify. پایگاه Neon: _saintiment_swipe_team_db. رمز مشترک تیم لازم است."
+      "detail": "غربالگری keep/reject روی پیکرهٔ سه‌لایهٔ Apify (مسیر /swipe). پایگاه Neon: _saintiment_swipe_team_db. رمز مشترک تیم لازم است. ریشهٔ سایت به /hub می‌رود."
     },
     {
       "id": "kept",
@@ -188,7 +188,7 @@
     "styles_path": "docs/hub/hub.css",
     "mirrors": [
       "GitHub Pages: docs/index.html loads ./hub/*",
-      "Vercel: /hub loads /hub-assets/* copied from docs/hub into web/swipe/public/hub-assets/"
+      "Vercel: / and brand/home open /hub; /hub loads /hub-assets/* copied from docs/hub into web/swipe/public/hub-assets/; screening is /swipe"
     ],
     "rule": "Edit docs/hub/ only, then run node docs/hub/sync-public-copy.mjs so the Vercel public copy matches. Do not invent stats; re-verify Neon or cite dated recorded figures. UI chrome is Persian (language=fa); keep identifiers, paths, numbers, and query filenames in English."
   }

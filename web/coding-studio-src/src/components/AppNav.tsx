@@ -8,7 +8,7 @@ export const CODES_URL = `${STAGE_CONFIG.basePath}/codes`;
 const HUB = { key: 'hub', href: '/hub', label: 'هاب وضعیت' };
 
 const STAGES: { step: number; key: string; num: string; label: string; shortLabel: string; count?: string; href: string }[] = [
-  { step: 1, key: 'swipe', num: '۱', label: 'غربالگری', shortLabel: 'غربال', count: '۱٬۸۵۸', href: '/' },
+  { step: 1, key: 'swipe', num: '۱', label: 'غربالگری', shortLabel: 'غربال', count: '۱٬۸۵۸', href: '/swipe' },
   { step: 2, key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
   { step: 3, key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/' },
   { step: 4, key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/' },

@@ -27,7 +27,7 @@ test('shared shell CSS is sticky with hub-home icon + stage + tools-subnav', () 
 test('shared shell JS lists stage routes, one hub home icon, and separates anchors with spaces', () => {
   assert.match(jsSource, /SaintimentShell/);
   assert.match(jsSource, /href: '\/hub'/);
-  assert.match(jsSource, /href: '\/'/);
+  assert.match(jsSource, /href: '\/swipe'/);
   assert.match(jsSource, /href: '\/kept'/);
   assert.match(jsSource, /href: '\/code\/'/);
   assert.match(jsSource, /href: '\/code-80\/'/);
