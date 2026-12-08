@@ -117,3 +117,9 @@ test('HTML assets include fixed global-header, chic light palette, stage-80 awar
   // Studio shell is a Parcel-inlined React bundle, so the hub link is a JS string.
   assert.match(indexHtml, /href:"\/hub"/);
 });
+
+test('coding studio bundle exposes multi-segment UX (add span / shared group)', () => {
+  assert.match(indexHtml, /افزودن قطعه/);
+  assert.match(indexHtml, /segment_group_id|segmentGroupId|چندقطعه/);
+  assert.match(indexHtml, /قطعهٔ پراکنده|قطعه‌های گروه|کد مشترک/);
+});

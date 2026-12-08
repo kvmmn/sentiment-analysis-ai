@@ -51,9 +51,9 @@ export function demoSeed() {
       { id: '24', coder_id: 1, label: 'corporate-optimism', color_idx: 5, theme_id: null, created_at: '2026-11-01T10:03:00Z' },
     ],
     highlights: [
-      { id: '31', coder_id: 1, sample_id: 'D01', source: 'post', external_source_id: null, paragraph_idx: 0, start_offset: 125, end_offset: 162, quote: 'I worry about who checks the numbers.', code_id: '22', created_at: '2026-11-01T10:05:00Z' },
-      { id: '32', coder_id: 1, sample_id: 'D01', source: 'post', external_source_id: null, paragraph_idx: 1, start_offset: 42, end_offset: 78, quote: 'We still spend an hour verifying it.', code_id: '21', created_at: '2026-11-01T10:06:00Z' },
-      { id: '33', coder_id: 1, sample_id: 'D04', source: 'post', external_source_id: null, paragraph_idx: 1, start_offset: 99, end_offset: 144, quote: 'I think my job is changing, not disappearing.', code_id: '23', created_at: '2026-11-01T10:07:00Z' },
+      { id: '31', coder_id: 1, sample_id: 'D01', source: 'post', external_source_id: null, paragraph_idx: 0, start_offset: 125, end_offset: 162, quote: 'I worry about who checks the numbers.', code_id: '22', segment_group_id: null, created_at: '2026-11-01T10:05:00Z' },
+      { id: '32', coder_id: 1, sample_id: 'D01', source: 'post', external_source_id: null, paragraph_idx: 1, start_offset: 42, end_offset: 78, quote: 'We still spend an hour verifying it.', code_id: '21', segment_group_id: null, created_at: '2026-11-01T10:06:00Z' },
+      { id: '33', coder_id: 1, sample_id: 'D04', source: 'post', external_source_id: null, paragraph_idx: 1, start_offset: 99, end_offset: 144, quote: 'I think my job is changing, not disappearing.', code_id: '23', segment_group_id: null, created_at: '2026-11-01T10:07:00Z' },
     ],
     status: [
       { coder_id: 1, sample_id: 'D01', is_coded: true, link_reviewed: false, coder_notes: 'یادداشت نمونه: لحن مردد، نه منفی.', updated_at: '2026-11-01T10:08:00Z' },

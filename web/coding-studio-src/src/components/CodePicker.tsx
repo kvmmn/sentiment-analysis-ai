@@ -2,23 +2,32 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Code, Theme } from '@/lib/types';
 import { colorVar, fa } from '@/lib/text';
 import type { CodeRef } from '@/lib/useStudio';
+import type { DraftSpan } from '@/lib/segments';
 
 interface Props {
   codes: Code[]; // "recently used" order
   themes?: Theme[];
   counts: Map<number, number>;
-  applied: Set<number>; // codes already on this exact passage
+  applied: Set<number>; // codes already on this exact passage / group
   onToggle: (ref: CodeRef, on: boolean) => void;
   onClose: () => void;
   focusToken?: unknown; // changes when the same passage is clicked again
   dropUp?: boolean; // suggestions open upward when the bar sits above the passage
+  spans?: DraftSpan[];
+  collecting?: boolean;
+  canAddSpan?: boolean;
+  onStartCollect?: () => void;
+  onRemoveSpan?: (idx: number) => void;
 }
 
 const RECENT = 6;
 
 // Compact tag bar: tags already on the passage (pinned), recent tags one tap away, and one input.
 // Suggestions appear only while typing, so the text around the passage stays visible.
-export function CodePicker({ codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp }: Props) {
+export function CodePicker({
+  codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp,
+  spans = [], collecting = false, canAddSpan = false, onStartCollect, onRemoveSpan,
+}: Props) {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -85,50 +94,91 @@ export function CodePicker({ codes, themes, counts, applied, onToggle, onClose, 
     );
   };
 
+  const multi = spans.length > 1;
+  const place = collecting
+    ? 'قطعهٔ بعدی را در متن انتخاب کنید…'
+    : multi
+      ? 'کد مشترک برای این قطعه‌ها…'
+      : (pinned.length ? 'کد دیگر…' : 'نام کد…');
+
   return (
     <div className="grid gap-1.5 p-1.5" onMouseDown={e => e.stopPropagation()}>
+      {(multi || collecting || canAddSpan) && (
+        <div className="grid gap-1 rounded-[4px] bg-[var(--sunk)] px-2 py-1.5" aria-label="قطعه‌های گروه">
+          <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--muted)]">
+            <span>{multi ? `${fa(spans.length)} قطعهٔ پراکنده` : 'کدگذاری چندقطعه'}</span>
+            {collecting
+              ? <span className="text-[var(--accent)]">در حال افزودن…</span>
+              : canAddSpan && onStartCollect
+                ? <button type="button" className="link text-[11.5px]" onClick={onStartCollect}>افزودن قطعه</button>
+                : null}
+          </div>
+          {spans.length > 0 && (
+            <ul className="grid gap-0.5">
+              {spans.map((s, i) => (
+                <li key={`${s.pIdx}-${s.start}-${s.end}`} className="flex items-start gap-1 text-[11.5px]">
+                  <span className="mt-0.5 font-mono text-[10px] text-[var(--faint)]">¶{fa(s.pIdx + 1)}</span>
+                  <span className="ltr min-w-0 flex-1 truncate text-[var(--ink)]" dir="auto">“{s.quote}”</span>
+                  {onRemoveSpan && spans.length > 1 && (
+                    <button type="button" className="px-1 text-[var(--faint)] hover:text-[var(--danger)]" aria-label="حذف این قطعه از گروه"
+                      onClick={() => onRemoveSpan(i)}>×</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {pinned.length > 0 && (
         <div className="flex flex-wrap items-center gap-1" aria-label="کدهای این عبارت">{pinned.map(c => chip(c, true))}</div>
       )}
-      {!q && recent.length > 0 && (
+      {!q && !collecting && recent.length > 0 && (
         <div className="flex flex-wrap items-center gap-1" aria-label="کدهای اخیر">
           {recent.map((c, i) => chip(c, false, i + 1))}
         </div>
       )}
-      <div className="relative">
-        <input
-          ref={input} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKey}
-          dir="auto" maxLength={120}
-          placeholder={pinned.length ? 'کد دیگر…' : 'نام کد…'}
-          aria-label="نام کد" role="combobox" aria-expanded={rows.length > 0} aria-controls="code-options"
-          aria-activedescendant={rows.length ? `opt-${active}` : undefined}
-          className="h-8 w-full rounded-[4px] border border-[var(--line)] bg-[var(--paper)] pe-7 ps-2.5 text-[13px] outline-none focus:border-[var(--accent)]"
-        />
-        <button type="button" onClick={onClose} aria-label="بستن" title="بستن (Esc)" className="absolute inset-y-0 end-1 grid w-6 place-items-center text-[14px] text-[var(--faint)] hover:text-[var(--ink)]">×</button>
-        {rows.length > 0 && (
-          <div id="code-options" role="listbox" className={`pop absolute inset-x-0 z-10 p-1 ${dropUp ? 'bottom-[calc(100%+4px)]' : 'top-[calc(100%+4px)]'}`}>
-            {rows.map((r, i) => (
-              <button key={r.kind === 'new' ? 'new' : r.code.id} id={`opt-${i}`} role="option" type="button"
-                aria-selected={r.kind === 'code' && applied.has(r.code.id)}
-                onMouseEnter={() => setActive(i)} onClick={() => pickRow(i)}
-                className={`flex w-full items-center gap-2 rounded-[3px] px-2 py-1 text-start text-[12.5px] ${i === active ? 'bg-[var(--sunk)]' : ''}`}>
-                {r.kind === 'new' ? (
-                  <><span className="text-[var(--muted)]">+ کد تازه</span><b className="ltr font-mono">{r.label}</b></>
-                ) : (
-                  <>
-                    <i className="h-2 w-2 flex-none rounded-full" style={{ background: colorVar(r.code.color_idx).fg }} />
-                    <span className="ltr min-w-0 flex-1 truncate font-mono" dir="ltr">{r.code.label}</span>
-                    {r.code.theme_id != null && themeById.get(r.code.theme_id) && (
-                      <span className="max-w-[80px] truncate rounded-[3px] bg-[var(--paper)] px-1.5 text-[10px] text-[var(--muted)]">{themeById.get(r.code.theme_id)}</span>
-                    )}
-                    {applied.has(r.code.id) ? <span className="text-[11px] text-[var(--ok)]">✓</span> : <span className="text-[11px] text-[var(--faint)]">{fa(counts.get(r.code.id))}</span>}
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      {!collecting && (
+        <div className="relative">
+          <input
+            ref={input} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKey}
+            dir="auto" maxLength={120}
+            placeholder={place}
+            aria-label="نام کد" role="combobox" aria-expanded={rows.length > 0} aria-controls="code-options"
+            aria-activedescendant={rows.length ? `opt-${active}` : undefined}
+            className="h-8 w-full rounded-[4px] border border-[var(--line)] bg-[var(--paper)] pe-7 ps-2.5 text-[13px] outline-none focus:border-[var(--accent)]"
+          />
+          <button type="button" onClick={onClose} aria-label="بستن" title="بستن (Esc)" className="absolute inset-y-0 end-1 grid w-6 place-items-center text-[14px] text-[var(--faint)] hover:text-[var(--ink)]">×</button>
+          {rows.length > 0 && (
+            <div id="code-options" role="listbox" className={`pop absolute inset-x-0 z-10 p-1 ${dropUp ? 'bottom-[calc(100%+4px)]' : 'top-[calc(100%+4px)]'}`}>
+              {rows.map((r, i) => (
+                <button key={r.kind === 'new' ? 'new' : r.code.id} id={`opt-${i}`} role="option" type="button"
+                  aria-selected={r.kind === 'code' && applied.has(r.code.id)}
+                  onMouseEnter={() => setActive(i)} onClick={() => pickRow(i)}
+                  className={`flex w-full items-center gap-2 rounded-[3px] px-2 py-1 text-start text-[12.5px] ${i === active ? 'bg-[var(--sunk)]' : ''}`}>
+                  {r.kind === 'new' ? (
+                    <><span className="text-[var(--muted)]">+ کد تازه</span><b className="ltr font-mono">{r.label}</b></>
+                  ) : (
+                    <>
+                      <i className="h-2 w-2 flex-none rounded-full" style={{ background: colorVar(r.code.color_idx).fg }} />
+                      <span className="ltr min-w-0 flex-1 truncate font-mono" dir="ltr">{r.code.label}</span>
+                      {r.code.theme_id != null && themeById.get(r.code.theme_id) && (
+                        <span className="max-w-[80px] truncate rounded-[3px] bg-[var(--paper)] px-1.5 text-[10px] text-[var(--muted)]">{themeById.get(r.code.theme_id)}</span>
+                      )}
+                      {applied.has(r.code.id) ? <span className="text-[11px] text-[var(--ok)]">✓</span> : <span className="text-[11px] text-[var(--faint)]">{fa(counts.get(r.code.id))}</span>}
+                    </>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      {collecting && (
+        <div className="flex items-center justify-between gap-2 px-0.5">
+          <p className="text-[12px] text-[var(--muted)]">یک جمله بزنید یا بخشی را در پاراگراف دیگری انتخاب کنید.</p>
+          <button type="button" className="btn-ghost !px-2 !py-1 text-[12px]" onClick={onClose}>انصراف</button>
+        </div>
+      )}
     </div>
   );
 }
