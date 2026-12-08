@@ -131,3 +131,14 @@ test('coding studio bundle exposes multi-segment UX (add span / shared group)', 
   assert.match(indexHtml, /segment_group_id|segmentGroupId|چندقطعه/);
   assert.match(indexHtml, /قطعهٔ پراکنده|قطعه‌های گروه|کد مشترک/);
 });
+
+test('coding studio picker sheet and compact stage labels stay usable on narrow viewports', () => {
+  assert.match(indexHtml, /code-sheet/);
+  assert.match(indexHtml, /code-add-span/);
+  assert.match(indexHtml, /visualViewport/);
+  assert.match(indexHtml, /stage-label-short/);
+  assert.match(indexHtml, /کد ۵۰/);
+  assert.match(indexHtml, /کد ۸۰/);
+  assert.match(indexHtml, /safe-area-inset-bottom/);
+  assert.match(indexHtml, /createPortal|document\.body/);
+});

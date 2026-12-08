@@ -1075,3 +1075,14 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Change:** canonical [`web/shared/app-shell/`](../web/shared/app-shell/) now mounts a single `.hub-home` control: SVG brand mark (two opposing corner brackets matching [`assets/sentiment-ai-logo.png`](../assets/sentiment-ai-logo.png)), `href="/hub"`, `title`/`aria-label` «هاب وضعیت», active state on the hub route. Stage stepper is stages ۱..۴ only. Synced public copies via `node web/shared/app-shell/sync.mjs`. React mirror in [`web/coding-studio-src/src/components/AppNav.tsx`](../web/coding-studio-src/src/components/AppNav.tsx) (`HubHomeIcon` + `GlobalHeader`).
 
 **Verification:** `npm --prefix web/swipe test` (12/12); `npm --prefix web/coding test` (5/5); `npm --prefix web/coding-studio-src test` (11/11) + `typecheck` + `build`. No secrets. PR not merged.
+
+## 78. Coding Studio picker sheet + stage-nav comfort on Safari/desktop (2026-12-08)
+
+**Request (Kaveh):** on mobile Safari (`/code-80`) the bottom code-picker sheet was clipped by browser chrome so «افزودن قطعه» and other actions were hard to use; top stage labels (`کدگذاری ۵۰` / `۸۰`) were cramped on narrow widths; desktop code popup must stay fully visible. Prioritize ease of use without changing coding accuracy, selection precision, or multi-segment behaviour.
+
+**UX changes (workflow unchanged):**
+- Mobile sheet: portal to `document.body`, `visualViewport` bottom inset, safe-area padding, max-height + scrollable chips, sticky «افزودن قطعه» head and code input foot; no autofocus on sheet (avoids keyboard covering actions).
+- Desktop popup: portal + `position:fixed` clamped to the viewport (no longer clipped by `#reader-scroll` overflow).
+- Stage nav: dual labels; ≤420px shows short forms (`کد ۵۰`, `کد ۸۰`, …) via shared [`web/shared/app-shell/`](../web/shared/app-shell/) + React mirror; synced public copies.
+
+**Verification:** `npm --prefix web/coding-studio-src test` (14/14) + `typecheck` + `build` into `web/coding/public/index.html`; `npm --prefix web/coding test` (6/6); `npm --prefix web/swipe test` (12/12); shared shell unit tests. No secrets.

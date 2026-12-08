@@ -13,6 +13,8 @@ interface Props {
   onClose: () => void;
   focusToken?: unknown; // changes when the same passage is clicked again
   dropUp?: boolean; // suggestions open upward when the bar sits above the passage
+  /** Mobile bottom sheet: sticky actions + no autofocus (avoids Safari keyboard covering «افزودن قطعه»). */
+  sheet?: boolean;
   spans?: DraftSpan[];
   collecting?: boolean;
   canAddSpan?: boolean;
@@ -25,14 +27,18 @@ const RECENT = 6;
 // Compact tag bar: tags already on the passage (pinned), recent tags one tap away, and one input.
 // Suggestions appear only while typing, so the text around the passage stays visible.
 export function CodePicker({
-  codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp,
+  codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp, sheet = false,
   spans = [], collecting = false, canAddSpan = false, onStartCollect, onRemoveSpan,
 }: Props) {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
-  useEffect(() => { input.current?.focus({ preventScroll: true }); }, [focusToken]);
+  // Desktop: focus the input. Sheet: leave focus alone so Safari chrome/keyboard do not hide «افزودن قطعه».
+  useEffect(() => {
+    if (sheet) return;
+    input.current?.focus({ preventScroll: true });
+  }, [focusToken, sheet]);
 
   // Recent row is fixed at open time so chips do not jump while toggling.
   const recentIds = useRef(codes.filter(c => !applied.has(c.id)).slice(0, RECENT).map(c => c.id));
@@ -101,20 +107,28 @@ export function CodePicker({
       ? 'کد مشترک برای این قطعه‌ها…'
       : (pinned.length ? 'کد دیگر…' : 'نام کد…');
 
+  const showGroup = multi || collecting || canAddSpan;
+
   return (
-    <div className="grid gap-1.5 p-1.5" onMouseDown={e => e.stopPropagation()}>
-      {(multi || collecting || canAddSpan) && (
-        <div className="grid gap-1 rounded-[4px] bg-[var(--sunk)] px-2 py-1.5" aria-label="قطعه‌های گروه">
-          <div className="flex items-center justify-between gap-2 text-[11.5px] text-[var(--muted)]">
-            <span>{multi ? `${fa(spans.length)} قطعهٔ پراکنده` : 'کدگذاری چندقطعه'}</span>
+    <div className={`code-picker ${sheet ? 'code-picker-sheet' : ''}`} onMouseDown={e => e.stopPropagation()}>
+      {sheet && <div className="code-sheet-handle" aria-hidden="true" />}
+
+      {showGroup && (
+        <div className="code-picker-head" aria-label="قطعه‌های گروه">
+          <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--muted)]">
+            <span className="min-w-0 truncate">{multi ? `${fa(spans.length)} قطعهٔ پراکنده` : 'کدگذاری چندقطعه'}</span>
             {collecting
-              ? <span className="text-[var(--accent)]">در حال افزودن…</span>
+              ? <span className="flex-none text-[var(--accent)]">در حال افزودن…</span>
               : canAddSpan && onStartCollect
-                ? <button type="button" className="link text-[11.5px]" onClick={onStartCollect}>افزودن قطعه</button>
+                ? (
+                  <button type="button" className="code-add-span" onClick={onStartCollect}>
+                    افزودن قطعه
+                  </button>
+                )
                 : null}
           </div>
           {spans.length > 0 && (
-            <ul className="grid gap-0.5">
+            <ul className="mt-1 grid gap-0.5">
               {spans.map((s, i) => (
                 <li key={`${s.pIdx}-${s.start}-${s.end}`} className="flex items-start gap-1 text-[11.5px]">
                   <span className="mt-0.5 font-mono text-[10px] text-[var(--faint)]">¶{fa(s.pIdx + 1)}</span>
@@ -129,23 +143,33 @@ export function CodePicker({
           )}
         </div>
       )}
-      {pinned.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1" aria-label="کدهای این عبارت">{pinned.map(c => chip(c, true))}</div>
-      )}
-      {!q && !collecting && recent.length > 0 && (
-        <div className="flex flex-wrap items-center gap-1" aria-label="کدهای اخیر">
-          {recent.map((c, i) => chip(c, false, i + 1))}
-        </div>
-      )}
+
+      <div className="code-picker-body">
+        {pinned.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1" aria-label="کدهای این عبارت">{pinned.map(c => chip(c, true))}</div>
+        )}
+        {!q && !collecting && recent.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1" aria-label="کدهای اخیر">
+            {recent.map((c, i) => chip(c, false, i + 1))}
+          </div>
+        )}
+        {collecting && (
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <p className="text-[12px] text-[var(--muted)]">یک جمله بزنید یا بخشی را در پاراگراف دیگری انتخاب کنید.</p>
+            <button type="button" className="btn-ghost !px-2 !py-1 text-[12px]" onClick={onClose}>انصراف</button>
+          </div>
+        )}
+      </div>
+
       {!collecting && (
-        <div className="relative">
+        <div className="code-picker-foot relative">
           <input
             ref={input} value={q} onChange={e => setQ(e.target.value)} onKeyDown={onKey}
             dir="auto" maxLength={120}
             placeholder={place}
             aria-label="نام کد" role="combobox" aria-expanded={rows.length > 0} aria-controls="code-options"
             aria-activedescendant={rows.length ? `opt-${active}` : undefined}
-            className="h-8 w-full rounded-[4px] border border-[var(--line)] bg-[var(--paper)] pe-7 ps-2.5 text-[13px] outline-none focus:border-[var(--accent)]"
+            className="h-9 w-full rounded-[4px] border border-[var(--line)] bg-[var(--paper)] pe-7 ps-2.5 text-[13px] outline-none focus:border-[var(--accent)]"
           />
           <button type="button" onClick={onClose} aria-label="بستن" title="بستن (Esc)" className="absolute inset-y-0 end-1 grid w-6 place-items-center text-[14px] text-[var(--faint)] hover:text-[var(--ink)]">×</button>
           {rows.length > 0 && (
@@ -171,12 +195,6 @@ export function CodePicker({
               ))}
             </div>
           )}
-        </div>
-      )}
-      {collecting && (
-        <div className="flex items-center justify-between gap-2 px-0.5">
-          <p className="text-[12px] text-[var(--muted)]">یک جمله بزنید یا بخشی را در پاراگراف دیگری انتخاب کنید.</p>
-          <button type="button" className="btn-ghost !px-2 !py-1 text-[12px]" onClick={onClose}>انصراف</button>
         </div>
       )}
     </div>

@@ -15,6 +15,8 @@ test('shared shell CSS is sticky with hub-home icon + stage + tools-subnav', () 
   assert.match(css, /\.tools-subnav\s*\{[\s\S]*?position:\s*sticky/);
   assert.match(css, /--shell-nav-h/);
   assert.match(css, /\.shell-logout/);
+  assert.match(css, /\.stage-label-short/);
+  assert.match(css, /max-width:\s*420px/);
   assert.doesNotMatch(css, /\.brand-link/);
   assert.doesNotMatch(css, /prefers-color-scheme:\s*dark/);
 });
@@ -32,6 +34,10 @@ test('shared shell JS lists stage routes, one hub home icon, and separates ancho
   assert.match(jsSource, /استودیو/);
   assert.match(jsSource, /مقایسه/);
   assert.match(jsSource, /نقشهٔ کدها/);
+  assert.match(jsSource, /shortLabel:\s*'کد ۵۰'/);
+  assert.match(jsSource, /shortLabel:\s*'کد ۸۰'/);
+  assert.match(jsSource, /stage-label-full/);
+  assert.match(jsSource, /stage-label-short/);
   assert.match(jsSource, /\.join\(' '\)/);
   assert.match(jsSource, /data-saintiment-shell/);
   assert.match(jsSource, /tools-subnav/);
@@ -91,6 +97,8 @@ test('SaintimentShell.mount renders one hub-home icon header and optional tools 
   assert.match(root.innerHTML, /href="\/hub"/);
   assert.match(root.innerHTML, /<svg class="hub-home-mark"/);
   assert.match(root.innerHTML, /href="\/code-80\/"/);
+  assert.match(root.innerHTML, /stage-label-full">کدگذاری ۵۰</);
+  assert.match(root.innerHTML, /stage-label-short">کد ۵۰</);
   assert.match(root.innerHTML, /خروج/);
   assert.doesNotMatch(root.innerHTML, />Saintiment</);
   assert.doesNotMatch(root.innerHTML, />وضعیت</);
