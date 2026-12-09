@@ -1159,3 +1159,20 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Tests for seed planner, transform/offset maps, and bundle hooks.
 
 **Out of scope this PR:** mentions table, anonymized JSON export path, NER suggestions, cross-corpus unified IDs, mutating stored quotes.
+
+## 85. Coding 80 Google Sheets + Neon sync helpers (2026-12-09)
+
+**Request (Kaveh):** create **new** Google Sheets for Stage-4 Coding 80 matching Iman’s Coding 50 layout so teammates who prefer Sheets can code there; prefill completed work; keep Sheets and Neon `_saintiment_coding_80_db` syncable; never edit existing Coding 50 sheets.
+
+**Actions:**
+- Created new Google Spreadsheet `saintiment_coding_80_2026-12-09` (file id `1YSH-FuYmCH0nxnSEX2PKcg3lk7e7itezhUlaQqCWSTE`) with tabs `README_Protocol`, `Morteza`, `Iman`, `Kaveh`, `Master_Metadata` and 80 rows per coder/meta tab (`S01`–`S50` then `E01`–`E30`).
+- Prefill: Morteza 50 S-rows from Neon Studio status/highlights (Coding 50 Morteza tab was empty); Iman 50 S-rows from Neon (preferred for highlights + structured notes) merged with Coding 50 sheet-only cells (S35/S50); Kaveh 0; all E-rows blank.
+- Shared editor access with the same emails already on the Coding 50 sheet (`imansheikhansari@gmail.com`, `m.hazbei@gmail.com`). Owner remains Kaveh.
+- Added [`src/ingest/sync_coding_80_sheets.py`](../src/ingest/sync_coding_80_sheets.py): `build-workbook` / `export` (Neon → sheet-shaped XLSX) and `import-status` (sheet coding columns → `coding_post_status` only; never touches `coding_highlights`). Unit tests in [`src/ingest/tests/test_sync_coding_80_sheets.py`](../src/ingest/tests/test_sync_coding_80_sheets.py).
+- Verified Coding 50 source sheet id `1uYLCiaN3z9PvJbIjWYbcQ-kOeA9HlaqeY-sM_qcyMh0` unchanged (`modifiedTime` still `2026-12-03T16:43:00.265Z`).
+
+**Conflicts documented:** 28 Iman `initial_codes` disagreements where the live Coding 50 sheet held quote-style cells and Neon had Studio highlight labels; Neon labels were written into the new sheet.
+
+**Sync limitation:** bidirectional segment/highlight fidelity is not claimed. Sheets hold aggregate columns; Studio remains source of truth for segment geometry.
+
+**Verification:** Drive re-export of the new sheet has 5 tabs and 80 data rows per coder tab; import dry-run planned 50 Morteza + 50 Iman status upserts and 0 unknown sample ids; `python3 -m unittest src.ingest.tests.test_sync_coding_80_sheets` passed.
