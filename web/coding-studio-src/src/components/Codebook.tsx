@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Code } from '@/lib/types';
 import type { Studio } from '@/lib/useStudio';
 import { COLOR_IDS, colorVar, fa } from '@/lib/text';
-import { STAGE_CONFIG } from '@/lib/stage';
+import { canSyncFrom50For } from '@/lib/stage';
 import { buildAnonRules, transformQuote } from '@/lib/anon';
 
 export interface ConfirmReq { title: string; body: string; confirm: string; danger?: boolean; run: () => void }
@@ -24,6 +24,7 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId,
   const [newCode, setNewCode] = useState('');
   const [newTheme, setNewTheme] = useState('');
   const [syncing50, setSyncing50] = useState(false);
+  const canSync50 = canSyncFrom50For(studio.coderId);
 
   const runSyncFrom50 = async () => {
     if (syncing50) return;
@@ -60,7 +61,7 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId,
         <div className="mb-2 flex items-center justify-between gap-2">
           <h2 className="text-[15px] font-bold">کدنامه</h2>
           <div className="flex items-center gap-1.5">
-            {STAGE_CONFIG.canSyncFrom50 && (
+            {canSync50 && (
               <button type="button" onClick={runSyncFrom50} disabled={syncing50}
                 title="همگام‌سازی کدها و تم‌های جدید از مرحلهٔ ۵۰"
                 className="rounded-[6px] border border-[var(--line)] bg-[var(--paper)] px-2 py-0.5 text-[11px] text-[var(--muted)] hover:bg-[var(--sunk)] hover:text-[var(--ink)]">
@@ -102,7 +103,7 @@ export function Codebook({ studio, confirm, onJump, focusCodeId, setFocusCodeId,
         {total === 0 && (
           <div className="grid gap-3 px-3 py-6 text-[13px] leading-7 text-[var(--muted)]">
             <p>هنوز کدی نساخته‌اید. بخشی از متن را انتخاب کنید و نام کد را بنویسید، یا از پایین همین ستون کد بسازید.</p>
-            {STAGE_CONFIG.canSyncFrom50 && (
+            {canSync50 && (
               <button type="button" onClick={runSyncFrom50} disabled={syncing50} className="btn-ghost w-fit text-[12.5px]">
                 {syncing50 ? 'در حال انتقال…' : '↻ وارد کردن کدها و تم‌های من از مرحلهٔ ۵۰'}
               </button>

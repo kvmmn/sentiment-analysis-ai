@@ -20,6 +20,10 @@ export function detectStage80(): boolean {
 
 export const IS_STAGE_80 = detectStage80();
 
+// Coder 4, "مثلث" (Triangle), is the team's joint consensus coding in Stage 4. It has no Stage-3 codebook.
+export const TRIANGLE_CODER_ID = 4;
+export const canSyncFrom50For = (coderId: number) => STAGE_CONFIG.canSyncFrom50 && coderId !== TRIANGLE_CODER_ID;
+
 export const STAGE_CONFIG: StageConfig = IS_STAGE_80
   ? {
       id: 'code80',

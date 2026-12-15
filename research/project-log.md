@@ -1176,3 +1176,23 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Sync limitation:** bidirectional segment/highlight fidelity is not claimed. Sheets hold aggregate columns; Studio remains source of truth for segment geometry.
 
 **Verification:** Drive re-export of the new sheet has 5 tabs and 80 data rows per coder tab; import dry-run planned 50 Morteza + 50 Iman status upserts and 0 unknown sample ids; `python3 -m unittest src.ingest.tests.test_sync_coding_80_sheets` passed.
+
+## 86. Stage-4 consensus coder مثلث / Triangle (2026-12-15)
+
+**Feedback received (team chat, forwarded by Kaveh, 2026-12-15):** after coding his 80 posts, Morteza asked for (1) one code label per selected passage instead of one per line or sentence, while still allowing a different code per line; (2) a separate tab with the 80 posts uncoded, under a non-personal name, for the next meeting where the team agrees how to code the 80 posts and builds the codebook; (3) Iman to share the article whose codebook the team liked, so the codebook can live in a shared space.
+
+**Diagnosis of (1), from the code and Morteza's screenshot (not yet confirmed against the stored highlights):** a label is drawn once at the end of each highlight, so repeated labels mean one highlight per sentence. Likely causes: tapping a sentence codes only that sentence; on touch screens the selection is captured after a 650 ms pause, which can cut a multi-line selection short; selections across paragraphs are refused, and LinkedIn posts often separate every line by a blank line. Effect: one passage can be counted several times in code counts and comparisons. **Undecided:** display-only merging versus multi-line selection plus merging the existing contiguous same-code highlights. Kaveh will ask the team which option to use. No UX #1 highlight-label fix ships in this change.
+
+**Decision (Kaveh, 2026-12-15) for (2):** add a fourth coder named **مثلث (Triangle)** in Stage 4 only. It is the joint view of all three coders and codes the 80 posts on its own; in practice any of the three may enter its coding.
+
+**Changes:**
+- `web/coding/server.js`: each router takes its own allowed coder ids; `/api/coding` keeps 1–3, `/api/coding-80` accepts 1–4. `sync-codebook` accepts only coders 1–3, so «مثلث» never receives a Stage-3 codebook. Origin/main anonymization and multi-segment helpers are preserved.
+- `src/ingest/build_coding_80_db.py`: `CODERS_80` adds `(4, "مثلث", "Triangle")` for future reseeds; a new `--ensure-coders` flag only upserts the coder list. Neon `_saintiment_coding_80_db` was already seeded earlier with coder 4 (`1 Morteza, 2 Iman, 3 Kaveh, 4 Triangle`); no posts, codes or highlights were changed. `_saintiment_coding_db` (Stage 3) is untouched. The 50+30 composition / continuity path on origin/main is preserved.
+- Studio (`web/coding-studio-src`): hides the «↻ از ۵۰» codebook import for «مثلث»; public `index.html` rebuilt from studio source. The coder list on the coding home comes from the database, so «مثلث» appears there automatically.
+- Compare page: coder lists are read from the data instead of fixed to 1–3; «مثلث» has its own colour (`#7c3aed`) and is **off by default**, so «همه» and the pairwise overlap still mean the three individual coders; its chip turns it on. Code map: colour added.
+
+**(3) Shared codebook:** no action for now, by Kaveh's decision; it waits for Iman's article. Noted gap: codes currently have only a label, colour and theme, with no definition, inclusion/exclusion rules or examples.
+
+**Deploy:** no production deploy in this change; branch only.
+
+**Verification:** `npm --prefix web/coding test` (coder 4 rejected on `/api/coding`, accepted on `/api/coding-80`, refused by `sync-codebook`; coder 5 rejected); studio typecheck/build as available on this machine.

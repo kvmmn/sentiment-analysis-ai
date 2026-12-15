@@ -80,6 +80,29 @@ test('/api/coding/sync-codebook is 404 while /api/coding-80/sync-codebook valida
   });
 });
 
+test('coder 4 (Triangle consensus) is accepted only on /api/coding-80 and never syncs a Stage-3 codebook', async () => {
+  await withServer(async base => {
+    const cookie = await loginCookie(base, '/api/coding-80');
+    const r50 = await fetch(`${base}/api/coding/workspace?coder=4`, { headers: { cookie } });
+    assert.equal(r50.status, 400);
+    assert.deepEqual(await r50.json(), { error: 'bad_coder' });
+
+    // Passes coder validation; with no database configured in tests it then fails as a server error, not 400.
+    const r80 = await fetch(`${base}/api/coding-80/workspace?coder=4`, { headers: { cookie } });
+    assert.notEqual(r80.status, 400);
+    const r80Five = await fetch(`${base}/api/coding-80/workspace?coder=5`, { headers: { cookie } });
+    assert.equal(r80Five.status, 400);
+
+    const sync = await fetch(`${base}/api/coding-80/sync-codebook`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', cookie },
+      body: JSON.stringify({ coder_id: 4 }),
+    });
+    assert.equal(sync.status, 400);
+    assert.deepEqual(await sync.json(), { error: 'bad_coder' });
+  });
+});
+
 test('all Stage 3 (/code) and Stage 4 (/code-80) HTML routes return 200 with no-store', async () => {
   await withServer(async base => {
     for (const p of ['/code/', '/code/compare', '/code/codes', '/code-80/', '/code-80/compare', '/code-80/codes']) {

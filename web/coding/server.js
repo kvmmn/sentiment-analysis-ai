@@ -12,7 +12,10 @@ import { planAuthorSeeds } from './anon-seed.js';
 
 const COOKIE = 'swipe_session';
 const SESSION_DAYS = 30;
-const CODER_IDS = new Set([1, 2, 3]);
+// Individual coders exist in both stages. Stage 4 adds coder 4, "مثلث" (Triangle): the team's joint
+// consensus coding of the same 80 posts, with its own empty codebook (no Stage-3 carry-over).
+const INDIVIDUAL_CODER_IDS = new Set([1, 2, 3]);
+const CODER_80_IDS = new Set([1, 2, 3, 4]);
 const CODING_50_DB = '_saintiment_coding_db';
 const CODING_80_DB = '_saintiment_coding_80_db';
 const THIS_FILE = fileURLToPath(import.meta.url);
@@ -81,9 +84,11 @@ function requireSession(req, res, next) {
   res.status(401).json({ error: 'unauthorized' });
 }
 
-function parseCoderId(raw) {
-  const n = Number(raw);
-  return CODER_IDS.has(n) ? n : null;
+function makeCoderParser(ids) {
+  return raw => {
+    const n = Number(raw);
+    return ids.has(n) ? n : null;
+  };
 }
 
 function isDirectRun() {
@@ -153,8 +158,10 @@ async function ensureAnonSchema(sql, dbKey) {
   ensuredAnon.add(dbKey);
 }
 
-function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null }) {
+function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null, coderIds = INDIVIDUAL_CODER_IDS }) {
   const router = express.Router();
+  const parseCoderId = makeCoderParser(coderIds);
+  const parsePrevCoderId = makeCoderParser(INDIVIDUAL_CODER_IDS);
   router.use((req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
@@ -530,7 +537,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null 
 
   if (getPrevSql) {
     router.post('/sync-codebook', requireSession, async (req, res, next) => {
-      const coderId = parseCoderId(req.body?.coder_id);
+      // Only individual coders had a Stage-3 codebook; the consensus coder starts empty on purpose.
+      const coderId = parsePrevCoderId(req.body?.coder_id);
       if (!coderId) return res.status(400).json({ error: 'bad_coder' });
       try {
         const prevSql = getPrevSql();
@@ -647,6 +655,7 @@ app.use('/api/coding-80', createCodingRouter({
   dbName: CODING_80_DB,
   exportFilename: 'saintiment_coding_80_export.json',
   getPrevSql: sql50,
+  coderIds: CODER_80_IDS,
 }));
 
 const PUBLIC_DIR = path.join(path.dirname(THIS_FILE), 'public');

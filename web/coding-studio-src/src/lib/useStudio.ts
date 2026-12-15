@@ -336,6 +336,7 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
   }, [ws]);
 
   return {
+    coderId,
     ws, derived, loadError, reload: load, sync, undo,
     addHighlight, addHighlights, changeHighlightCode, deleteHighlight, deleteHighlights,
     createCode, updateCode, mergeCode, deleteCode, findByLabel,

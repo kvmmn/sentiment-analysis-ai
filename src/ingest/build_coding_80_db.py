@@ -47,6 +47,11 @@ POST_COLS = (
     "has_external_link", "external_url_count", "newsletter_title", "newsletter_url",
 )
 
+# Stage 4 adds coder 4, "مثلث" (Triangle): the team's joint consensus coding of the same 80 posts.
+# It starts with an empty codebook; the Stage-3 carry-over only covers individual coders (1-3).
+TRIANGLE_CODER = (4, "مثلث", "Triangle")
+CODERS_80 = [*b50.CODERS, TRIANGLE_CODER]
+
 
 def load_env_files() -> None:
     b50.load_env_file()
@@ -506,6 +511,11 @@ def main() -> None:
         default=CODING_80_DB,
         help=f"Target database name (default {CODING_80_DB}).",
     )
+    ap.add_argument(
+        "--ensure-coders",
+        action="store_true",
+        help="Only upsert the coder list (incl. coder 4, Triangle) into the existing database; touch nothing else.",
+    )
     args = ap.parse_args()
 
     load_env_files()
@@ -516,6 +526,20 @@ def main() -> None:
     # When DATABASE_URL already points at a branch endpoint, make_db_url still swaps DB name.
     if args.verify_only:
         raise SystemExit(verify_continuity(base_url, args.target_db))
+
+    if args.ensure_coders:
+        import psycopg
+
+        with psycopg.connect(make_db_url(base_url, args.target_db)) as conn, conn.cursor() as cur:
+            cur.executemany(
+                "INSERT INTO coders (id, name, name_en) VALUES (%s, %s, %s) "
+                "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, name_en = EXCLUDED.name_en",
+                CODERS_80,
+            )
+            conn.commit()
+            cur.execute("SELECT id, name_en FROM coders ORDER BY id")
+            print(f"Coders in {args.target_db}:", cur.fetchall())
+        return
 
     composition = load_composition()
     new_meta = [p for p in composition["posts"] if p["role"] == "new_extension"]
@@ -555,7 +579,7 @@ def main() -> None:
         cur.executemany(
             "INSERT INTO coders (id, name, name_en) VALUES (%s, %s, %s) "
             "ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, name_en = EXCLUDED.name_en",
-            b50.CODERS,
+            CODERS_80,
         )
 
         with psycopg.connect(source_url) as src_conn, src_conn.cursor() as src_cur:

@@ -152,14 +152,16 @@ const STAGE_LABEL = IS_80 ? 'کدگذاری ۸۰' : 'کدگذاری ۵۰';
 document.title = `مقایسهٔ ${STAGE_LABEL} · Saintiment`;
 document.getElementById('pageTitle').textContent = `مقایسه · ${STAGE_LABEL}`;
 
-const CC = { 1:'#2563c9', 2:'#c2410c', 3:'#15803d' };            // one colour per coder
+const CC = { 1:'#2563c9', 2:'#c2410c', 3:'#15803d', 4:'#7c3aed' };  // one colour per coder; 4 = مثلث (team consensus, Stage 4 only)
 const app = document.getElementById('app');
+// The consensus coder starts hidden so "همه" and overlap keep meaning the three individual coders; its chip turns it on.
 const S = { data:null, sid:null, on:new Set([1,2,3]), mode:'all', sel:null, labels:true, pq:'' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 const num = v => v == null ? null : Number(v);
 const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
 const D = () => S.data;
+const ids = () => D().coders.map(c => c.id);
 const name = id => D().coders.find(c => c.id === id)?.name || ('کدگذار ' + id);
 const codeOf = h => D().codes.get(h.code_id);
 const themeOf = c => (c && c.theme_id && D().themes.get(c.theme_id)) || '';
@@ -252,11 +254,11 @@ function prepare(d) {
 const anchored = (p, onlyOn) => (D().byPost.get(p.sample_id) || []).filter(h => h.source === 'post' && h.paragraph_idx >= 0 && h.paragraph_idx < p._P.length && h.end_offset > h.start_offset && (!onlyOn || S.on.has(h.coder_id)));
 
 function stats(p) {
-  const sets = { 1:new Set(), 2:new Set(), 3:new Set() };
+  const sets = {}; for (const c of ids()) sets[c] = new Set();
   for (const h of anchored(p)) for (let i = h.start_offset; i < h.end_offset; i++) sets[h.coder_id]?.add(h.paragraph_idx + ':' + i);
   const pair = (a, b) => { const A = sets[a], B = sets[b]; if (!A.size || !B.size) return null; let x = 0; for (const k of A) if (B.has(k)) x++; return x / (A.size + B.size - x); };
   const all = D().byPost.get(p.sample_id) || [];
-  const counts = {}; for (const c of [1,2,3]) counts[c] = all.filter(h => h.coder_id === c).length;
+  const counts = {}; for (const c of ids()) counts[c] = all.filter(h => h.coder_id === c).length;
   return { counts, pairs:{ '1-2':pair(1,2), '1-3':pair(1,3), '2-3':pair(2,3) } };
 }
 
@@ -274,10 +276,11 @@ function passages(p) {
 }
 const visibleByMode = n => S.mode === 'all' || (S.mode === 'shared' ? n >= 2 : n === 1);
 
-function bandStyle(ids) {
+function bandStyle(on) {
   const L = [], Z = [], P = [];
-  for (const c of [1,2,3]) if (ids.has(c)) { L.push(`linear-gradient(${CC[c]},${CC[c]})`); Z.push('100% 3px'); P.push(`0 calc(100% - ${(c - 1) * 4}px)`); }
-  const tint = ids.size >= 2 ? '#f4c54240' : CC[[...ids][0]] + '1c';
+  let k = 0;
+  for (const c of ids()) if (on.has(c)) { L.push(`linear-gradient(${CC[c]},${CC[c]})`); Z.push('100% 3px'); P.push(`0 calc(100% - ${k++ * 4}px)`); }
+  const tint = on.size >= 2 ? '#f4c54240' : CC[[...on][0]] + '1c';
   L.push(`linear-gradient(${tint},${tint})`); Z.push('100% calc(100% - 13px)'); P.push('0 0');
   return `background-image:${L.join(',')};background-size:${Z.join(',')};background-position:${P.join(',')}`;
 }
@@ -296,10 +299,10 @@ function renderText(p) {
       const txt = esc(t.slice(a, b));
       if (!cover.length) html += txt;
       else {
-        const ids = new Set(cover.map(h => h.coder_id));
+        const on = new Set(cover.map(h => h.coder_id));
         const g = groupOf(cover[0]), gi = groups.indexOf(g);
-        const tip = [1,2,3].filter(c => ids.has(c)).map(c => name(c) + ': ' + cover.filter(h => h.coder_id === c).map(h => codeOf(h)?.label || '؟').join('، ')).join('\n');
-        html += `<span class="s${visibleByMode(g.coders.size) ? '' : ' dim'}${S.sel === gi ? ' sel' : ''}" data-g="${gi}" data-hls="${cover.map(h => h.id).join(',')}" title="${esc(tip)}" style="${bandStyle(ids)}">${txt}</span>`;
+        const tip = ids().filter(c => on.has(c)).map(c => name(c) + ': ' + cover.filter(h => h.coder_id === c).map(h => codeOf(h)?.label || '؟').join('، ')).join('\n');
+        html += `<span class="s${visibleByMode(g.coders.size) ? '' : ' dim'}${S.sel === gi ? ' sel' : ''}" data-g="${gi}" data-hls="${cover.map(h => h.id).join(',')}" title="${esc(tip)}" style="${bandStyle(on)}">${txt}</span>`;
       }
       // code labels for every highlight that ends here, in coder order
       const ending = mine.filter(h => Math.min(h.end_offset, t.length) === b).sort((x, y) => x.coder_id - y.coder_id || x.id - y.id);
@@ -332,7 +335,7 @@ function renderTable(p) {
 function selBox(p) {
   if (S.sel == null) return '<div class="box empty">روی یک عبارت یا نام کد در متن بزنید تا کدهای همه برای همان بخش اینجا بیاید.</div>';
   const g = passages(p)[S.sel]; if (!g) return '<div class="box empty">—</div>';
-  return '<div class="box">' + [1,2,3].filter(c => g.coders.has(c)).map(c => `<div class="hit"><div class="who" style="--c:${CC[c]}"><span class="dot" style="background:${CC[c]}"></span>${esc(name(c))}</div>${g.hs.filter(h => h.coder_id === c).map(h => tag(h, true) + `<div class="q">“${esc(h.quote)}”</div>`).join('')}</div>`).join('') + '</div>';
+  return '<div class="box">' + ids().filter(c => g.coders.has(c)).map(c => `<div class="hit"><div class="who" style="--c:${CC[c]}"><span class="dot" style="background:${CC[c]}"></span>${esc(name(c))}</div>${g.hs.filter(h => h.coder_id === c).map(h => tag(h, true) + `<div class="q">“${esc(h.quote)}”</div>`).join('')}</div>`).join('') + '</div>';
 }
 
 function renderSide(p) {
@@ -370,12 +373,12 @@ function render(keepScroll) {
     const s = x._stats, vals = Object.values(s.pairs).filter(v => v != null);
     const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}"><span class="sid">${esc(x.sample_id)}</span>
-      <span class="bars">${[1,2,3].map(c => `<span class="n" title="${esc(name(c))}: ${s.counts[c]} هایلایت" style="background:${s.counts[c] ? CC[c] + '1f' : 'transparent'};color:${s.counts[c] ? CC[c] : '#c5c5c5'}">${s.counts[c] || '·'}</span>`).join('')}</span>
+      <span class="bars">${ids().map(c => `<span class="n" title="${esc(name(c))}: ${s.counts[c]} هایلایت" style="background:${s.counts[c] ? CC[c] + '1f' : 'transparent'};color:${s.counts[c] ? CC[c] : '#c5c5c5'}">${s.counts[c] || '·'}</span>`).join('')}</span>
       <span class="ov" title="میانگین هم‌پوشانی بین کسانی که هر دو کد گذاشته‌اند">${avg == null ? '' : pct(avg)}</span></button>`;
   }).join('') || '<p class="empty" style="padding:12px">پستی پیدا نشد.</p>';
   const legend = D().coders.map(c => `<span><span class="sw" style="background:${CC[c.id]}"></span>${esc(c.name)}</span>`).join('') + '<span><span class="sw" style="background:#f4c54266"></span>دو نفر یا بیشتر</span>';
   app.innerHTML = `<div class="layout${S.labels ? '' : ' hide-lbl'}">
-    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${D().posts.length.toLocaleString('fa-IR')})</span>${[1,2,3].map(c => `<span class="dot" style="background:${CC[c]}" title="${esc(name(c))}"></span>`).join('')}<span class="ov">هم‌پوشانی</span></div><div class="psearch"><input type="search" id="pq" placeholder="جست‌وجو (${IS_80 ? 'C12' : 'S12'})…" value="${esc(S.pq)}"></div><div class="plist">${list}</div></aside>
+    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${D().posts.length.toLocaleString('fa-IR')})</span>${ids().map(c => `<span class="dot" style="background:${CC[c]}" title="${esc(name(c))}"></span>`).join('')}<span class="ov">هم‌پوشانی</span></div><div class="psearch"><input type="search" id="pq" placeholder="جست‌وجو (${IS_80 ? 'C12' : 'S12'})…" value="${esc(S.pq)}"></div><div class="plist">${list}</div></aside>
     <main class="reader" id="reader"><div class="wrap">${p ? `
       <div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}</div>
       <div class="card text" id="ptext">${renderText(p)}</div>
