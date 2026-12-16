@@ -165,22 +165,18 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
           </div>
         </section>
         <section className="grid content-start gap-3" aria-busy={!coders}>
-          <a href={COMPARE_URL} className="compare-card">
-            <span className="ic"><CompareIcon size={20} /></span>
-            <span className="grid gap-1">
-              <span className="text-[16px] font-bold">مقایسهٔ کدگذاری‌ها</span>
-              <span className="text-[12.5px] leading-6 text-[var(--muted)]">کدهای همهٔ کدگذارها کنار هم، پست به پست: چه کسی کجا را با چه کدی علامت زده</span>
-            </span>
-            <span className="text-[18px] text-[var(--accent)]" aria-hidden="true">←</span>
-          </a>
-          <a href={CODES_URL} className="compare-card">
-            <span className="ic"><MapIcon size={20} /></span>
-            <span className="grid gap-1">
-              <span className="text-[16px] font-bold">نقشهٔ کدها</span>
-              <span className="text-[12.5px] leading-6 text-[var(--muted)]">همهٔ کدهای هر کدگذار با متن کامل، دسته‌بندی‌شده بر اساس تم، جدا از متن پست‌ها</span>
-            </span>
-            <span className="text-[18px] text-[var(--accent)]" aria-hidden="true">←</span>
-          </a>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <a href={COMPARE_URL} className="compare-card">
+              <span className="ic"><CompareIcon size={17} /></span>
+              <span className="text-[14px] font-semibold">مقایسهٔ کدگذاری‌ها</span>
+              <span className="text-[16px] text-[var(--accent)]" aria-hidden="true">←</span>
+            </a>
+            <a href={CODES_URL} className="compare-card">
+              <span className="ic"><MapIcon size={17} /></span>
+              <span className="text-[14px] font-semibold">نقشهٔ کدها</span>
+              <span className="text-[16px] text-[var(--accent)]" aria-hidden="true">←</span>
+            </a>
+          </div>
           <h2 className="mt-2 text-[12.5px] font-semibold text-[var(--muted)]">کدگذاری ({STAGE_CONFIG.shortTitle}): یک کدگذار را انتخاب کنید</h2>
           {err && <div className="grid gap-2"><p className="text-[var(--danger)]">{err}</p><button type="button" className="btn w-fit" onClick={load}>تلاش دوباره</button></div>}
           {!coders && !err && [0, 1, 2].map(i => <div key={i} className="h-[92px] animate-pulse rounded-[6px] bg-[var(--sunk)]" />)}
