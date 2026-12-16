@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ApiError, detectBackend, errorText, type Backend } from '@/lib/backend';
 import type { Coder } from '@/lib/types';
 import { fa, safeStorage } from '@/lib/text';
-import { STAGE_CONFIG } from '@/lib/stage';
+import { STAGE_CONFIG, TRIANGLE_CODER_ID } from '@/lib/stage';
 import { ToastProvider } from '@/components/Toasts';
 import { Studio } from '@/components/Studio';
 import { ThemeToggle } from '@/components/ThemeToggle';
@@ -184,17 +184,21 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
           <h2 className="mt-2 text-[12.5px] font-semibold text-[var(--muted)]">کدگذاری ({STAGE_CONFIG.shortTitle}): یک کدگذار را انتخاب کنید</h2>
           {err && <div className="grid gap-2"><p className="text-[var(--danger)]">{err}</p><button type="button" className="btn w-fit" onClick={load}>تلاش دوباره</button></div>}
           {!coders && !err && [0, 1, 2].map(i => <div key={i} className="h-[92px] animate-pulse rounded-[6px] bg-[var(--sunk)]" />)}
-          {coders?.map(c => {
+          {coders?.slice().sort((a, b) => (a.id === TRIANGLE_CODER_ID ? -1 : b.id === TRIANGLE_CODER_ID ? 1 : a.id - b.id)).map(c => {
             const pct = c.total_posts ? Math.round((c.coded_count / c.total_posts) * 100) : 0;
+            const isTriangle = c.id === TRIANGLE_CODER_ID;
+            const cardColors = isTriangle
+              ? `bg-[#f5f3ff] ${c.id === last ? 'border-[#7c3aed]' : 'border-[#ddd6fe] hover:border-[#c4b5fd]'}`
+              : `bg-[var(--card)] ${c.id === last ? 'border-[var(--ink)]' : 'border-[var(--line)] hover:border-[var(--faint)]'}`;
             return (
               <button key={c.id} type="button" onClick={() => onPick(c.id)}
-                className={`coder-card grid gap-2.5 rounded-[6px] border bg-[var(--card)] p-4 text-start transition ${c.id === last ? 'border-[var(--ink)]' : 'border-[var(--line)] hover:border-[var(--faint)]'}`}>
+                className={`coder-card grid gap-2.5 rounded-[6px] border p-4 text-start transition ${cardColors}`}>
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-[17px] font-bold">{c.name}{c.id === last && <>{' '}<span className="ms-2 text-[11.5px] font-normal text-[var(--muted)]">آخرین بار</span></>}</span>
-                  <span className="text-[13px] tabular-nums text-[var(--muted)]">{fa(c.coded_count)} / {fa(c.total_posts)}</span>
+                  <span className={`text-[17px] font-bold ${isTriangle ? 'text-[#5b21b6]' : ''}`}>{c.name}{c.id === last && <>{' '}<span className="ms-2 text-[11.5px] font-normal text-[var(--muted)]">آخرین بار</span></>}</span>
+                  <span className={`text-[13px] tabular-nums ${isTriangle ? 'text-[#6d28d9]' : 'text-[var(--muted)]'}`}>{fa(c.coded_count)} / {fa(c.total_posts)}</span>
                 </span>
-                <span className="h-[3px] overflow-hidden rounded-full bg-[var(--line)]"><i className="block h-full bg-[var(--ok)]" style={{ width: `${pct}%` }} /></span>
-                <span className="text-[12.5px] text-[var(--muted)]">{fa(c.codes_count)} کد · {fa(c.highlights_count)} قطعه{c.last_activity ? ` · آخرین فعالیت ${new Date(c.last_activity).toLocaleDateString('fa-IR')}` : ''}</span>
+                <span className={`h-[3px] overflow-hidden rounded-full ${isTriangle ? 'bg-[#e9d5ff]' : 'bg-[var(--line)]'}`}><i className={`block h-full ${isTriangle ? 'bg-[#7c3aed]' : 'bg-[var(--ok)]'}`} style={{ width: `${pct}%` }} /></span>
+                <span className={`text-[12.5px] ${isTriangle ? 'text-[#6d28d9]/80' : 'text-[var(--muted)]'}`}>{fa(c.codes_count)} کد · {fa(c.highlights_count)} قطعه{c.last_activity ? ` · آخرین فعالیت ${new Date(c.last_activity).toLocaleDateString('fa-IR')}` : ''}</span>
               </button>
             );
           })}
