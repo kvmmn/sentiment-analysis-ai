@@ -188,17 +188,17 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
             const pct = c.total_posts ? Math.round((c.coded_count / c.total_posts) * 100) : 0;
             const isTriangle = c.id === TRIANGLE_CODER_ID;
             const cardColors = isTriangle
-              ? `bg-[#f5f3ff] ${c.id === last ? 'border-[#7c3aed]' : 'border-[#ddd6fe] hover:border-[#c4b5fd]'}`
+              ? `bg-[var(--accent-soft)] ${c.id === last ? 'border-[var(--accent)]' : 'border-[var(--accent-line)] hover:border-[var(--accent)]'}`
               : `bg-[var(--card)] ${c.id === last ? 'border-[var(--ink)]' : 'border-[var(--line)] hover:border-[var(--faint)]'}`;
             return (
               <button key={c.id} type="button" onClick={() => onPick(c.id)}
                 className={`coder-card grid gap-2.5 rounded-[6px] border p-4 text-start transition ${cardColors}`}>
                 <span className="flex items-baseline justify-between gap-2">
-                  <span className={`text-[17px] font-bold ${isTriangle ? 'text-[#5b21b6]' : ''}`}>{c.name}{c.id === last && <>{' '}<span className="ms-2 text-[11.5px] font-normal text-[var(--muted)]">آخرین بار</span></>}</span>
-                  <span className={`text-[13px] tabular-nums ${isTriangle ? 'text-[#6d28d9]' : 'text-[var(--muted)]'}`}>{fa(c.coded_count)} / {fa(c.total_posts)}</span>
+                  <span className={`text-[17px] font-bold ${isTriangle ? 'text-[var(--accent)]' : ''}`}>{c.name}{c.id === last && <>{' '}<span className="ms-2 text-[11.5px] font-normal text-[var(--muted)]">آخرین بار</span></>}</span>
+                  <span className={`text-[13px] tabular-nums ${isTriangle ? 'text-[var(--accent)]' : 'text-[var(--muted)]'}`}>{fa(c.coded_count)} / {fa(c.total_posts)}</span>
                 </span>
-                <span className={`h-[3px] overflow-hidden rounded-full ${isTriangle ? 'bg-[#e9d5ff]' : 'bg-[var(--line)]'}`}><i className={`block h-full ${isTriangle ? 'bg-[#7c3aed]' : 'bg-[var(--ok)]'}`} style={{ width: `${pct}%` }} /></span>
-                <span className={`text-[12.5px] ${isTriangle ? 'text-[#6d28d9]/80' : 'text-[var(--muted)]'}`}>{fa(c.codes_count)} کد · {fa(c.highlights_count)} قطعه{c.last_activity ? ` · آخرین فعالیت ${new Date(c.last_activity).toLocaleDateString('fa-IR')}` : ''}</span>
+                <span className={`h-[3px] overflow-hidden rounded-full ${isTriangle ? 'bg-[var(--accent-line)]' : 'bg-[var(--line)]'}`}><i className={`block h-full ${isTriangle ? 'bg-[var(--accent)]' : 'bg-[var(--ok)]'}`} style={{ width: `${pct}%` }} /></span>
+                <span className={`text-[12.5px] ${isTriangle ? 'text-[var(--accent)]/80' : 'text-[var(--muted)]'}`}>{fa(c.codes_count)} کد · {fa(c.highlights_count)} قطعه{c.last_activity ? ` · آخرین فعالیت ${new Date(c.last_activity).toLocaleDateString('fa-IR')}` : ''}</span>
               </button>
             );
           })}
