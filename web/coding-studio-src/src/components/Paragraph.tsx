@@ -84,12 +84,13 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
     const starting = showTags ? runs.filter(r => r.start === a) : [];
     if (starting.length) {
       out.push(
-        <span key={`c${a}`} data-skip dir="auto" contentEditable={false} aria-hidden="true"
+        <span key={`c${a}`} data-skip dir="auto" aria-hidden="true"
           className={`hl-cap ${a === 0 ? 'hl-cap-block' : ''}`}>
           {starting.map(r => {
             const code = codeById.get(r.code_id);
             return (
-              <Caption key={r.code_id} label={code?.label ?? '…'} color={colorVar(code?.color_idx).fg} />
+              <Caption key={r.code_id} label={code?.label ?? '…'} color={colorVar(code?.color_idx).fg}
+                onOpen={el => { if (r.hlIds[0] !== undefined) onHighlight(r.hlIds[0], el); }} />
             );
           })}
         </span>,
@@ -127,24 +128,23 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
       {bars.map(bar => {
         const code = codeById.get(runs[bar.run]?.code_id ?? -1);
         return (
-          <span key={`b${bar.run}`} data-skip aria-hidden="true" contentEditable={false} className="hl-bar"
+          <span key={`b${bar.run}`} data-skip aria-hidden="true" className="hl-bar"
             style={{ top: bar.top, height: bar.height, insetInlineStart: bar.lane * 6, background: colorVar(code?.color_idx).fg }} />
         );
       })}
       {more.map(m => (
-        <span key={`m${m.top}`} data-skip aria-hidden="true" contentEditable={false} className="hl-more" style={{ top: m.top }}>+{m.n.toLocaleString('fa-IR')}</span>
+        <span key={`m${m.top}`} data-skip aria-hidden="true" className="hl-more" style={{ top: m.top }}>+{m.n.toLocaleString('fa-IR')}</span>
       ))}
       {out}
     </p>
   );
 }
 
-// Code name shown once where a run starts. Long names are cut short; a tap shows the whole name.
-function Caption({ label, color }: { label: string; color: string }) {
-  const [open, setOpen] = useState(false);
+// Code name shown once where a run starts; a tap opens that passage's codes for editing.
+function Caption({ label, color, onOpen }: { label: string; color: string; onOpen: (el: HTMLElement) => void }) {
   return (
-    <span dir="auto" className={`hl-cap-item ${open ? 'is-open' : ''}`} style={{ color }} title={label}
-      onClick={e => { e.stopPropagation(); setOpen(o => !o); }}>
+    <span dir="auto" className="hl-cap-item" style={{ color }} title={label}
+      onClick={e => { e.stopPropagation(); if (window.getSelection()?.isCollapsed !== false) onOpen(e.currentTarget); }}>
       {label}
     </span>
   );

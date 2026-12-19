@@ -1369,3 +1369,18 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Verification:** `npm --prefix web/coding test` and `npm --prefix web/coding-studio-src run build` passed. Not yet manually clicked through against the live Vercel production DB.
 
 **Same-day final polish (Kaveh, 2026-12-19):** upgraded `space.html` with sculpted internal coder textures unified across **all three views** (`سه‌بعدی` Canvas spheres, `شبکه` 2D SVG nodes, and `جریان` Sankey SVG ribbons and coder bars): Morteza pure solid, Iman 2 bold `0°` horizontal pill dashes, Kaveh 3 steep `-55°` Murano-glass diagonal waves, Triangle diamond lattice. Refined the Pantone/Milanese palette (`#1F5E5B`, `#C86D51`, `#3E5C8A`, `#8A5A7B`, `#5F7F52`, `#CFA14A`, `#4D7C8A`, `#6B6560`), added live miniature sphere swatches with a minimize toggle on the legend, English inferred cluster names, a slim single-line iconic toolbar (view order `سه‌بعدی` · `شبکه` · `جریان`, default scope `همه`, logout removed, sync icon moved beside `؟`), fixed LTR SVG text alignment on Sankey, distinct `جزئیات` empty state, and a mobile bottom-sheet drawer. Removed unused ring helper; verified all shared `app-shell` and `hub` `status.json` copies are identical.
+
+## 94. Faster coding: smoother text selection and an all-codes list for «مثلث» (2026-12-19)
+
+**Why:** Kawe reported the team was blocked: selecting text to code had become hard (especially on phones), editing an existing code was awkward, and the Triangle (coder 4, consensus) could not pick from the codes everyone had already written.
+
+**Studio (`web/coding-studio-src`):**
+- Selection is turned into one passage per paragraph it touches. A triple-click (or a drag to the line end) that grazes the next paragraph is clamped instead of showing «انتخاب را داخل یک پاراگراف نگه دارید»; a real multi-paragraph drag becomes a multi-segment draft. Edges snap to whole words.
+- A single click on a sentence/passage now waits ~240 ms so a double/triple click (word/paragraph selection) is not hijacked by the sentence picker.
+- Touch: the old 650 ms auto-capture (which grabbed the selection while people were still dragging the handles) is replaced by a floating «کد بزن» button under the selection.
+- Clicking a code name in the text (the run caption) opens that passage's codes for editing.
+- Coder 4 only: the picker shows one searchable list of every code label (own codes + every coder's, with who used it) and «+ کد تازه». Individual coders stay blind to each other.
+
+**Compare (`web/coding/public/compare.html`), «جمع‌بندی مثلث» on:** besides tapping a sentence, any passage can be selected (mouse drag/double/triple click, or touch + «کد «مثلث» برای این تکه» button); it is highlighted and the Triangle box codes exactly that passage (multi-paragraph → one `segment_group_id`). The coder-4-only datalist is replaced by a filterable list of all codes from all coders plus «+ کد تازه».
+
+**Verification:** Studio `npm test` (31), typecheck, build; `web/coding` tests (12). Playwright (desktop + iPhone 13 emulation) on demo data and a mocked compare API: triple-click, cross-paragraph drag, caption click, touch button, Triangle list filter/apply/new code. Not yet checked against the real database (preview uses it).

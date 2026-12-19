@@ -44,9 +44,12 @@ interface Props {
   setSourceTab: (s: Source) => void;
   showTags: boolean;
   anonOn?: boolean;
+  team?: { label: string; who: string }[];
 }
 
-export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, setSourceTab, showTags, anonOn = false }: Props) {
+const WORD = /[\p{L}\p{N}\p{M}\u200c]/u;
+
+export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, setSourceTab, showTags, anonOn = false, team }: Props) {
   const toast = useToast();
   const { ws, derived } = studio;
   const wrap = useRef<HTMLDivElement>(null);
@@ -170,7 +173,17 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     setDraft(draftFromSpan(span, rect));
   }, [makeSpan, setDraft, toast, paraXf]);
 
-  const onSentence = useCallback((pIdx: number, start: number, end: number, el: HTMLElement) => openNew(pIdx, start, end, el.getBoundingClientRect()), [openNew]);
+  // A single click on a sentence/passage opens it, but only once we know it was not the start of a
+  // double/triple click (word / paragraph selection). Any new press cancels the pending open.
+  const pendingClick = useRef<number | undefined>(undefined);
+  const later = useCallback((fn: () => void, ms: number) => {
+    clearTimeout(pendingClick.current);
+    pendingClick.current = window.setTimeout(fn, ms);
+  }, []);
+  const onSentence = useCallback((pIdx: number, start: number, end: number, el: HTMLElement) => {
+    const rect = el.getBoundingClientRect();
+    later(() => { if (window.getSelection()?.isCollapsed !== false) openNew(pIdx, start, end, rect); }, 240);
+  }, [openNew, later]);
   const openFor = useCallback((hlId: number, el: HTMLElement) => {
     const h = ws!.highlights.find(x => x.id === hlId);
     if (!h || h.paragraph_idx < 0) return;
@@ -191,40 +204,102 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       extId: h.external_source_id,
     }, rect));
   }, [ws, postHls, setDraft]);
-  const onHighlight = openFor;
+  const onHighlight = useCallback((hlId: number, el: HTMLElement) => {
+    later(() => { if (window.getSelection()?.isCollapsed !== false) openFor(hlId, el); }, 240);
+  }, [openFor, later]);
 
-  const capture = useCallback(() => {
+  // Turn a text range into one passage per paragraph it touches. A range that only grazes the
+  // next paragraph (triple-click, drag to the line end) is clamped; a real multi-paragraph drag
+  // becomes a multi-segment draft instead of an error.
+  const rangeSpans = useCallback((r: Range) => {
+    const root = wrap.current;
+    if (!root) return [];
+    const out: { pIdx: number; s: number; e: number }[] = [];
+    root.querySelectorAll<HTMLElement>('[data-pidx]').forEach(pEl => {
+      if (!r.intersectsNode(pEl)) return;
+      const pIdx = Number(pEl.dataset.pidx);
+      const text = paragraphs[pIdx] || '';
+      let s = pEl.contains(r.startContainer) ? offsetIn(pEl, r.startContainer, r.startOffset) : 0;
+      let e = pEl.contains(r.endContainer) ? offsetIn(pEl, r.endContainer, r.endOffset) : text.length;
+      if (s > e) [s, e] = [e, s];
+      s = Math.max(0, Math.min(s, text.length)); e = Math.max(0, Math.min(e, text.length));
+      // Snap to whole words so a slightly-off drag never cuts a word in half.
+      while (s > 0 && WORD.test(text[s - 1]) && WORD.test(text[s])) s--;
+      while (e < text.length && WORD.test(text[e - 1]) && WORD.test(text[e])) e++;
+      while (s < e && /\s/.test(text[s])) s++;
+      while (e > s && /\s/.test(text[e - 1])) e--;
+      if (e - s >= 2) out.push({ pIdx, s, e });
+    });
+    return out;
+  }, [paragraphs]);
+
+  const lastRange = useRef<Range | null>(null);
+  const [selBtn, setSelBtn] = useState<{ top: number; left: number } | null>(null);
+
+  const capture = useCallback((given?: Range | null) => {
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || !sel.rangeCount || !wrap.current) return;
-    const r = sel.getRangeAt(0);
-    const pOf = (n: Node) => ((n.nodeType === 1 ? n as Element : n.parentElement)?.closest('[data-pidx]') as HTMLElement | null);
-    const pa = pOf(r.startContainer), pb = pOf(r.endContainer);
-    if (!pa && !pb) return;
-    if (!wrap.current.contains(pa || pb)) return;
-    if (!pa || pa !== pb) { toast('انتخاب را داخل یک پاراگراف نگه دارید'); return; }
-    const pIdx = Number(pa.dataset.pidx);
-    const text = paragraphs[pIdx] || '';
-    let s = offsetIn(pa, r.startContainer, r.startOffset);
-    let e = offsetIn(pa, r.endContainer, r.endOffset);
-    if (s > e) [s, e] = [e, s];
-    while (s < e && /\s/.test(text[s])) s++;
-    while (e > s && /\s/.test(text[e - 1])) e--;
-    if (e - s < 2) return;
+    let r: Range | null = given || null;
+    if (!r) {
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      r = sel.getRangeAt(0);
+    }
+    if (!wrap.current || !r || r.collapsed) return;
+    const root = wrap.current;
+    if (!root.contains(r.commonAncestorContainer) && !r.intersectsNode(root)) return;
+    const parts = rangeSpans(r);
+    setSelBtn(null);
+    lastRange.current = null;
+    if (!parts.length) return;
     const rect = r.getBoundingClientRect();
-    sel.removeAllRanges();
-    openNew(pIdx, s, e, rect);
-  }, [paragraphs, openNew, toast]);
+    sel?.removeAllRanges();
+    if (parts.length === 1) { openNew(parts[0].pIdx, parts[0].s, parts[0].e, rect); return; }
+    const toOrig = (p: { pIdx: number; s: number; e: number }) => {
+      const xf = paraXf?.[p.pIdx];
+      let s = xf ? xf.toOriginal(p.s) : p.s, e = xf ? xf.toOriginal(p.e) : p.e;
+      if (s > e) [s, e] = [e, s];
+      return makeSpan(p.pIdx, s, e);
+    };
+    const spans = parts.map(toOrig);
+    const cur = draftRef.current;
+    if (cur?.collecting) {
+      let next: Draft = cur;
+      for (const sp of spans) {
+        const n = addSpanToDraft(next, sp, rect);
+        if ('error' in n) { toast(n.error, { error: true }); return; }
+        next = n;
+      }
+      setDraft(next);
+      return;
+    }
+    setDraft({ spans, groupId: null, collecting: false, anchor: rect, focusSpanIdx: 0 });
+  }, [rangeSpans, openNew, paraXf, makeSpan, setDraft, toast]);
 
+  // Touch: never grab the selection on a timer (that cut people off while they were still
+  // dragging the handles). Show a small «کد بزن» button under the selection instead.
   useEffect(() => {
-    let t: number | undefined;
     const onSel = () => {
-      if (lastPointer.current !== 'touch') return;
-      clearTimeout(t);
-      t = window.setTimeout(capture, 650);
+      const sel = window.getSelection();
+      const root = wrap.current;
+      if (lastPointer.current !== 'touch' || !root || !sel || sel.isCollapsed || !sel.rangeCount) {
+        if (lastPointer.current === 'touch') { setSelBtn(null); }
+        return;
+      }
+      const r = sel.getRangeAt(0);
+      if (!r.intersectsNode(root)) { setSelBtn(null); return; }
+      lastRange.current = r.cloneRange();
+      const b = r.getBoundingClientRect();
+      const vv = window.visualViewport;
+      const vh = (vv?.height ?? window.innerHeight) + (vv?.offsetTop ?? 0);
+      const vw = vv?.width ?? window.innerWidth;
+      // Below the selection: the system copy menu sits above it.
+      let top = b.bottom + 34;
+      if (top > vh - 56) top = Math.max(8, b.top - 52);
+      const left = Math.max(56, Math.min(vw - 56, b.left + b.width / 2));
+      setSelBtn({ top, left });
     };
     document.addEventListener('selectionchange', onSel);
-    return () => { document.removeEventListener('selectionchange', onSel); clearTimeout(t); };
-  }, [capture]);
+    return () => document.removeEventListener('selectionchange', onSel);
+  }, []);
 
   // Close on outside press (keep draft while collecting a new span from the prose)
   useEffect(() => {
@@ -378,6 +453,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       onStartCollect={startCollect}
       onRemoveSpan={removeSpanIdx}
       formatQuote={showQuote}
+      team={team}
     />
   );
 
@@ -542,8 +618,8 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       <div
         ref={wrap}
         className="relative"
-        onPointerDown={e => { lastPointer.current = e.pointerType === 'touch' ? 'touch' : 'mouse'; }}
-        onMouseUp={() => { if (lastPointer.current === 'mouse') setTimeout(capture, 0); }}
+        onPointerDown={e => { lastPointer.current = e.pointerType === 'touch' ? 'touch' : 'mouse'; clearTimeout(pendingClick.current); }}
+        onMouseUp={e => { if (lastPointer.current === 'mouse') later(() => capture(), e.detail === 2 ? 260 : 0); }}
       >
         <p className="mb-3 text-[12px] text-[var(--faint)]">روی یک جمله بزنید یا بخشی را انتخاب کنید. برای چندقطعه، «افزودن قطعه» را بزنید و قطعه‌های پراکنده را یکی‌یکی اضافه کنید.</p>
         <div className={`prose-body ${source === 'external' ? 'is-ext' : ''}`}>
@@ -556,6 +632,14 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
         </div>
       </div>
       {pickerPortal}
+      {selBtn && createPortal(
+        <button type="button" className="sel-code-btn" style={{ top: selBtn.top, left: selBtn.left }}
+          onPointerDown={e => e.preventDefault()}
+          onClick={() => capture(lastRange.current)}>
+          {draft?.collecting ? 'افزودن این قطعه' : 'کد بزن'}
+        </button>,
+        document.body,
+      )}
 
       {/* Segments on this post */}
       <section className="mt-8 border-t border-[var(--line)] pt-4">
