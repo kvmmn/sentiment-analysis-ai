@@ -56,7 +56,6 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 .bigbar i{display:block;height:100%;background:var(--accent)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .ptext{direction:ltr;text-align:left;padding:18px 26px;font:17px/2.5 var(--font-read,Georgia,serif);color:#24282e;white-space:pre-wrap}
-.ptext .ctx{color:#b4b8bf}
 .ptext .s{padding-bottom:14px}
 .ptext .cur{box-shadow:0 0 0 2px var(--accent);border-radius:3px}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -108,8 +107,19 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 .pz .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pz .st{color:var(--faint);font-size:11px;white-space:nowrap}
 details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:10px 16px}
-.full .ptext{padding-top:4px}
-.full .pzm{cursor:pointer;border-bottom:1px dotted var(--faint)}
+/* whole post stays visible behind the passage under review: masked, focus in plain sight */
+.postv{position:relative;padding:0}
+.postv .ptext{max-height:min(46vh,420px);overflow:auto;padding:40px 26px 26px;color:#c4c7cd;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%)}
+.postv.is-open .ptext{max-height:none;-webkit-mask-image:none;mask-image:none}
+.postv .near{color:#80858e}
+.postv .pzm{cursor:pointer;border-bottom:1px dotted #d2d4d8;border-radius:2px}
+.postv .pzm:hover{color:#80858e;background:var(--sunk)}
+.postv .pzm.dn{border-bottom-color:rgba(15,118,110,.45)}
+.postv .focus{color:#1d2126;background:rgba(15,118,110,.075);box-shadow:0 0 0 5px rgba(15,118,110,.075);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.postv .tog{position:absolute;top:8px;inset-inline-end:10px;z-index:2;font-size:11.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}
+.postv .tog:hover{color:var(--ink)}
 .center{display:grid;place-items:center;height:calc(100vh - var(--shell-chrome-h, 136px))}
 .login{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px;width:320px;display:grid;gap:10px}
 .login input{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
@@ -170,7 +180,7 @@ const TONES = [
   { key:'mixed', fa:'دوسویه', g:'±', c:'#b45309', k:'KeyR', kl:'R' },
 ];
 const toneOf = k => TONES.find(t => t.key === k) || null;
-const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], tone:null, pq:'', saving:false };
+const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], tone:null, pq:'', saving:false, open:false };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 const num = v => v == null ? null : Number(v);
@@ -398,15 +408,32 @@ function markText(p, pi, from, to, hl) {
   }
   return html;
 }
-function ctxText(p, z) {
-  const t = p._P[z.pi];
-  // one sentence of context on each side
-  const before = t.slice(0, z.start), after = t.slice(z.end);
-  const bi = Math.max(before.lastIndexOf('. ', before.length - 3), before.lastIndexOf('? ', before.length - 3), before.lastIndexOf('! ', before.length - 3));
-  const from = bi >= 0 && before.length - bi < 260 ? bi + 2 : Math.max(0, z.start - 140);
-  const m = after.search(/[.!?](\s|$)/);
-  const to = m >= 0 && m < 260 ? z.end + m + 1 : Math.min(t.length, z.end + 140);
-  return `${from > 0 ? '<span class="ctx">…</span>' : ''}<span class="ctx">${esc(t.slice(from, z.start))}</span>${markText(p, z.pi, z.start, z.end, null)}<span class="ctx">${esc(t.slice(z.end, to))}</span>${to < t.length ? '<span class="ctx">…</span>' : ''}`;
+function fadeRun(p, pi, from, to, pz) {
+  // Background text of the post: other passages stay findable (dotted, clickable), no coder colours.
+  const t = p._P[pi];
+  let out = '', pos = from;
+  for (const y of pz.filter(y => y.pi === pi && y.end > from && y.start < to).sort((a, b) => a.start - b.start)) {
+    const a = Math.max(y.start, pos), b = Math.min(y.end, to);
+    if (b <= a) continue;
+    if (a > pos) out += esc(t.slice(pos, a));
+    out += `<span class="pzm${y.state === 'done' ? ' dn' : ''}" data-pz="${y.i}" title="تکهٔ ${faN(y.i + 1)}">${esc(t.slice(a, b))}</span>`;
+    pos = b;
+  }
+  return out + esc(t.slice(pos, to));
+}
+function postView(p, pz, z) {
+  // Whole post, masked; the sentence around the passage a little stronger; the passage itself in full.
+  return p._P.map((t, pi) => {
+    if (!z || pi !== z.pi) return fadeRun(p, pi, 0, t.length, pz);
+    const before = t.slice(0, z.start), after = t.slice(z.end);
+    const bi = Math.max(before.lastIndexOf('. '), before.lastIndexOf('? '), before.lastIndexOf('! '), before.lastIndexOf('\n'));
+    const from = bi >= 0 ? bi + 2 : 0;
+    const m = after.search(/[.!?\n](\s|$)/);
+    const to = m >= 0 ? z.end + m + 1 : t.length;
+    return fadeRun(p, pi, 0, from, pz) +
+      `<span class="near">${esc(t.slice(from, z.start))}</span><span class="focus" id="focus">${markText(p, pi, z.start, z.end, null)}</span><span class="near">${esc(t.slice(z.end, to))}</span>` +
+      fadeRun(p, pi, to, t.length, pz);
+  }).join('\n\n');
 }
 function toneBar(val, attr) {
   return `<span class="tone" role="radiogroup" aria-label="لحن"><span class="h">لحن</span>${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${t.key}" style="--t:${t.c}" title="${t.fa} (${t.kl})"><b aria-hidden="true">${t.g}</b> ${t.fa} <kbd>${t.kl}</kbd></button>`).join('')}</span>`;
@@ -416,7 +443,7 @@ function desk(p) {
   const pz = passages(p);
   const s = p._stats;
   const meta = `<div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}<a href="${BASE}/compare#${encodeURIComponent(p.sample_id)}">مقایسه</a><a href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">استودیوی مثلث</a></div>`;
-  const full = `<details class="card full"${pz.length ? '' : ' open'}><summary>متن کامل پست</summary><div class="ptext">${p._P.map((t, pi) => markText(p, pi, 0, t.length, pz[S.pz] && pz[S.pz].pi === pi ? pz[S.pz] : null)).join('\n\n')}</div></details>`;
+  const full = `<div class="card postv${S.open ? ' is-open' : ''}"><button type="button" class="tog" data-openpost>${S.open ? 'جمع کردن' : 'همهٔ پست'}</button><div class="ptext" dir="ltr" id="postv">${postView(p, pz, pz.length ? pz[S.pz] : null)}</div></div>`;
   if (!pz.length) return meta + `<div class="card decide"><b>هیچ‌کدام از کدگذارها روی این پست کدی نزده‌اند.</b><div class="hint">چیزی برای جمع‌بندی نیست. اگر لازم است، در «استودیوی مثلث» مستقیم کد بزنید.</div><div class="row"><button class="btn" type="button" data-nextpost>پست بعدی ←</button></div></div>` + full;
   const z = pz[S.pz];
   const bad = AG[z.ag];
@@ -434,7 +461,7 @@ function desk(p) {
   <div class="top"><b>تکهٔ ${faN(S.pz + 1)} از ${faN(pz.length)}</b> ${CS.badge(z.ag === 'one' ? 'one' : z.ag)}
     <span class="bigbar"><i style="width:${Math.round(100 * s.done / Math.max(1, s.total))}%"></i></span>
     <span class="hint">${faN(s.done)} جمع‌بندی شد · ${faN(s.total - s.done)} مانده</span></div>
-  <div class="card ptext" dir="ltr">${ctxText(p, z)}</div>
+  ${full}
   <div class="opts">${PEOPLE.map(col).join('')}</div>
   <div class="card decide">
     ${z.tri.length ? `<div class="row"><span class="hint">مثلث تا حالا:</span><span class="chosen">${savedChips}</span></div>` : ''}
@@ -453,7 +480,7 @@ function desk(p) {
     </div>
     <div class="err" id="err" role="status"></div>
     <div class="hint">چند گزینه را با هم می‌شود زد. هر کد روی همان تکه‌ای ثبت می‌شود که آن نفر زده؛ کد تازه روی کل تکه. ${z.tri.length ? 'لحن بالا برای کدهای ثبت‌شدهٔ مثلث هم اعمال می‌شود.' : ''}</div>
-  </div>` + full;
+  </div>`;
 }
 
 function side(p) {
@@ -596,6 +623,8 @@ async function bulkAgree() {
 
 // ---------- events
 function wire() {
+  const pv = document.getElementById('postv'), fc = document.getElementById('focus');
+  if (pv && fc && !S.open) pv.scrollTop = Math.max(0, fc.offsetTop - pv.offsetTop - pv.clientHeight / 2 + fc.offsetHeight / 2);
   const pq = document.getElementById('pq');
   if (pq) pq.oninput = () => { S.pq = pq.value; const pos = pq.selectionStart; render(); const n = document.getElementById('pq'); n.focus(); n.setSelectionRange(pos, pos); };
   const inp = document.getElementById('nw');
@@ -609,6 +638,7 @@ app.addEventListener('click', e => {
   const t = e.target;
   const sid = t.closest('[data-sid]');
   if (sid) { S.sid = sid.dataset.sid; const pz = passages(cur()); S.pz = Math.max(0, pz.findIndex(z => z.state === 'open')); resetDecision(); render(); document.getElementById('main')?.scrollTo(0, 0); return; }
+  if (t.closest('[data-openpost]')) { S.open = !S.open; render(); return; }
   const pzb = t.closest('[data-pz]'); if (pzb) { S.pz = Number(pzb.dataset.pz); resetDecision(); render(); return; }
   const opt = t.closest('[data-opt]'); if (opt) { const j = Number(opt.dataset.opt); S.pick.has(j) ? S.pick.delete(j) : S.pick.add(j); render(); return; }
   const un = t.closest('[data-unpick]'); if (un) { const n = un.dataset.unpick; const z = curZ(); for (const j of [...S.pick]) if (z.opts[j]?.n === n) S.pick.delete(j); S.labels = S.labels.filter(l => norm(l) !== n); render(); return; }

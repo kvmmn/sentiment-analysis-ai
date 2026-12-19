@@ -68,8 +68,11 @@ Layout (desktop; stacks on phones):
 
 - **Posts list** (same information as compare: sample id, per-coder highlight counts with coder
   marks, overlap %, plus Triangle progress "done/total passages"). Search box.
-- **Passage card**: the passage text with a little context before/after, coder marks as in
-  compare (solid / dashed / wavy, Triangle = green tint).
+- **Post view** (Kawe, 2026-12-19: "don't hide the post, mask it"): the whole post is shown,
+  faded, so you can see what it is about. The sentence around the passage is a little
+  stronger; the passage itself is full ink on a soft accent tint with coder marks
+  (solid / dashed / wavy, Triangle = green tint). The box scrolls the passage to its centre;
+  other passages are dotted and clickable; «همهٔ پست» expands the box to the full post.
 - **Options**: one card per coder 1–3 with their code(s) on that passage, key 1/2/3.
   Several can be chosen. Plus `N` = new code / search all codes (every coder's labels),
   `0` = no code (passage is explicitly left uncoded by the Triangle), `S` = later.

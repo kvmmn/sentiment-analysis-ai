@@ -1398,4 +1398,6 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Verification:** `web/coding` tests 15 pass (new: tone parser, 400 on bad tone for POST/PATCH in both APIs, review route + tab); Studio `npm test` 34 pass, typecheck, build; app-shell tests 3 pass. Playwright with mocked API: desk keyboard flow (1 + W + Enter writes a coder-4 row with `negative`; N + new label; 0; auto-advance to next post), iPhone layout; Studio demo: tone saved on new row, changed afterwards, caption glyph. **Not yet run against Neon** (not reachable from the container): the column/constraint are created on the first request after deploy; the Vercel preview uses the real DBs.
 
+**Follow-up (same PR):** Kawe asked to keep the whole post visible behind the passage. The desk now shows the full post masked (faded), the passage in focus centred and highlighted; other passages clickable; the separate «متن کامل پست» box is gone.
+
 **Open:** tone not yet shown in compare / code map; «بی‌کد»/«بعداً» are per-browser notes, not DB data.
