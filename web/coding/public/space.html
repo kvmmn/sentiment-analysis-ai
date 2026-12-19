@@ -109,9 +109,13 @@ button,input{font:inherit;color:inherit}
   display:grid;
   grid-template-columns:1fr 350px;
 }
+/* Bottom sheet toggle handle (hidden on desktop, visible on mobile) */
+.sheet-handle{display:none}
+.sheet-grip{width:38px;height:4px;border-radius:999px;background:#d1ccc2;margin:0 auto}
+
 @media (max-width:960px){
-  .workspace{grid-template-columns:1fr;grid-template-rows:1fr 38vh}
-  .sidebar{border-inline-start:0!important;border-top:1px solid var(--line)}
+  .workspace{display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .stage{flex:1 1 auto;min-height:0;width:100%}
   .toolbar{
     padding:6px 10px;gap:6px;flex-wrap:nowrap;
     overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
@@ -119,20 +123,58 @@ button,input{font:inherit;color:inherit}
   .toolbar::-webkit-scrollbar{display:none}
   .toolbar>*{flex:none}
   .spacer{display:none}
-  .search{width:136px;height:32px}
-  .btn{height:32px;padding:0 9px;font-size:12px}
-  .seg button{height:26px;padding:0 9px;font-size:11.5px}
+  .search{width:128px;height:32px}
+  .btn{height:32px;padding:0 10px;font-size:12px}
+  .seg button{height:28px;padding:0 10px;font-size:12px}
+
+  /* Transform legend from floating box over canvas into a sleek horizontal strip at the top of the stage (no blocking!) */
   .legend-top{
-    top:10px;inset-inline-start:10px;padding:6px 8px;font-size:10.5px;
-    max-width:165px;max-height:46%;overflow-y:auto;
+    position:relative;top:0;inset-inline-start:0;inset-inline-end:0;
+    flex-direction:row;align-items:center;flex-wrap:nowrap;
+    max-width:none;max-height:none;width:100%;
+    padding:6px 10px;gap:6px;border-radius:0;
+    border-inline:0;border-top:0;border-bottom:1px solid var(--line);
+    overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+    box-shadow:none;background:rgba(255,255,255,.94);
+    z-index:10;
   }
+  .legend-top::-webkit-scrollbar{display:none}
+  .legend-sub{display:none}
+  .legend-sep{width:1px;height:16px;margin:0 2px;flex:none}
+  .legend-row{
+    flex:none;padding:3px 9px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;font-size:11px;
+  }
+  .legend-row .lbl{max-width:120px}
+
   .hint-bar{display:none}
-  .zoom-pad{bottom:10px;inset-inline-end:10px}
-  .zoom-pad button{width:30px;height:30px;font-size:15px}
-  .sbody{padding:10px 12px 20px}
-  .stabs button{padding:6px 10px 8px;font-size:12.5px}
-  .sankey-mode{top:8px;inset-inline-start:8px}
-  .sankey-mode button{height:24px;padding:0 8px;font-size:10.5px}
+  .zoom-pad{bottom:12px;inset-inline-end:10px;gap:6px}
+  .zoom-pad button{width:36px;height:36px;font-size:17px}
+
+  /* Transform sidebar into an expandable bottom sheet so the 3D canvas gets full breathing room! */
+  .sidebar{
+    position:relative;flex:none;width:100%;
+    border-inline-start:0!important;
+    border-top:1px solid var(--line);
+    border-radius:16px 16px 0 0;
+    box-shadow:0 -6px 24px rgba(24,27,32,.08);
+    height:50px;
+    max-height:60vh;
+    transition:height .24s cubic-bezier(0.23,1,0.32,1);
+    z-index:15;
+    overflow:hidden;
+  }
+  .sidebar.open{height:52vh}
+  .sheet-handle{
+    display:flex;align-items:center;justify-content:center;
+    padding:7px 0 2px;cursor:pointer;background:var(--subbar);flex:none;
+  }
+  .stabs{padding:0 12px 0;justify-content:center;gap:12px;border-bottom:1px solid var(--line)}
+  .stabs button{padding:4px 14px 8px;font-size:12.5px}
+  .sbody{padding:12px 14px 24px}
+
+  .sankey-mode{top:46px;inset-inline-start:8px}
+  .sankey-mode button{height:26px;padding:0 9px;font-size:11px}
 }
 
 /* Stage */
@@ -374,7 +416,8 @@ canvas#c3d{display:block;width:100%;height:100%}
     </div>
   </main>
 
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
+    <div class="sheet-handle" id="sheetHandle" role="button" tabindex="0" aria-label="باز یا بسته کردن پنل جزئیات"><span class="sheet-grip"></span></div>
     <div class="stabs" role="tablist">
       <button type="button" role="tab" data-tab="insights" aria-selected="true">بینش‌ها</button>
       <button type="button" role="tab" data-tab="detail" aria-selected="false">جزئیات</button>
@@ -904,8 +947,12 @@ function projectPoint([x, y, z]) {
   const cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw), cp = Math.cos(CAM.pitch), sp = Math.sin(CAM.pitch);
   const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
   const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
-  const fov = 720, scale = fov / Math.max(120, fov + z2 + CAM.dist - 500);
-  return { sx: W / 2 + x1 * scale, sy: H / 2 + y2 * scale, z: z2, scale };
+  const minDim = Math.min(W, H);
+  const mobBoost = minDim < 520 ? Math.max(0.56, minDim / 640) : 1;
+  const fov = 720 * mobBoost;
+  const scale = fov / Math.max(120, 720 + z2 + CAM.dist - 500);
+  const centerY = minDim < 520 ? H / 2 + 18 : H / 2;
+  return { sx: W / 2 + x1 * scale, sy: centerY + y2 * scale, z: z2, scale };
 }
 function focusOnIndices(indices) {
   if (!indices.length || !M) return;
@@ -1112,8 +1159,13 @@ window.addEventListener('pointerup', ev => {
   dragging = false; document.getElementById('stage').classList.remove('grabbing');
   if (!moved && S.view === '3d' && M) {
     const hit = pickNode(ev.clientX, ev.clientY);
-    if (hit) { S.selectedId = hit.nd.id; S.activeCluster = null; S.activePair = null; S.tab = 'detail'; syncTabs(); focusOnIndices([hit.i]); }
-    else { S.selectedId = null; S.activeCluster = null; S.activePair = null; }
+    if (hit) {
+      S.selectedId = hit.nd.id; S.activeCluster = null; S.activePair = null; S.tab = 'detail'; syncTabs(); focusOnIndices([hit.i]);
+      if (isMobile()) setSheetOpen(true);
+    } else {
+      S.selectedId = null; S.activeCluster = null; S.activePair = null;
+      if (isMobile()) setSheetOpen(false);
+    }
     renderLegend(); renderSidebar();
   }
 });
@@ -1253,7 +1305,11 @@ function render2DGraph() {
   }).join('');
   svg.innerHTML = `<defs>${gDefs.join('')}</defs><g id="g2dVp" transform="translate(${(sw / 2 + G2D.x).toFixed(1)},${(sh / 2 + G2D.y).toFixed(1)}) scale(${G2D.k.toFixed(3)})">${edgeEls}${nodeEls}</g>`;
   svg.querySelectorAll('.g2d-node').forEach(el => {
-    el.addEventListener('click', ev => { ev.stopPropagation(); S.selectedId = Number(el.dataset.id); S.activeCluster = null; S.activePair = null; S.tab = 'detail'; syncTabs(); render2DGraph(); renderSidebar(); });
+    el.addEventListener('click', ev => {
+      ev.stopPropagation(); S.selectedId = Number(el.dataset.id); S.activeCluster = null; S.activePair = null; S.tab = 'detail'; syncTabs();
+      if (isMobile()) setSheetOpen(true);
+      render2DGraph(); renderSidebar();
+    });
   });
 }
 document.getElementById('graph2dSvg').addEventListener('pointerdown', ev => { if (ev.target.closest('.g2d-node')) return; g2dDrag = { x: ev.clientX - G2D.x, y: ev.clientY - G2D.y }; });
@@ -1411,7 +1467,28 @@ document.getElementById('resetBtn').onclick = doReset;
 document.getElementById('zReset').onclick = doReset;
 document.getElementById('zIn').onclick = () => { if (S.view === '2d') { G2D.k = Math.min(3.2, G2D.k * 1.2); render2DGraph(); } else CAM.targetDist = Math.max(420, CAM.targetDist - 120); };
 document.getElementById('zOut').onclick = () => { if (S.view === '2d') { G2D.k = Math.max(0.35, G2D.k / 1.2); render2DGraph(); } else CAM.targetDist = Math.min(1450, CAM.targetDist + 120); };
-document.querySelectorAll('.stabs button').forEach(btn => { btn.onclick = () => { S.tab = btn.dataset.tab; syncTabs(); renderSidebar(); }; });
+const isMobile = () => window.innerWidth <= 960;
+const setSheetOpen = open => {
+  const sb = document.getElementById('sidebar');
+  if (sb) sb.classList.toggle('open', !!open);
+  setTimeout(() => { resize(); if (S.view === '2d') render2DGraph(); if (S.view === 'sankey') renderSankey(); }, 250);
+};
+const handle = document.getElementById('sheetHandle');
+if (handle) {
+  handle.onclick = () => setSheetOpen(!document.getElementById('sidebar').classList.contains('open'));
+  handle.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handle.onclick(); } };
+}
+document.querySelectorAll('.stabs button').forEach(btn => {
+  btn.onclick = () => {
+    const same = S.tab === btn.dataset.tab;
+    S.tab = btn.dataset.tab;
+    syncTabs(); renderSidebar();
+    if (isMobile()) {
+      const sb = document.getElementById('sidebar');
+      setSheetOpen(same ? !sb.classList.contains('open') : true);
+    }
+  };
+});
 
 /* ---- Touch pinch-to-zoom on 3D canvas ---- */
 let pinchDist = null;
