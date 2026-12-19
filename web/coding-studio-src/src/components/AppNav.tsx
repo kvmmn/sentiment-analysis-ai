@@ -4,6 +4,7 @@ import { STAGE_CONFIG } from '@/lib/stage';
 // Stage-aware URLs for the active coding stage (/code or /code-80).
 export const COMPARE_URL = `${STAGE_CONFIG.basePath}/compare`;
 export const CODES_URL = `${STAGE_CONFIG.basePath}/codes`;
+export const REVIEW_URL = `${STAGE_CONFIG.basePath}/review`;
 
 const HUB = { key: 'hub', href: '/hub', label: 'هاب وضعیت' };
 
@@ -91,7 +92,7 @@ export function AppNav({ className = '' }: { className?: string }) {
   );
 }
 
-export function StageSubNav({ active, coderId, post, className = '' }: { active: 'studio' | 'compare' | 'codes'; coderId?: number | null; post?: string | null; className?: string }) {
+export function StageSubNav({ active, coderId, post, className = '' }: { active: 'studio' | 'compare' | 'codes' | 'review'; coderId?: number | null; post?: string | null; className?: string }) {
   const base = STAGE_CONFIG.basePath;
   const studioHref = coderId ? `${base}/#coder-${coderId}${post ? `/${encodeURIComponent(post)}` : ''}` : `${base}/`;
   const compareHref = post ? `${COMPARE_URL}#${encodeURIComponent(post)}` : COMPARE_URL;
@@ -101,6 +102,7 @@ export function StageSubNav({ active, coderId, post, className = '' }: { active:
       <a href={studioHref} aria-current={active === 'studio' ? 'page' : undefined} className={`sub-tab ${active === 'studio' ? 'sub-tab-on' : ''}`}>استودیو</a>{' '}
       <a href={compareHref} aria-current={active === 'compare' ? 'page' : undefined} className={`sub-tab ${active === 'compare' ? 'sub-tab-on' : ''}`}>مقایسه</a>{' '}
       <a href={codesHref} aria-current={active === 'codes' ? 'page' : undefined} className={`sub-tab ${active === 'codes' ? 'sub-tab-on' : ''}`}>نقشهٔ کدها</a>
+      {STAGE_CONFIG.basePath === '/code-80' && <>{' '}<a href={post ? `${REVIEW_URL}#${encodeURIComponent(post)}` : REVIEW_URL} className="sub-tab">جمع‌بندی</a></>}
     </nav>
   );
 }

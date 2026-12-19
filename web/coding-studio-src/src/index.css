@@ -217,3 +217,13 @@ button:disabled { opacity: .45; cursor: default; }
 .sel-code-btn { position: fixed; z-index: 70; transform: translateX(-50%); font-family: var(--ui); font-size: 13px; font-weight: 700;
   color: #fff; background: var(--ok, #0f766e); border: 0; border-radius: 999px; padding: 7px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
   -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+
+/* Passage tone («لحن») */
+.tone-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.tone-h { font-size: 11px; color: var(--muted); margin-inline-end: 2px; }
+.tone-opt { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); line-height: 1.4; }
+.tone-opt b { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 700; color: var(--tone); }
+.tone-opt:hover { border-color: var(--tone); }
+.tone-opt.is-on { background: var(--tone); border-color: var(--tone); color: #fff; }
+.tone-opt.is-on b { color: #fff; }
+.tone-mark { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 700; margin-inline-start: 3px; }

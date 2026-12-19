@@ -1,0 +1,100 @@
+# Review desk («جمع‌بندی») and passage sentiment («لحن») — spec
+
+Status: implemented 2026-12-19 (PR pending Kawe's preview check). Requested by Kawe 2026-12-19, sketch round 5 option B approved.
+Sketches: design canvas "اتود نمایش برچسب کدها", page «دور ۵ · جمع‌بندی», artboard «ب · میز جمع‌بندی».
+
+## 1. Why
+
+The team does the consensus («مثلث», coder 4) coding together on the compare page: look at all
+three coders' codes, discuss, then pick an existing code or write a new one. Today this means
+turning coder filters off to select text, writing the code, then turning the filters back on.
+Too many steps. The review desk walks the post passage by passage and lets the group decide with
+one key press, while every coder's code stays visible.
+
+## 2. Passage sentiment («لحن»)
+
+Every coded passage carries one of four values. Persian UI word: **لحن** (tone).
+
+| value (DB) | UI | meaning |
+|---|---|---|
+| `positive` | مثبت | the passage expresses a positive stance on the coded idea |
+| `negative` | منفی | negative stance |
+| `neutral` | خنثی | descriptive / no stance |
+| `mixed` | دوسویه | both positive and negative |
+| `NULL` | — | not set yet (all rows created before this feature) |
+
+Data model:
+
+- Column `coding_highlights.sentiment TEXT NULL`, constrained by
+  `CHECK (sentiment IS NULL OR sentiment IN ('positive','negative','neutral','mixed'))`
+  (named `coding_highlights_sentiment_chk`).
+- Stored **per highlight row** (one row = one code on one span). A passage with several codes
+  can therefore carry a different tone per code; the UI sets one tone for the whole passage and
+  writes it to each of its rows, which is the common case.
+- Added in both databases (`_saintiment_coding_db`, `_saintiment_coding_80_db`) by the server's
+  idempotent schema check on first request (`ALTER TABLE … ADD COLUMN IF NOT EXISTS`, then the
+  named constraint only if missing). Existing rows are untouched (`NULL`). The fresh-build
+  scripts in `src/ingest/build_coding*_db.py` declare the same column.
+- No data migration, no backfill: "not set" stays distinguishable from "neutral".
+
+API (both `/api/coding` and `/api/coding-80`):
+
+- `POST /highlights` accepts optional `sentiment`. Invalid value → `400 bad_sentiment`.
+  If an identical row already exists and a sentiment is given, the existing row's sentiment is
+  updated.
+- `PATCH /highlights/:id` accepts `code_id` and/or `sentiment` (`null` clears it). At least one
+  is required. Scoped to `coder_id` as before.
+- `GET /workspace` and `GET /export` return the column.
+
+UI:
+
+- Studio code picker: a 4-way «لحن» control under the applied codes; applies to every row of
+  the passage. New rows inherit the passage's current tone.
+- Review desk: the same control on the decision row; saved with the Triangle rows.
+- Studio text: the tone glyph (+ − ○ ±) follows the code name where a run starts.
+- Not yet: tone in compare / code map (TODO, read-only marker).
+
+## 3. Review desk page
+
+Route: `/code-80/review` (also served under `/code/review`, but the tab is shown on Stage 4 only,
+because the Triangle coder exists only there). New tab «جمع‌بندی» in the coding tools bar
+(`web/shared/app-shell/app-shell.js` + `AppNav.tsx`).
+
+Data: `GET /api/coding-80/export` (same as compare), refreshed after every write and every 30 s.
+Writes use the existing endpoints as coder 4: `POST /codes`, `POST /highlights`,
+`PATCH /highlights/:id`, `DELETE /highlights/:id?coder=4`. No new tables.
+
+Layout (desktop; stacks on phones):
+
+- **Posts list** (same information as compare: sample id, per-coder highlight counts with coder
+  marks, overlap %, plus Triangle progress "done/total passages"). Search box.
+- **Passage card**: the passage text with a little context before/after, coder marks as in
+  compare (solid / dashed / wavy, Triangle = green tint).
+- **Options**: one card per coder 1–3 with their code(s) on that passage, key 1/2/3.
+  Several can be chosen. Plus `N` = new code / search all codes (every coder's labels),
+  `0` = no code (passage is explicitly left uncoded by the Triangle), `S` = later.
+- **Tone** («لحن») 4-way control: click, or keys `Q W E R` (positive, negative, neutral, mixed; physical key positions, so they also work on a Persian keyboard layout). With nothing chosen yet, the control changes the tone of the Triangle rows already saved on the passage.
+- `Enter` saves and moves to the next open passage (then to the next post with open passages). `↑/↓` previous/next passage.
+- **Passage map** of the post: each passage's status (agreed ✓, partly ◐, different ≠, single ○,
+  done by Triangle, skipped). Button «تأیید همهٔ هم‌نظرها» saves every passage where all coders
+  who coded it used the same label.
+
+Passages ("تکه"): union of overlapping highlights of coders 1–3 within one paragraph (post text
+only). Adjacent same-code runs are merged the same way the compare ledger merges them. The span
+saved for the Triangle = union of the chosen coders' spans in that passage (whole passage if only
+"new code" is used). A passage is "done" when coder 4 has any highlight overlapping it, or it was
+marked «بی‌کد» (stored client-side per browser in `localStorage`, since it is a working note, not data).
+
+Safety:
+
+- Coder 4 only ever writes its own rows (server already enforces `coder_id` scoping).
+- Existing Triangle rows on a passage are shown and can be removed; the desk never deletes
+  another coder's rows.
+- Every write is followed by a fresh export, so two laptops in the same session stay in sync.
+
+## 4. Checks
+
+- `web/coding`: unit tests for the sentiment validation and routes (`server.test.js`).
+- Studio: `npm test`, typecheck, build.
+- Playwright against a mocked API: desk flow (1/2/3/N/0/Enter), tone save, Studio tone control.
+- Kawe approves the Vercel preview (real DB) before merge.

@@ -106,6 +106,32 @@ async function ensureSegmentGroupColumn(sql, dbKey) {
   ensuredSegmentGroup.add(dbKey);
 }
 
+// Passage tone («لحن»): one of four values per highlight row, NULL = not set yet.
+export const SENTIMENTS = ['positive', 'negative', 'neutral', 'mixed'];
+/** undefined = not sent; null = clear; a valid value; or false = invalid. */
+export function parseSentiment(raw) {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === '') return null;
+  const v = String(raw).trim().toLowerCase();
+  return SENTIMENTS.includes(v) ? v : false;
+}
+const ensuredSentiment = new Set();
+async function ensureSentimentColumn(sql, dbKey) {
+  if (ensuredSentiment.has(dbKey)) return;
+  await sql`ALTER TABLE coding_highlights ADD COLUMN IF NOT EXISTS sentiment TEXT`;
+  const has = await sql`
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'coding_highlights_sentiment_chk'
+      AND conrelid = 'coding_highlights'::regclass`;
+  if (!has.length) {
+    await sql`
+      ALTER TABLE coding_highlights
+      ADD CONSTRAINT coding_highlights_sentiment_chk
+      CHECK (sentiment IS NULL OR sentiment IN ('positive', 'negative', 'neutral', 'mixed'))`;
+  }
+  ensuredSentiment.add(dbKey);
+}
+
 // Display-only anonymization map (Option C). Seeded from author_name; never rewrites post_text.
 const ensuredAnon = new Set();
 async function seedAnonAuthors(sql) {
@@ -169,6 +195,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
   const readySql = async () => {
     const sql = getSql();
     await ensureSegmentGroupColumn(sql, dbName);
+    await ensureSentimentColumn(sql, dbName);
     await ensureAnonSchema(sql, dbName);
     return sql;
   };
@@ -245,7 +272,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
           ORDER BY created_at, id`,
         sql`
           SELECT id, sample_id, source, external_source_id, paragraph_idx,
-                 start_offset, end_offset, quote, code_id, segment_group_id,
+                 start_offset, end_offset, quote, code_id, segment_group_id, sentiment,
                  created_at, updated_at
           FROM coding_highlights
           WHERE coder_id = ${coderId}
@@ -433,12 +460,14 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
       ? null
       : String(rawGroup).slice(0, 64);
     if (!coderId || !sampleId || !codeId || !quote) return res.status(400).json({ error: 'bad_request' });
+    const sentiment = parseSentiment(req.body?.sentiment);
+    if (sentiment === false) return res.status(400).json({ error: 'bad_sentiment' });
 
     try {
       const sql = await readySql();
       const existing = await sql`
         SELECT id, sample_id, source, external_source_id, paragraph_idx,
-               start_offset, end_offset, quote, code_id, segment_group_id,
+               start_offset, end_offset, quote, code_id, segment_group_id, sentiment,
                created_at, updated_at
         FROM coding_highlights
         WHERE coder_id = ${coderId}
@@ -450,19 +479,30 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
           AND code_id = ${codeId}
           AND segment_group_id IS NOT DISTINCT FROM ${segmentGroupId}
         LIMIT 1`;
-      if (existing.length) return res.json({ ok: true, highlight: existing[0], existed: true });
+      if (existing.length) {
+        if (sentiment !== undefined && existing[0].sentiment !== sentiment) {
+          const upd = await sql`
+            UPDATE coding_highlights SET sentiment = ${sentiment}, updated_at = now()
+            WHERE id = ${existing[0].id} AND coder_id = ${coderId}
+            RETURNING id, sample_id, source, external_source_id, paragraph_idx,
+                      start_offset, end_offset, quote, code_id, segment_group_id, sentiment,
+                      created_at, updated_at`;
+          return res.json({ ok: true, highlight: upd[0] || existing[0], existed: true });
+        }
+        return res.json({ ok: true, highlight: existing[0], existed: true });
+      }
 
       const rows = await sql`
         INSERT INTO coding_highlights (
           coder_id, sample_id, source, external_source_id,
-          paragraph_idx, start_offset, end_offset, quote, code_id, segment_group_id
+          paragraph_idx, start_offset, end_offset, quote, code_id, segment_group_id, sentiment
         )
         SELECT ${coderId}, ${sampleId}, ${source}, ${extSourceId},
-               ${pIdx}, ${startOffset}, ${endOffset}, ${quote}, c.id, ${segmentGroupId}
+               ${pIdx}, ${startOffset}, ${endOffset}, ${quote}, c.id, ${segmentGroupId}, ${sentiment ?? null}
         FROM coding_codes c
         WHERE c.id = ${codeId} AND c.coder_id = ${coderId}
         RETURNING id, sample_id, source, external_source_id, paragraph_idx,
-                  start_offset, end_offset, quote, code_id, segment_group_id,
+                  start_offset, end_offset, quote, code_id, segment_group_id, sentiment,
                   created_at, updated_at`;
       if (!rows.length) return res.status(404).json({ error: 'bad_code' });
       res.json({ ok: true, highlight: rows[0], existed: false });
@@ -474,19 +514,37 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
   router.patch('/highlights/:id', requireSession, async (req, res, next) => {
     const hlId = Number(req.params.id);
     const coderId = parseCoderId(req.body?.coder_id);
-    const codeId = Number(req.body?.code_id);
-    if (!hlId || !coderId || !codeId) return res.status(400).json({ error: 'bad_request' });
+    const hasCode = req.body?.code_id !== undefined && req.body?.code_id !== null;
+    const codeId = hasCode ? Number(req.body.code_id) : null;
+    const sentiment = parseSentiment(req.body?.sentiment);
+    if (!hlId || !coderId) return res.status(400).json({ error: 'bad_request' });
+    if (sentiment === false) return res.status(400).json({ error: 'bad_sentiment' });
+    if (hasCode && !codeId) return res.status(400).json({ error: 'bad_request' });
+    if (!hasCode && sentiment === undefined) return res.status(400).json({ error: 'bad_request' });
     try {
       const sql = await readySql();
-      const rows = await sql`
-        UPDATE coding_highlights h
-        SET code_id = c.id, updated_at = now()
-        FROM coding_codes c
-        WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
-          AND c.id = ${codeId} AND c.coder_id = ${coderId}
-        RETURNING h.id, h.sample_id, h.source, h.external_source_id, h.paragraph_idx,
-                h.start_offset, h.end_offset, h.quote, h.code_id, h.segment_group_id,
-                h.created_at, h.updated_at`;
+      let rows;
+      if (hasCode) {
+        rows = await sql`
+          UPDATE coding_highlights h
+          SET code_id = c.id,
+              sentiment = CASE WHEN ${sentiment !== undefined} THEN ${sentiment ?? null} ELSE h.sentiment END,
+              updated_at = now()
+          FROM coding_codes c
+          WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
+            AND c.id = ${codeId} AND c.coder_id = ${coderId}
+          RETURNING h.id, h.sample_id, h.source, h.external_source_id, h.paragraph_idx,
+                  h.start_offset, h.end_offset, h.quote, h.code_id, h.segment_group_id, h.sentiment,
+                  h.created_at, h.updated_at`;
+      } else {
+        rows = await sql`
+          UPDATE coding_highlights h
+          SET sentiment = ${sentiment}, updated_at = now()
+          WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
+          RETURNING h.id, h.sample_id, h.source, h.external_source_id, h.paragraph_idx,
+                  h.start_offset, h.end_offset, h.quote, h.code_id, h.segment_group_id, h.sentiment,
+                  h.created_at, h.updated_at`;
+      }
       if (!rows.length) return res.status(404).json({ error: 'not_found' });
       res.json({ ok: true, highlight: rows[0] });
     } catch (e) {
@@ -676,6 +734,7 @@ for (const base of ['/code', '/code-80']) {
   app.get([`${base}/compare`, `${base}/compare/`], (req, res) => sendHtml(res, 'compare.html'));
   app.get(`${base}/compare.html`, (req, res) => res.redirect(301, `${base}/compare`));
   app.get([`${base}/codes`, `${base}/codes/`], (req, res) => sendHtml(res, 'codes.html'));
+  app.get([`${base}/review`, `${base}/review/`], (req, res) => sendHtml(res, 'review.html'));
   app.get([`${base}/space`, `${base}/space/`], (req, res) => sendHtml(res, 'space.html'));
   app.get(`${base}/space.html`, (req, res) => res.redirect(301, `${base}/space`));
   app.use(base, express.static(PUBLIC_DIR, { maxAge: 0, setHeaders: noStoreHtml }));
