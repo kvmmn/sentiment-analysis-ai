@@ -1350,3 +1350,15 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Follow the app's rules: Estedad for Persian text, RTL chrome, minimal on-page explanation (at most a help icon), coders told apart by pattern rather than hue. Kaveh reviews a Vercel preview before anything merges.
 
 **Open questions for when it resumes:** whether «مثلث» is shown by default (it is off by default on compare); whether Stage 3 codes are included; whether a code's size follows its number of uses.
+
+## 93. One public address: saintiment.vercel.app (2026-12-19)
+
+**Request (Kaveh):** the project should be reachable from one link only, `https://saintiment.vercel.app/`. Remove the other addresses so nothing else stays public by accident.
+
+**Decision (Kaveh, 2026-12-19):** remove the old Vercel domain entirely (no redirect) and turn off GitHub Pages.
+
+**Changes:**
+- Vercel project `sentiment-analysis-ai` (team `kercel274`): domain `sentiment-analysis-ai.vercel.app` removed; `saintiment.vercel.app` is the only project domain. The generated `*-kercel274.vercel.app` URLs cannot be removed; they stay behind Vercel Authentication. The 15 other projects in the team are unrelated and untouched.
+- GitHub: Pages turned off; repository "About" website set to `https://saintiment.vercel.app/`.
+- Hub (`docs/hub/status.json`, `render.js`): GitHub Pages surface and its button removed. The two Pages-only pages the hub linked (team meeting guide 2026-09-25, Apify summary 2026-10-18) are now served from `/archive/` on the same host, with self-hosted Estedad instead of Google Fonts.
+- README, `docs/hub/README.md`, `docs/project-map.md`: describe saintiment.vercel.app as the only public address.

@@ -37,10 +37,11 @@ The HTML page [docs/swipe-review.html](docs/swipe-review.html) is a separate loc
 
 Public project status (stages, verified counts, downloads, file map, open items) lives in one shared source: [`docs/hub/status.json`](docs/hub/status.json), rendered by [`docs/hub/render.js`](docs/hub/render.js). Hub chrome is Persian RTL; numbers, identifiers, and query filenames stay English.
 
-- GitHub Pages: [https://kvmmn.github.io/sentiment-analysis-ai/](https://kvmmn.github.io/sentiment-analysis-ai/)
-- Vercel hub: [https://saintiment.vercel.app/](https://saintiment.vercel.app/) redirects to [`/hub`](https://saintiment.vercel.app/hub) (brand/home icon in the app shell)
+- Hub: [https://saintiment.vercel.app/](https://saintiment.vercel.app/) redirects to [`/hub`](https://saintiment.vercel.app/hub) (brand/home icon in the app shell)
 
-After editing `docs/hub/`, run `node docs/hub/sync-public-copy.mjs` so the Vercel public copy matches. Pages is kept for now; the direction is for Vercel to become the center later.
+**One public address (decided by Kaveh, 2026-12-19):** `https://saintiment.vercel.app/` is the only place the project is reached. GitHub Pages is turned off and the old `sentiment-analysis-ai.vercel.app` domain is removed from the Vercel project. Do not add other domains, aliases, or a Pages site. Archived HTML pages that used to live on Pages are served from `/archive/` on the same host.
+
+After editing `docs/hub/`, run `node docs/hub/sync-public-copy.mjs` so the Vercel public copy matches.
 
 ## Screening counts
 

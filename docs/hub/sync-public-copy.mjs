@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Copy canonical docs/hub assets into web/swipe/public/hub-assets/
- * so the Vercel /hub tab serves the same files GitHub Pages loads.
+ * so the Vercel /hub tab serves them.
  *
  * Edit docs/hub/* only, then run: node docs/hub/sync-public-copy.mjs
  */

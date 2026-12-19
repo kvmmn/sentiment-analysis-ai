@@ -5,16 +5,15 @@ Canonical content for the public Saintiment status hub.
 | File | Role |
 | --- | --- |
 | `status.json` | Facts, verified counts, links, open items (edit this) |
-| `render.js` | Shared renderer used by GitHub Pages and Vercel |
+| `render.js` | Renderer used by Vercel `/hub` (and the local `docs/index.html` preview) |
 | `hub.css` | Shared styles |
 | `sync-public-copy.mjs` | Copies the three assets into `web/swipe/public/hub-assets/` |
 
 ## Surfaces
 
-1. **GitHub Pages:** `docs/index.html` loads `./hub/*` → https://kvmmn.github.io/sentiment-analysis-ai/
-2. **Vercel status tab:** `/hub` loads `/hub-assets/*` → https://saintiment.vercel.app/hub
+The only public surface is the Vercel status tab: `/hub` loads `/hub-assets/*` → https://saintiment.vercel.app/hub. GitHub Pages was turned off on 2026-12-19 (one public address: saintiment.vercel.app). `docs/index.html` is kept only as a local preview.
 
-Keep both until the team asks to unpublish Pages. Prefer editing `docs/hub/` only, then run:
+Edit `docs/hub/` only, then run:
 
 ```bash
 node docs/hub/sync-public-copy.mjs
