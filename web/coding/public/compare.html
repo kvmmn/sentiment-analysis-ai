@@ -29,10 +29,19 @@ button,input{font:inherit;color:inherit}
 .chip[aria-pressed=false]{opacity:.4}
 .chip[aria-pressed=false] .dot{background:#bbb!important}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel)}
-.seg button{border:0;background:none;padding:4px 11px;cursor:pointer;font-size:12.5px;color:var(--muted)}
-.seg button+button{border-inline-start:1px solid var(--line)}
-.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg,.tgroup{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--sunk);border:1px solid var(--line);border-radius:11px}
+.seg button,.cchip{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border:0;border-radius:8px;background:none;cursor:pointer;font-size:12.5px;color:var(--muted);user-select:none;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s}
+.seg button:hover,.cchip:hover{color:var(--ink)}
+.seg button[aria-pressed=true],.cchip[aria-pressed=true]{background:#fff;color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(24,27,32,.10),0 0 0 1px rgba(24,27,32,.05)}
+.seg button[aria-pressed=true]{color:var(--accent)}
+.cchip .cs-mark{width:18px;transition:opacity .15s}
+.cchip[aria-pressed=false] .cs-mark{opacity:.3}
+.cchip.c4[aria-pressed=true]{background:#e3f1ee;color:var(--accent);box-shadow:0 0 0 1px var(--accent-line)}
+.cchip:focus-visible,.seg button:focus-visible,.tri-btn:focus-visible,.help-btn:focus-visible,.sync-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sync-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--faint);font-size:11.5px;cursor:pointer;font-variant-numeric:tabular-nums}
+.sync-btn:hover{background:var(--sunk);color:var(--muted)}
+.sync-btn i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #0f766e22}
+.wb-gap{width:1px;height:22px;background:var(--line);flex:none}
 .layout{display:grid;grid-template-columns:220px minmax(0,1fr) 340px;height:calc(100vh - var(--shell-chrome-h, 136px))}
 .posts{border-left:1px solid var(--line);overflow:auto;background:var(--panel)}
 .posts .head{position:sticky;top:0;background:var(--panel);display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted);z-index:2}
@@ -79,9 +88,9 @@ button,input{font:inherit;color:inherit}
 .lab.cont{color:var(--faint);font-size:12px;direction:rtl}
 .lc .lab{overflow-wrap:anywhere;direction:ltr;text-align:right;unicode-bidi:plaintext}
 .help-wrap{position:relative}
-.tri-btn{height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);background:var(--panel);font-size:12.5px;font-weight:650;cursor:pointer}
-.tri-btn[aria-pressed=true]{background:var(--accent);color:#fff}
-.seg button[aria-pressed=true]{background:var(--accent)}
+.tri-btn{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 14px;border-radius:11px;border:1px solid var(--accent-line);color:var(--accent);background:var(--accent-soft);font-size:12.5px;font-weight:650;cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.tri-btn:hover{border-color:var(--accent)}
+.tri-btn[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 2px 8px #0f766e40}
 .tri-box{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:8px}
 .tri-h{font-weight:650;font-size:12.5px;color:var(--accent)}
 .tri-row{display:flex;flex-wrap:wrap;gap:5px}
@@ -94,7 +103,7 @@ button,input{font:inherit;color:inherit}
 .tri-form button{border:0;border-radius:6px;padding:6px 12px;background:var(--accent);color:#fff;cursor:pointer;font-size:12.5px}
 .tri-err{color:#c92a2a;font-size:12px;min-height:0}
 .tri-on .sn{cursor:copy}
-.help-btn{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:13px;color:var(--muted);line-height:1}
+.help-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:13px;color:var(--muted);line-height:1}
 .help-pop{position:absolute;top:32px;inset-inline-end:0;z-index:50;width:260px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0000001f;padding:10px 12px;font-size:12.5px;display:grid;gap:6px}
 .help-pop[hidden]{display:none}
 .help-pop .r{display:flex;gap:8px;align-items:center}
@@ -156,14 +165,14 @@ kbd{font:11px var(--font-mono,ui-monospace,monospace);border:1px solid var(--lin
 <div class="work-bar">
   <h1 id="pageTitle">مقایسهٔ کدگذاری‌ها</h1>
   <span class="spacer"></span>
-  <div id="coderChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+  <div class="tgroup" id="coderChips" role="group" aria-label="کدگذارها"></div>
   <div class="seg" role="group" aria-label="کدام بخش‌ها">
     <button type="button" data-mode="all" aria-pressed="true">همه</button>
     <button type="button" data-mode="shared" aria-pressed="false" title="فقط عبارت‌هایی که دو نفر یا بیشتر کد گذاشته‌اند">مشترک</button>
     <button type="button" data-mode="single" aria-pressed="false" title="فقط عبارت‌هایی که فقط یک نفر کد گذاشته">تک‌نفره</button>
   </div>
-  <button type="button" class="chip" id="syncBtn" title="داده‌ها مستقیم از پایگاه داده خوانده می‌شود؛ هر ۳۰ ثانیه و هر بار که به این زبانه برمی‌گردید خودکار به‌روز می‌شود">⟳ <span id="syncTxt">—</span></button>
-  <button type="button" class="tri-btn" id="triBtn" aria-pressed="false" hidden>جمع‌بندی «مثلث»</button>
+  <button type="button" class="sync-btn" id="syncBtn" title="هر ۳۰ ثانیه خودکار به‌روز می‌شود؛ برای به‌روزرسانی فوری بزنید"><i aria-hidden="true"></i><span id="syncTxt">—</span></button>
+  <button type="button" class="tri-btn" id="triBtn" aria-pressed="false" hidden><svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 14 13H2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M5.6 9.6h4.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>جمع‌بندی «مثلث»</button>
   <span class="help-wrap"><button type="button" class="help-btn" id="helpBtn" aria-expanded="false" aria-controls="helpPop" title="راهنما">?</button>
     <div class="help-pop" id="helpPop" hidden></div></span>
 </div>
@@ -228,7 +237,7 @@ function syncText(err) {
   const el = document.getElementById('syncTxt'); if (!el) return;
   if (err) { el.textContent = 'به‌روزرسانی نشد'; el.style.color = '#c92a2a'; return; }
   el.style.color = '';
-  el.textContent = 'به‌روز ' + new Date(lastAt).toLocaleTimeString('fa-IR', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  el.textContent = 'به‌روز ' + new Date(lastAt).toLocaleTimeString('fa-IR', { hour:'2-digit', minute:'2-digit' });
 }
 
 async function load() {
@@ -489,16 +498,15 @@ function renderSide(p) {
 
 function renderHelp() {
   const pop = document.getElementById('helpPop');
-  pop.innerHTML = D().coders.map(c => `<div class="r">${CS.nameTag(c.id, esc(c.name))}</div>`).join('') + '<hr>' +
+  pop.innerHTML = D().coders.map(c => `<div class="r">${CS.mark(c.id)}<span>${esc(c.name)}</span></div>`).join('') + '<hr>' +
     ['agree', 'partial', 'differ', 'one'].map(k => `<div class="r">${CS.badge(k)}</div>`).join('') +
     '<hr><div class="r" style="color:var(--muted)"><kbd>↑</kbd> <kbd>↓</kbd> پست قبلی و بعدی</div>';
 }
 
 function renderChips() {
   const el = document.getElementById('coderChips');
-  el.innerHTML = D().coders.map(c => `<span class="chip" role="button" tabindex="0" data-c="${c.id}" aria-pressed="${S.on.has(c.id)}">${CS.nameTag(c.id, esc(c.name))}</span>`).join('');
-  el.querySelectorAll('.chip').forEach(ch => ch.onclick = ch.onkeydown = e => {
-    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+  el.innerHTML = D().coders.map(c => `<button type="button" class="cchip c${c.id}" data-c="${c.id}" aria-pressed="${S.on.has(c.id)}" title="${S.on.has(c.id) ? 'پنهان کردن' : 'نمایش'} کدهای ${esc(c.name)}">${CS.mark(c.id)}${esc(c.name)}</button>`).join('');
+  el.querySelectorAll('.cchip').forEach(ch => ch.onclick = e => {
     e.preventDefault(); const id = Number(ch.dataset.c); S.on.has(id) ? S.on.delete(id) : S.on.add(id); S.sel = null; render();
   });
 }

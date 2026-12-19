@@ -27,9 +27,13 @@ a{color:inherit}
 .spacer{flex:1}
 
 @media (max-width:639px){:root{--nav-h:50px}.work-bar{padding:6px 12px;gap:6px}}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
-.tab{display:inline-flex;align-items:center;gap:7px;padding:4px 13px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:13px;text-decoration:none}
-.tab[aria-current=true]{border-color:var(--cc);background:var(--sunk,#f1efe9);font-weight:650}
+.tabs{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--sunk,#f1efe9);border:1px solid var(--line);border-radius:11px;flex-wrap:wrap}
+.tab{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 12px;border-radius:8px;cursor:pointer;font-size:12.5px;color:var(--muted,#5f6672);text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+.tab:hover{color:var(--ink)}
+.tab .cs-mark{width:18px}
+.tab[aria-current=false] .cs-mark{opacity:.35}
+.tab[aria-current=true]{background:#fff;color:var(--ink);font-weight:650;box-shadow:0 1px 2px rgba(24,27,32,.10),0 0 0 1px rgba(24,27,32,.05)}
+.tab.c4[aria-current=true]{background:#e3f1ee;color:#0f766e}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:12.5px}
 main{max-width:1180px;margin:0 auto;padding:22px 20px 80px}
@@ -40,10 +44,13 @@ main{max-width:1180px;margin:0 auto;padding:22px 20px 80px}
 .stat b{color:var(--ink);font-size:16px;margin-inline-end:5px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
 .tools input[type=search]{flex:1;min-width:200px;max-width:380px;border:1px solid var(--line);border-radius:7px;padding:6px 11px;background:var(--panel)}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel)}
-.seg button{border:0;background:none;padding:5px 11px;cursor:pointer;font-size:12.5px;color:var(--muted)}
-.seg button+button{border-inline-start:1px solid var(--line)}
-.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg{display:inline-flex;align-items:center;gap:2px;padding:3px;background:var(--sunk,#f1efe9);border:1px solid var(--line);border-radius:11px}
+.seg button{border:0;background:none;height:28px;padding:0 12px;border-radius:8px;cursor:pointer;font-size:12.5px;color:var(--muted)}
+.seg button:hover{color:var(--ink)}
+.sync-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--faint,#8b919c);font-size:11.5px;cursor:pointer;font-variant-numeric:tabular-nums}
+.sync-btn:hover{background:var(--sunk,#f1efe9)}
+.sync-btn i{width:7px;height:7px;border-radius:50%;background:#0f766e;box-shadow:0 0 0 3px #0f766e22}
+.seg button[aria-pressed=true]{background:#fff;color:#0f766e;font-weight:650;box-shadow:0 1px 2px rgba(24,27,32,.10),0 0 0 1px rgba(24,27,32,.05)}
 /* overview map */
 .map{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:26px;overflow:hidden}
 .map h3{margin:0 0 10px;font-size:13.5px}
@@ -92,7 +99,7 @@ mark{background:#fde68a;color:inherit;border-radius:2px}
   <h1 id="pageTitle">نقشهٔ کدها</h1>
   <span class="spacer"></span>
   <div class="tabs" id="tabs" role="tablist" aria-label="کدگذار"></div>
-  <button type="button" class="chip" id="syncBtn" title="داده‌ها مستقیم از پایگاه داده خوانده می‌شود؛ هر ۳۰ ثانیه و هر بار که به این زبانه برمی‌گردید خودکار به‌روز می‌شود">⟳ <span id="syncTxt">—</span></button>
+  <button type="button" class="sync-btn" id="syncBtn" title="هر ۳۰ ثانیه خودکار به‌روز می‌شود؛ برای به‌روزرسانی فوری بزنید"><i aria-hidden="true"></i><span id="syncTxt">—</span></button>
 </div>
 <main id="app"><div class="center empty">در حال بارگذاری…</div></main>
 
@@ -183,7 +190,7 @@ async function refresh(force) {
 function syncText(err) {
   const el = document.getElementById('syncTxt');
   if (err) { el.textContent = 'به‌روزرسانی نشد'; el.style.color = '#c92a2a'; return; }
-  el.style.color = ''; el.textContent = 'به‌روز ' + new Date(lastAt).toLocaleTimeString('fa-IR', { hour:'2-digit', minute:'2-digit', second:'2-digit' });
+  el.style.color = ''; el.textContent = 'به‌روز ' + new Date(lastAt).toLocaleTimeString('fa-IR', { hour:'2-digit', minute:'2-digit'});
 }
 setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastAt > 5000) refresh(); });
@@ -211,7 +218,7 @@ function groups(codes) {
 
 function render() {
   const D = S.data; if (!D) return;
-  document.getElementById('tabs').innerHTML = D.coders.map(c => `<a class="tab" role="tab" href="#c=${c.id}" aria-current="${c.id === S.coder}" style="--cc:#181b20">${CS.nameTag(c.id, esc(c.name))}</a>`).join('');
+  document.getElementById('tabs').innerHTML = D.coders.map(c => `<a class="tab c${c.id}" role="tab" href="#c=${c.id}" aria-current="${c.id === S.coder}">${CS.mark(c.id)}${esc(c.name)}</a>`).join('');
   const coder = D.coders.find(c => c.id === S.coder);
   if (!coder) { app.innerHTML = '<p class="empty">کدگذاری پیدا نشد.</p>'; return; }
   const all = D.codes.filter(c => c.coder_id === S.coder);

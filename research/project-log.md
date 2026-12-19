@@ -1284,3 +1284,15 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Agreement badges are still computed per sentence.
 
 **Verification:** `web/coding` tests pass (11). Playwright at 390px and 1280px with mocked data. The mocked case was Morteza coding four sentences separately and Iman coding them as one highlight. It shows one row "۱–۴" with "۴ تکه · جمله ۱–۴" for Morteza and "جمله ۱–۴" for Iman.
+
+**Same PR, toolbar polish (Kaveh: "cleaner, more graphic toolbar buttons"; then check everything once):**
+- Compare and code map toolbars now use one style:
+  - Coder toggles, mode filter and code-map tabs are segmented groups (a sunken track with a white active pill). Each coder pill shows its mark swatch and name; an off coder's swatch fades; «مثلث» active is green.
+  - The «جمع‌بندی «مثلث»» toggle is a green button with an icon.
+  - The sync status is a small text with a green dot.
+  - Active filters use the accent green instead of black.
+- Full check with Playwright at 1280px and 390px, with no page errors:
+  - compare: modes, coder toggles, Triangle add and remove, help popover
+  - code map: coder tabs
+  - Studio: home cards and the code picker
+- Tests: Studio (31) and `web/coding` (11) pass.
