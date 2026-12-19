@@ -36,28 +36,36 @@ body{
 }
 button,input{font:inherit;color:inherit}
 
-/* Toolbar */
+/* Ultra-slim single-line iconic toolbar (gives maximum space to the visual!) */
 .toolbar{
   flex:none;
   display:flex;
   align-items:center;
-  gap:8px;
-  flex-wrap:wrap;
-  padding:8px 16px;
+  gap:5px;
+  flex-wrap:nowrap;
+  height:42px;
+  padding:0 12px;
   background:var(--subbar);
   border-bottom:1px solid var(--line);
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
   z-index:20;
 }
+.toolbar::-webkit-scrollbar{display:none}
+.toolbar>*{flex:none}
+.tb-div{width:1px;height:18px;background:var(--line);margin:0 2px;flex:none}
 .seg{
-  display:inline-flex;align-items:center;gap:2px;padding:3px;
-  background:var(--sunk);border:1px solid var(--line);border-radius:10px;
+  display:inline-flex;align-items:center;gap:1px;padding:2px;
+  background:var(--sunk);border:1px solid var(--line);border-radius:9px;
 }
 .seg button{
-  display:inline-flex;align-items:center;gap:6px;
-  height:28px;padding:0 11px;border:0;border-radius:7px;
-  background:transparent;color:var(--muted);font-size:12.5px;
+  display:inline-flex;align-items:center;gap:4px;
+  height:26px;padding:0 8px;border:0;border-radius:6px;
+  background:transparent;color:var(--muted);font-size:11.5px;
   cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s;
 }
+.seg button svg{width:13px;height:13px;flex:none;display:block}
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed="true"]{
   background:#fff;color:var(--ink);font-weight:650;
@@ -65,40 +73,51 @@ button,input{font:inherit;color:inherit}
 }
 .seg.views button[aria-pressed="true"],
 .seg.coders button[aria-pressed="true"]{color:var(--accent)}
-.seg button .cs-mark{width:18px;transition:opacity .15s}
+.seg button .cs-mark{width:14px;transition:opacity .15s}
 .seg button[aria-pressed="false"] .cs-mark{opacity:.28}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
 .btn{
-  display:inline-flex;align-items:center;gap:5px;
-  height:34px;padding:0 11px;border:1px solid var(--line);
-  border-radius:9px;background:var(--panel);font-size:12.5px;
-  cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  height:30px;padding:0 8px;border:1px solid var(--line);
+  border-radius:8px;background:var(--panel);font-size:11.5px;color:var(--muted);
+  cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;
 }
-.btn:hover{background:var(--sunk)}
+.btn.ic{width:30px;padding:0}
+.btn svg{width:14px;height:14px;display:block}
+.btn:hover{background:var(--sunk);color:var(--ink)}
 .btn[aria-pressed="true"]{
   background:var(--accent-soft);border-color:var(--accent-line);
   color:var(--accent);font-weight:650;
 }
 .search{
-  height:34px;width:170px;padding:0 10px;
-  border:1px solid var(--line);border-radius:9px;
-  background:var(--panel);font-size:12.5px;outline:none;
+  height:30px;width:118px;padding:0 9px;
+  border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);font-size:11.5px;outline:none;
+  transition:width .2s,border-color .15s;
 }
-.search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,118,110,.1)}
-.spacer{flex:1}
+.search:focus{width:160px;border-color:var(--accent);box-shadow:0 0 0 2px rgba(15,118,110,.1)}
+.spacer{flex:1;min-width:4px}
+
+/* Bottom-start corner utility pair: Help (?) + Sync (↻) */
+.corner-tools{
+  position:absolute;bottom:14px;inset-inline-start:14px;z-index:12;
+  display:flex;align-items:center;gap:6px;
+}
 .sync-btn{
-  display:inline-flex;align-items:center;justify-content:center;gap:5px;
-  height:32px;min-width:32px;padding:0 8px;
-  border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);
-  font-size:11px;cursor:pointer;position:relative;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;padding:0;
+  border:1px solid var(--line);border-radius:999px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:var(--muted);cursor:pointer;position:relative;flex:none;
+  box-shadow:0 2px 8px rgba(24,27,32,.05);
   transition:background .15s,border-color .15s,color .15s;
 }
-.sync-btn:hover{background:var(--sunk);border-color:var(--line);color:var(--ink)}
-.sync-btn svg{width:15px;height:15px;display:block;flex:none}
+.sync-btn:hover{background:#fff;border-color:var(--accent-line);color:var(--accent)}
+.sync-btn svg{width:14px;height:14px;display:block}
 .sync-btn.spinning svg{animation:spinSync .75s linear infinite}
 .sync-dot{
   width:7px;height:7px;border-radius:50%;background:#0f766e;
-  box-shadow:0 0 0 2px #fff;position:absolute;top:5px;inset-inline-start:5px;
+  box-shadow:0 0 0 1.5px #fff;position:absolute;top:1px;inset-inline-start:1px;
 }
 .sync-btn.err .sync-dot{background:#b91c1c}
 @keyframes spinSync{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
@@ -116,53 +135,14 @@ button,input{font:inherit;color:inherit}
 @media (max-width:960px){
   .workspace{display:flex;flex-direction:column;position:relative;overflow:hidden}
   .stage{flex:1 1 auto;min-height:0;width:100%}
-  /* Clean zero-scroll 1-row main bar + collapsible filter tray */
-  .toolbar{
-    padding:6px 10px;gap:6px;flex-direction:column;align-items:stretch;
-  }
-  .tb-main{
-    display:flex;align-items:center;gap:6px;width:100%;
-  }
-  .tb-main .seg.views{flex:1;justify-content:space-between}
-  .tb-main .seg.views button{flex:1;justify-content:center;padding:0 8px}
-  .filter-toggle{
-    display:inline-flex;align-items:center;gap:4px;
-    height:32px;padding:0 9px;border:1px solid var(--line);border-radius:9px;
-    background:var(--panel);font-size:12px;color:var(--muted);cursor:pointer;flex:none;
-  }
-  .filter-toggle[aria-expanded="true"]{
-    background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:650;
-  }
-  .tb-more{
-    display:none;flex-wrap:wrap;align-items:center;gap:6px;
-    padding-top:6px;border-top:1px solid var(--line);
-  }
-  .toolbar.open .tb-more{display:flex}
+  .toolbar{height:40px;padding:0 8px;gap:4px}
+  .seg button{height:24px;padding:0 7px;font-size:11px}
+  .btn{height:28px;padding:0 7px;font-size:11px}
+  .btn.ic{width:28px;padding:0}
+  .search{width:96px;height:28px;font-size:11px}
+  .search:focus{width:130px}
   .spacer{display:none}
-  .search{flex:1;min-width:110px;width:auto;height:32px}
-  .btn{height:30px;padding:0 9px;font-size:11.5px}
-  .seg button{height:26px;padding:0 9px;font-size:11.5px}
-
-  /* Compact frameless strip above stage (zero overlap on canvas) */
-  .legend-top{
-    position:relative;top:0;inset-inline-start:0;inset-inline-end:0;
-    flex-direction:row;align-items:center;flex-wrap:nowrap;
-    max-width:none;width:100%;
-    padding:5px 10px;gap:8px;
-    border-bottom:1px solid var(--line);
-    background:rgba(250,248,245,.94);
-    overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-    z-index:10;
-  }
-  .legend-top::-webkit-scrollbar{display:none}
-  .legend-sub{display:none}
-  .legend-sep{width:1px;height:12px;margin:0 2px;flex:none}
-  .legend-row{
-    flex:none;padding:2px 3px;font-size:10.5px;text-shadow:none;gap:5px;
-  }
-  .legend-row .lbl{max-width:110px}
-
-  .help-btn{bottom:12px;inset-inline-start:10px;width:32px;height:32px}
+  .corner-tools{bottom:12px;inset-inline-start:10px}
   .help-pop{bottom:50px;inset-inline-start:10px}
   .zoom-pad{bottom:12px;inset-inline-end:10px;gap:6px}
   .zoom-pad button{width:34px;height:34px;font-size:16px}
@@ -248,9 +228,8 @@ canvas#c3d{display:block;width:100%;height:100%}
 .legend-row.dim{opacity:.28}
 .legend-row .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* Single minimal help "?" button replacing bulky hint pills */
+/* Single minimal help "?" button inside corner-tools */
 .help-btn{
-  position:absolute;bottom:14px;inset-inline-start:14px;z-index:12;
   width:30px;height:30px;border-radius:999px;
   border:1px solid var(--line);background:rgba(255,255,255,.88);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
@@ -393,44 +372,44 @@ canvas#c3d{display:block;width:100%;height:100%}
 <div id="app-shell-root"></div>
 
 <div class="toolbar" id="toolbar">
-  <div class="tb-main">
-    <div class="seg views" role="group" aria-label="نوع نمایش" id="viewBtns">
-      <button type="button" data-v="3d" aria-pressed="true" title="فضای سه‌بعدی قابل چرخش">سه‌بعدی</button>
-      <button type="button" data-v="2d" aria-pressed="false" title="گراف شبکه‌ای دوبعدی">شبکه</button>
-      <button type="button" data-v="sankey" aria-pressed="false" title="نمودار جریان بین موضوعات و کدگذارها">جریان</button>
-    </div>
-    <button type="button" class="filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="tbMore">فیلتر</button>
-    <button type="button" class="sync-btn" id="syncBtn" title="هم‌گام‌سازی خودکار (هر ۳۰ ثانیه) — کلیک برای به‌روزرسانی فوری" aria-label="به‌روزرسانی خودکار">
-      <span class="sync-dot" aria-hidden="true"></span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-        <path d="M3 3v5h5"/>
-        <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-        <path d="M16 16h5v5"/>
-      </svg>
+  <div class="seg views" role="group" aria-label="نوع نمایش" id="viewBtns">
+    <button type="button" data-v="3d" aria-pressed="true" title="فضای سه‌بعدی قابل چرخش">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+      <span>سه‌بعدی</span>
+    </button>
+    <button type="button" data-v="2d" aria-pressed="false" title="گراف شبکه‌ای دوبعدی">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8M8.5 6h7"/></svg>
+      <span>شبکه</span>
+    </button>
+    <button type="button" data-v="sankey" aria-pressed="false" title="نمودار جریان بین موضوعات و کدگذارها">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4c4 0 4 6 8 6h4M4 12h16M4 18h4c4 0 4-6 8-6h4"/></svg>
+      <span>جریان</span>
     </button>
   </div>
 
-  <div class="tb-more" id="tbMore">
-    <div class="seg coders" role="group" aria-label="کدگذارها" id="coderBtns"></div>
+  <span class="tb-div" aria-hidden="true"></span>
+  <div class="seg coders" role="group" aria-label="کدگذارها" id="coderBtns"></div>
+  <span class="tb-div" aria-hidden="true"></span>
 
-    <div class="seg" role="group" aria-label="نحوهٔ نمایش رنگ و طرح" id="colorBtns">
-      <button type="button" data-m="both" aria-pressed="true" title="رنگ حوزهٔ موضوعی + طرح حلقهٔ کدگذار">ترکیبی</button>
-      <button type="button" data-m="cluster" aria-pressed="false" title="فقط رنگ حوزه‌های موضوعی">موضوعی</button>
-      <button type="button" data-m="pattern" aria-pressed="false" title="طیف خاکستری و الگوی هر کدگذار">کدگذار</button>
-    </div>
-
-    <div class="seg" role="group" aria-label="دامنهٔ کدها" id="scopeBtns">
-      <button type="button" data-s="core" aria-pressed="true" title="کدهای با حداقل ۲ استفاده">پرتکرار</button>
-      <button type="button" data-s="all" aria-pressed="false" title="نمایش همهٔ کدها">همه</button>
-    </div>
-
-    <input type="search" class="search" id="searchInput" placeholder="جست‌وجو…" aria-label="جست‌وجوی کد">
-
-    <button type="button" class="btn" id="spinBtn" aria-pressed="true" title="چرخش آرام خودکار">چرخش</button>
-    <button type="button" class="btn" id="resetBtn" title="بازگشت به نمای اولیه">بازنشانی</button>
-    <span class="spacer"></span>
+  <div class="seg" role="group" aria-label="نحوهٔ نمایش رنگ و طرح" id="colorBtns">
+    <button type="button" data-m="both" aria-pressed="true" title="رنگ حوزهٔ موضوعی + طرح حلقهٔ کدگذار">ترکیبی</button>
+    <button type="button" data-m="cluster" aria-pressed="false" title="فقط رنگ حوزه‌های موضوعی">موضوعی</button>
+    <button type="button" data-m="pattern" aria-pressed="false" title="طیف خاکستری و الگوی هر کدگذار">کدگذار</button>
   </div>
+
+  <div class="seg" role="group" aria-label="دامنهٔ کدها" id="scopeBtns">
+    <button type="button" data-s="core" aria-pressed="true" title="کدهای با حداقل ۲ استفاده">پرتکرار</button>
+    <button type="button" data-s="all" aria-pressed="false" title="نمایش همهٔ کدها">همه</button>
+  </div>
+
+  <span class="spacer"></span>
+  <input type="search" class="search" id="searchInput" placeholder="جست‌وجو…" aria-label="جست‌وجوی کد">
+  <button type="button" class="btn ic" id="spinBtn" aria-pressed="true" title="چرخش آرام خودکار" aria-label="چرخش آرام">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+  </button>
+  <button type="button" class="btn ic" id="resetBtn" title="بازنشانی نما" aria-label="بازنشانی نما">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+  </button>
 </div>
 
 <div class="workspace" style="position:relative">
@@ -449,7 +428,18 @@ canvas#c3d{display:block;width:100%;height:100%}
       <svg id="graph2dSvg" role="img" aria-label="گراف دوبعدی ارتباط کدها"></svg>
     </div>
     <div class="legend-top" id="legendBox"></div>
-    <button type="button" class="help-btn" id="helpBtn" aria-expanded="false" aria-label="راهنما" title="راهنما">؟</button>
+    <div class="corner-tools">
+      <button type="button" class="help-btn" id="helpBtn" aria-expanded="false" aria-label="راهنما" title="راهنما">؟</button>
+      <button type="button" class="sync-btn" id="syncBtn" title="هم‌گام‌سازی خودکار (هر ۳۰ ثانیه) — کلیک برای به‌روزرسانی فوری" aria-label="به‌روزرسانی خودکار">
+        <span class="sync-dot" aria-hidden="true"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+      </button>
+    </div>
     <div class="help-pop" id="helpPop" role="dialog" aria-label="راهنمای فضای کدها"></div>
     <div class="zoom-pad">
       <button type="button" id="zIn" title="نزدیک‌تر" aria-label="نزدیک‌تر">+</button>
@@ -474,9 +464,7 @@ canvas#c3d{display:block;width:100%;height:100%}
 <script>
 SaintimentShell.mount('#app-shell-root', {
   active: 'space',
-  codingSubnav: false,
-  logout: location.pathname.startsWith('/code-80') ? '/api/coding-80/logout' : '/api/coding/logout',
-  onLoggedOut: function () { location.assign(location.pathname.startsWith('/code-80') ? '/code-80/' : '/code/'); }
+  codingSubnav: false
 });
 </script>
 <script>
@@ -1516,12 +1504,6 @@ document.getElementById('resetBtn').onclick = doReset;
 document.getElementById('zReset').onclick = doReset;
 document.getElementById('zIn').onclick = () => { if (S.view === '2d') { G2D.k = Math.min(3.2, G2D.k * 1.2); render2DGraph(); } else CAM.targetDist = Math.max(420, CAM.targetDist - 120); };
 document.getElementById('zOut').onclick = () => { if (S.view === '2d') { G2D.k = Math.max(0.35, G2D.k / 1.2); render2DGraph(); } else CAM.targetDist = Math.min(1450, CAM.targetDist + 120); };
-document.getElementById('filterToggle').onclick = e => {
-  const tb = document.getElementById('toolbar');
-  const open = tb.classList.toggle('open');
-  e.currentTarget.setAttribute('aria-expanded', String(open));
-  setTimeout(() => { resize(); if (S.view === '2d') render2DGraph(); if (S.view === 'sankey') renderSankey(); }, 60);
-};
 document.getElementById('helpBtn').onclick = e => {
   e.stopPropagation();
   const hp = document.getElementById('helpPop');
