@@ -1403,20 +1403,43 @@ function renderSankey() {
   for (const lk of rawLinks) { lSum[lk.from] = (lSum[lk.from] || 0) + lk.value; rSum[lk.to] = (rSum[lk.to] || 0) + lk.value; }
 
   const sortedLinks = rawLinks.slice().sort((a, b) => (lPos.get(a.from).y - lPos.get(b.from).y) || (rPos.get(a.to).y - rPos.get(b.to).y));
-  const defs = [], ribbonEls = [];
+  // Shared SVG pattern overlays for Sankey ribbons (unifying 3D sphere textures with Flow view!)
+  const defs = [
+    // ایمان (2): crisp horizontal 0° dashed stripes
+    `<pattern id="skPat2" width="16" height="8" patternUnits="userSpaceOnUse">
+      <line x1="2" y1="4" x2="10" y2="4" stroke="#FFFDF9" stroke-opacity="0.58" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="2" y1="5.1" x2="10" y2="5.1" stroke="#000000" stroke-opacity="0.14" stroke-width="0.7" stroke-linecap="round"/>
+    </pattern>`,
+    // کاوه (3): steep -55° diagonal flowing wave pattern
+    `<pattern id="skPat3" width="14" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-55)">
+      <path d="M0 5 Q3.5 1.5 7 5 T14 5" fill="none" stroke="#FFFDF9" stroke-opacity="0.62" stroke-width="1.25" stroke-linecap="round"/>
+      <path d="M0 6.2 Q3.5 2.7 7 6.2 T14 6.2" fill="none" stroke="#000000" stroke-opacity="0.14" stroke-width="0.7" stroke-linecap="round"/>
+    </pattern>`,
+    // مثلث (4): delicate architectural diamond lattice
+    `<pattern id="skPat4" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 4 L4 0 L8 4 L4 8 Z" fill="none" stroke="#FFFDF9" stroke-opacity="0.45" stroke-width="0.8"/>
+    </pattern>`,
+  ];
+  const ribbonEls = [];
   sortedLinks.forEach((lk, idx) => {
     const L = lPos.get(lk.from), R = rPos.get(lk.to);
     if (!L || !R) return;
     const hL = (lk.value / (lSum[lk.from] || 1)) * L.h;
     const hR = (lk.value / (rSum[lk.to] || 1)) * R.h;
-    const th = Math.max(2, Math.min(hL, hR) * 0.92);
-    const y1 = L.y + L.offset + hL / 2, y2 = R.y + R.offset + hR / 2;
+    const padL = hL * 0.04, padR = hR * 0.04;
+    const y1t = L.y + L.offset + padL, y1b = L.y + L.offset + hL - padL;
+    const y2t = R.y + R.offset + padR, y2b = R.y + R.offset + hR - padR;
     L.offset += hL; R.offset += hR;
     const gid = `skg_${idx}`;
-    defs.push(`<linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${lk.color}" stop-opacity="0.64"/><stop offset="55%" stop-color="${lk.color}" stop-opacity="0.40"/><stop offset="100%" stop-color="${lk.color}" stop-opacity="0.22"/></linearGradient>`);
+    defs.push(`<linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${lk.color}" stop-opacity="0.72"/><stop offset="55%" stop-color="${lk.color}" stop-opacity="0.50"/><stop offset="100%" stop-color="${lk.color}" stop-opacity="0.34"/></linearGradient>`);
     const x1 = leftX + barW, x2 = rightX, cx = (x1 + x2) / 2;
-    const op = !sankeyHover || sankeyHover === lk.from || sankeyHover === lk.to ? (sankeyHover ? 0.92 : 0.72) : 0.08;
-    ribbonEls.push(`<path class="sankey-ribbon" data-lbl="${esc(lk.label)}" data-coder="${esc(CODER_NAMES[lk.coderId] || '')}" data-val="${lk.value}" d="M${x1},${y1.toFixed(1)} C${cx},${y1.toFixed(1)} ${cx},${y2.toFixed(1)} ${x2},${y2.toFixed(1)}" fill="none" stroke="url(#${gid})" stroke-width="${th.toFixed(1)}" opacity="${op}"/>`);
+    const op = !sankeyHover || sankeyHover === lk.from || sankeyHover === lk.to ? (sankeyHover ? 0.96 : 0.86) : 0.08;
+    const dPath = `M${x1},${y1t.toFixed(1)} C${cx},${y1t.toFixed(1)} ${cx},${y2t.toFixed(1)} ${x2},${y2t.toFixed(1)} L${x2},${y2b.toFixed(1)} C${cx},${y2b.toFixed(1)} ${cx},${y1b.toFixed(1)} ${x1},${y1b.toFixed(1)} Z`;
+    const patOverlay = (lk.coderId === 2 || lk.coderId === 3 || lk.coderId === 4)
+      ? `<path d="${dPath}" fill="url(#skPat${lk.coderId})" pointer-events="none"/>`
+      : '';
+    ribbonEls.push(`<g class="sankey-ribbon" data-lbl="${esc(lk.label)}" data-coder="${esc(CODER_NAMES[lk.coderId] || '')}" data-val="${lk.value}" opacity="${op}">
+      <path d="${dPath}" fill="url(#${gid})"/>${patOverlay}</g>`);
   });
 
   const leftEls = [...lPos.values()].map(it => {
@@ -1426,10 +1449,15 @@ function renderSankey() {
     <text x="${it.x - 10}" y="${(it.y + it.h / 2).toFixed(1)}" text-anchor="end" dominant-baseline="middle" font-size="${isNarrow ? 10 : (S.sankeyMode === 'clusters' ? 11.5 : 10.5)}" font-weight="${S.sankeyMode === 'clusters' ? 650 : 500}" fill="#181b20" direction="ltr">${esc(lblText)}</text>
     <text x="${it.x + barW / 2}" y="${(it.y + it.h / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#fff" style="${it.h < 18 || isNarrow ? 'display:none' : ''}">${fa(it.value)}</text></g>`;
   }).join('');
-  const rightEls = [...rPos.values()].map(it => `<g class="sankey-node" data-key="${it.key}" opacity="${!sankeyHover || sankeyHover === it.key ? 1 : 0.25}">
-    <rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="${it.color}"/>
+  const rightEls = [...rPos.values()].map(it => {
+    const barPat = (it.coderId === 2 || it.coderId === 3 || it.coderId === 4)
+      ? `<rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="url(#skPat${it.coderId})" pointer-events="none"/>`
+      : '';
+    return `<g class="sankey-node" data-key="${it.key}" opacity="${!sankeyHover || sankeyHover === it.key ? 1 : 0.25}">
+    <rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="${it.color}"/>${barPat}
     <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 - 7).toFixed(1)}" text-anchor="start" direction="ltr" dominant-baseline="middle" font-size="${isNarrow ? 12 : 13.5}" font-weight="700" fill="#181b20">${esc(it.label)}</text>
-    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 + 10).toFixed(1)}" text-anchor="start" direction="ltr" dominant-baseline="middle" font-size="${isNarrow ? 9.5 : 10.5}" fill="#5f6672">${fa(it.value)} هایلایت</text></g>`).join('');
+    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 + 10).toFixed(1)}" text-anchor="start" direction="ltr" dominant-baseline="middle" font-size="${isNarrow ? 9.5 : 10.5}" fill="#5f6672">${fa(it.value)} هایلایت</text></g>`;
+  }).join('');
   svg.innerHTML = `<defs>${defs.join('')}</defs><text x="${leftX}" y="38" text-anchor="end" direction="ltr" font-size="11.5" font-weight="700" fill="#8b919c">${S.sankeyMode === 'clusters' ? 'حوزه‌های موضوعی' : 'کدهای پرکاربرد'}</text><text x="${rightX + barW}" y="38" text-anchor="end" direction="ltr" font-size="11.5" font-weight="700" fill="#8b919c">کدگذارها</text>${ribbonEls.join('')}${leftEls}${rightEls}`;
 
   svg.querySelectorAll('.sankey-node').forEach(el => {
