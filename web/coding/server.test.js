@@ -15,6 +15,7 @@ const indexHtml = readFileSync(new URL('./public/index.html', import.meta.url), 
 const compareHtml = readFileSync(new URL('./public/compare.html', import.meta.url), 'utf8');
 const codesHtml = readFileSync(new URL('./public/codes.html', import.meta.url), 'utf8');
 const spaceHtml = readFileSync(new URL('./public/space.html', import.meta.url), 'utf8');
+const codebookHtml = readFileSync(new URL('./public/codebook.html', import.meta.url), 'utf8');
 
 function listen() {
   const server = http.createServer(app);
@@ -278,4 +279,40 @@ test('review desk («جمع‌بندی») is served on both bases and linked as 
       assert.match(await res.text(), /جمع‌بندی «مثلث»/);
     }
   });
+});
+
+test('stage 5 codebook: page served on /code-80/codebook, tab order 5 codebook then 6 space', async () => {
+  const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
+  assert.match(shellJs, /key: 'book', num: '۵', label: 'دفترچهٔ کد'[^\n]*href: '\/code-80\/codebook'/);
+  assert.match(shellJs, /key: 'space', num: '۶'/);
+  assert.match(codebookHtml, /codingSubnav:\s*false/);
+  assert.match(codebookHtml, /\/api\/coding-80/);
+  assert.match(codebookHtml, /Inclusion or\/and Exclusion Criteria/);
+  await withServer(async base => {
+    const page = await fetch(`${base}/code-80/codebook`);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /دفترچهٔ کد/);
+  });
+});
+
+test('codebook API: needs a session, exists only on Stage 4, validates the body', async () => {
+  await withServer(async base => {
+    assert.equal((await fetch(`${base}/api/coding-80/codebook`)).status, 401);
+    const cookie = await loginCookie(base, '/api/coding-80');
+    assert.equal((await fetch(`${base}/api/coding/codebook`, { headers: { cookie } })).status, 404);
+    const bad = await fetch(`${base}/api/coding-80/codebook/7`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ colour: 'x' }),
+    });
+    assert.equal(bad.status, 400);
+  });
+});
+
+test('codebook text helpers: pick only known fields, merge keeps target text and fills gaps', async () => {
+  const { pickCodebookFields, mergeCodebookText } = await import('./server.js');
+  assert.deepEqual(pickCodebookFields({ description: '  a\r\nb ', foo: 1, example: null }), { description: 'a\nb' });
+  assert.equal(pickCodebookFields({ notes: 'x'.repeat(5000) }).notes.length, 4000);
+  assert.deepEqual(
+    mergeCodebookText({ description: 'T', inclusion: '', exclusion: '', example: '', notes: 'n' }, { description: 'S', inclusion: 'I', exclusion: '', example: 'E', notes: '' }),
+    { description: 'T', inclusion: 'I', exclusion: '', example: 'E', notes: 'n' },
+  );
 });

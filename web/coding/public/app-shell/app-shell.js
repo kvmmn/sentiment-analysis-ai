@@ -12,7 +12,8 @@
     { key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
     { key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/', stage: 3 },
     { key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/', stage: 4 },
-    { key: 'space', num: '۵', label: 'فضای کدها', shortLabel: 'فضا', href: '/code-80/space', experimental: true },
+    { key: 'book', num: '۵', label: 'دفترچهٔ کد', shortLabel: 'دفترچه', href: '/code-80/codebook' },
+    { key: 'space', num: '۶', label: 'فضای کدها', shortLabel: 'فضا', href: '/code-80/space', experimental: true },
   ];
 
   var SUB = [
@@ -43,6 +44,7 @@
     if (p === '/hub' || p === '/') return 'hub';
     if (p === '/kept') return 'kept';
     if (p === '/swipe') return 'swipe';
+    if (p.indexOf('/code-80/codebook') === 0 || p.indexOf('/code/codebook') === 0) return 'book';
     if (p.indexOf('/code-80/space') === 0 || p.indexOf('/code/space') === 0) return 'space';
     if (p.indexOf('/code-80') === 0) return 'code80';
     if (p.indexOf('/code') === 0) return 'code';
