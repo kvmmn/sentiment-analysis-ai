@@ -44,6 +44,20 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 .prog .pb{flex:1;height:4px;border-radius:9px;background:var(--sunk);overflow:hidden}
 .prog .pb i{display:block;height:100%;background:var(--accent)}
 .prog.done{color:var(--accent);font-weight:600}
+.plist button.is-out .sid,.plist button.is-out .bars{opacity:.45}
+.plist button.is-out .sid{text-decoration:line-through}
+.prog.out{color:#9a3b3b;font-weight:600}
+/* post relevance («ربط») — a post-level call made once, before passages */
+.rel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px}
+.rel .q{font-size:12.5px;color:var(--muted);margin-inline-end:4px}
+.rel button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.rel button:hover{border-color:var(--faint)}
+.rel button.yes[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.rel button.no[aria-pressed=true]{background:#9a3b3b;border-color:#9a3b3b;color:#fff}
+.rel button[aria-pressed=true] kbd{background:#ffffff22;color:#fff;border-color:#ffffff55}
+.rel .who{font-size:11.5px;color:var(--faint)}
+.outcard{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-color:#e6c9c9;background:#fbf5f5}
+.outcard b{color:#9a3b3b}
 
 .main{overflow:auto;padding:18px 28px 80px}
 .wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
@@ -113,6 +127,7 @@ details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%);
   mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%)}
 .postv.is-open .ptext{max-height:none;-webkit-mask-image:none;mask-image:none}
+.postv.is-out .ptext{color:#5f646c;padding-top:22px}
 .postv .near{color:#80858e}
 .postv .pzm{cursor:pointer;border-bottom:1px dotted #d2d4d8;border-radius:2px}
 .postv .pzm:hover{color:#80858e;background:var(--sunk)}
@@ -219,7 +234,7 @@ function showLogin(msg) {
 
 // ---------- data
 let lastSig = '', lastAt = 0, busy = false;
-const sig = d => JSON.stringify([d.posts.length, d.codes, d.highlights]);
+const sig = d => JSON.stringify([d.posts.length, d.codes, d.highlights, (d.post_status || []).map(r => [r.coder_id, r.sample_id, r.relevance || null])]);
 function syncText(err) {
   const el = document.getElementById('syncTxt'); if (!el) return;
   if (err) { el.textContent = 'به‌روزرسانی نشد'; el.style.color = '#c92a2a'; return; }
@@ -235,10 +250,15 @@ function prepare(d) {
     if (!byPost.has(h.sample_id)) byPost.set(h.sample_id, []);
     byPost.get(h.sample_id).push(h);
   }
-  S.data = { coders, codes, posts:d.posts, byPost };
+  const rel = new Map((d.post_status || []).filter(r => num(r.coder_id) === TRI && r.relevance).map(r => [r.sample_id, r.relevance]));
+  S.data = { coders, codes, posts:d.posts, byPost, rel };
   for (const p of d.posts) { p._P = paras(p.post_text); p._pz = null; }
   for (const p of d.posts) { p._stats = stats(p); }
 }
+const relOf = p => D().rel.get(p.sample_id) || null;
+const isOut = p => relOf(p) === 'not_relevant';
+// a post still needs the Triangle when it is not marked irrelevant and has open passages
+const needsWork = p => !isOut(p) && p._stats.total && p._stats.done < p._stats.total;
 const anchored = p => (D().byPost.get(p.sample_id) || []).filter(h => h.source === 'post' && h.paragraph_idx >= 0 && h.paragraph_idx < p._P.length && h.end_offset > h.start_offset);
 
 function stats(p) {
@@ -356,7 +376,7 @@ document.getElementById('syncBtn').onclick = () => refresh(true);
 const cur = () => D().posts.find(p => p.sample_id === S.sid);
 const curZ = () => cur() && passages(cur())[S.pz];
 function firstOpenPost() {
-  const p = D().posts.find(x => x._stats.total && x._stats.done < x._stats.total);
+  const p = D().posts.find(needsWork);
   return (p || D().posts[0])?.sample_id;
 }
 function resetDecision() { S.pick = new Set(); S.labels = []; S.tone = null; }
@@ -375,10 +395,11 @@ function render() {
   const list = shown.map(x => {
     const s = x._stats;
     const done = s.total && s.done >= s.total;
-    return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}">
+    const out = isOut(x);
+    return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}"${out ? ' class="is-out" title="نامرتبط (مثلث)"' : ''}>
       <span class="sid">${esc(x.sample_id)}</span>
       <span class="bars">${PEOPLE.map(c => `<span class="n${s.counts[c] ? '' : ' z'}" title="${esc(name(c))}: ${s.counts[c]} هایلایت">${CS.mark(c)}${s.counts[c] || '·'}</span>`).join('')}<span class="n" title="میانگین هم‌پوشانی" style="color:var(--muted)">${pct(s.avg)}</span></span>
-      <span class="prog${done ? ' done' : ''}"><span class="pb"><i style="width:${s.total ? Math.round(100 * s.done / s.total) : 0}%"></i></span>${s.total ? (done ? '✓ ' : '') + faN(s.done) + '/' + faN(s.total) : 'بی‌کد'}</span>
+      ${out ? '<span class="prog out">✕ نامرتبط</span>' : `<span class="prog${done ? ' done' : ''}"><span class="pb"><i style="width:${s.total ? Math.round(100 * s.done / s.total) : 0}%"></i></span>${s.total ? (done ? '✓ ' : '') + faN(s.done) + '/' + faN(s.total) : 'بی‌کد'}${relOf(x) === 'relevant' ? ' · مرتبط' : ''}</span>`}
     </button>`;
   }).join('') || '<p class="empty" style="padding:12px">پستی پیدا نشد.</p>';
   app.innerHTML = `<div class="layout">
@@ -443,8 +464,19 @@ function desk(p) {
   const pz = passages(p);
   const s = p._stats;
   const meta = `<div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}<a href="${BASE}/compare#${encodeURIComponent(p.sample_id)}">مقایسه</a><a href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">استودیوی مثلث</a></div>`;
-  const full = `<div class="card postv${S.open ? ' is-open' : ''}"><button type="button" class="tog" data-openpost>${S.open ? 'جمع کردن' : 'همهٔ پست'}</button><div class="ptext" dir="ltr" id="postv">${postView(p, pz, pz.length ? pz[S.pz] : null)}</div></div>`;
-  if (!pz.length) return meta + `<div class="card decide"><b>هیچ‌کدام از کدگذارها روی این پست کدی نزده‌اند.</b><div class="hint">چیزی برای جمع‌بندی نیست. اگر لازم است، در «استودیوی مثلث» مستقیم کد بزنید.</div><div class="row"><button class="btn" type="button" data-nextpost>پست بعدی ←</button></div></div>` + full;
+  const rv = relOf(p);
+  const relBar = `<div class="card rel" role="group" aria-label="ربط پست به پژوهش"><span class="q">این پست به پژوهش ربط دارد؟</span>
+    <button type="button" class="yes" data-rel="relevant" aria-pressed="${rv === 'relevant'}">✓ مرتبط</button>
+    <button type="button" class="no" data-rel="not_relevant" aria-pressed="${rv === 'not_relevant'}" title="کل پست کنار گذاشته می‌شود (کلید X)">✕ نامرتبط <kbd>X</kbd></button>
+    <span class="who">${rv ? 'تصمیم مثلث · برای همه دیده می‌شود' : 'هنوز تصمیم گرفته نشده'}</span></div>`;
+  const full = `<div class="card postv${S.open ? ' is-open' : ''}"><button type="button" class="tog" data-openpost>${S.open ? 'جمع کردن' : 'همهٔ پست'}</button><div class="ptext" dir="ltr" id="postv">${postView(p, pz, pz.length && rv !== 'not_relevant' ? pz[S.pz] : null)}</div></div>`;
+  if (rv === 'not_relevant') {
+    const nTri = (D().byPost.get(p.sample_id) || []).filter(h => h.coder_id === TRI).length;
+    return meta + relBar + `<div class="card outcard"><b>این پست «نامرتبط» علامت خورده و جمع‌بندی لازم ندارد.</b>
+      ${nTri ? `<div class="hint">مثلث روی این پست ${faN(nTri)} کد دارد. این کدها پاک نمی‌شوند؛ اگر لازم نیستند در «استودیوی مثلث» برشان دارید.</div>` : ''}
+      <div class="row"><button class="btn ok" type="button" data-nextopen>پست بعدی ←</button><button class="btn" type="button" data-rel="relevant">برگرداندن به «مرتبط»</button></div></div>` + `<div class="card postv is-open is-out"><div class="ptext" dir="ltr">${postView(p, pz, null)}</div></div>`;
+  }
+  if (!pz.length) return meta + relBar + `<div class="card decide"><b>هیچ‌کدام از کدگذارها روی این پست کدی نزده‌اند.</b><div class="hint">چیزی برای جمع‌بندی نیست. اگر لازم است، در «استودیوی مثلث» مستقیم کد بزنید.</div><div class="row"><button class="btn" type="button" data-nextpost>پست بعدی ←</button></div></div>` + full;
   const z = pz[S.pz];
   const bad = AG[z.ag];
   const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="لحن">${toneOf(h.sentiment)?.g}</b>` : ''}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
@@ -457,7 +489,7 @@ function desk(p) {
   };
   const chosen = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
   const uniq = [...new Map(chosen.map(l => [norm(l), l])).values()];
-  return meta + `
+  return meta + relBar + `
   <div class="top"><b>تکهٔ ${faN(S.pz + 1)} از ${faN(pz.length)}</b> ${CS.badge(z.ag === 'one' ? 'one' : z.ag)}
     <span class="bigbar"><i style="width:${Math.round(100 * s.done / Math.max(1, s.total))}%"></i></span>
     <span class="hint">${faN(s.done)} جمع‌بندی شد · ${faN(s.total - s.done)} مانده</span></div>
@@ -490,7 +522,7 @@ function side(p) {
     const st = z.state === 'done' ? '✓ مثلث' : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
     return `<button type="button" class="pz ${z.state === 'done' ? 'is-done' : z.state === 'none' ? 'is-none' : ''}" data-pz="${z.i}" aria-current="${z.i === S.pz}" title="${esc(z.text)}"><span class="d"></span><span class="t" dir="ltr">${faN(z.i + 1)}. ${esc(z.text)}</span><span class="st">${st}</span></button>`;
   }).join('') : '<div class="hint">تکه‌ای نیست.</div>') +
-  (agreeOpen.length ? `<button type="button" class="btn" id="bulkAgree" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button><div class="hint">کد مشترک همه را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون لحن).</div>` : '') +
+  (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button><div class="hint">کد مشترک همه را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون لحن).</div>` : '') +
   `<div class="hint" style="margin-top:8px">تکه = جایی که دست‌کم یک نفر کد زده؛ هم‌پوشانی‌ها یکی می‌شوند. «بی‌کد» و «بعداً» فقط در همین مرورگر یادداشت می‌شوند.</div>`;
 }
 
@@ -592,10 +624,28 @@ function goNextOpen(fromKey) {
   if (first >= 0 && first !== at) { S.pz = first; render(); return; }
   // post finished → next post with open passages
   const posts = D().posts, i = posts.findIndex(x => x.sample_id === S.sid);
-  const np = [...posts.slice(i + 1), ...posts.slice(0, i)].find(x => x._stats.total && x._stats.done < x._stats.total);
+  const np = [...posts.slice(i + 1), ...posts.slice(0, i)].find(needsWork);
   if (np) { toast(`${S.sid} تمام شد ✓`); S.sid = np.sample_id; const pz2 = passages(np); S.pz = Math.max(0, pz2.findIndex(z => z.state === 'open')); }
   else toast('همهٔ تکه‌ها جمع‌بندی شده‌اند ✓');
   render();
+}
+async function setRelevance(val) {
+  const p = cur(); if (!p || S.saving) return;
+  const next = relOf(p) === val ? null : val;
+  const ok = await run(async () => {
+    await api(`${API}/post-relevance`, { method:'PUT', body:JSON.stringify({ coder_id:TRI, sample_id:p.sample_id, relevance:next }) });
+  }, next === 'not_relevant' ? `${p.sample_id} نامرتبط شد` : next === 'relevant' ? `${p.sample_id} مرتبط است` : 'تصمیم ربط برداشته شد');
+  if (!ok) { render(); return; }
+  await refresh(true);
+  if (next === 'not_relevant') nextOpenPost();
+}
+function nextOpenPost() {
+  const posts = D().posts, i = posts.findIndex(x => x.sample_id === S.sid);
+  const np = [...posts.slice(i + 1), ...posts.slice(0, i)].find(needsWork);
+  resetDecision();
+  if (np) { S.sid = np.sample_id; const pz = passages(np); S.pz = Math.max(0, pz.findIndex(z => z.state === 'open')); }
+  else toast('پست باز دیگری نمانده ✓');
+  render(); document.getElementById('main')?.scrollTo(0, 0);
 }
 function move(d) {
   const pz = passages(cur()); if (!pz.length) return;
@@ -638,6 +688,8 @@ app.addEventListener('click', e => {
   const t = e.target;
   const sid = t.closest('[data-sid]');
   if (sid) { S.sid = sid.dataset.sid; const pz = passages(cur()); S.pz = Math.max(0, pz.findIndex(z => z.state === 'open')); resetDecision(); render(); document.getElementById('main')?.scrollTo(0, 0); return; }
+  const rl = t.closest('[data-rel]'); if (rl) { setRelevance(rl.dataset.rel); return; }
+  if (t.closest('[data-nextopen]')) { nextOpenPost(); return; }
   if (t.closest('[data-openpost]')) { S.open = !S.open; render(); return; }
   const pzb = t.closest('[data-pz]'); if (pzb) { S.pz = Number(pzb.dataset.pz); resetDecision(); render(); return; }
   const opt = t.closest('[data-opt]'); if (opt) { const j = Number(opt.dataset.opt); S.pick.has(j) ? S.pick.delete(j) : S.pick.add(j); render(); return; }
@@ -693,6 +745,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); return; }
   if (e.code === 'KeyN') { e.preventDefault(); inp?.focus(); return; }
   if (e.code === 'KeyS') { move(1); return; }
+  if (e.code === 'KeyX') { e.preventDefault(); setRelevance('not_relevant'); return; }
   if (e.code === 'Digit0' || e.code === 'Numpad0') { markNone(); return; }
   const tn = TONES.find(t => t.k === e.code); if (tn) { setTone(tn.key); return; }
   const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);

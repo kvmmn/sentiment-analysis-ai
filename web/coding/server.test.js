@@ -237,6 +237,30 @@ test('highlight writes reject an invalid tone before touching the database', asy
   });
 });
 
+test('post relevance («ربط»): parser, schema guard, and 400s before any DB access', async () => {
+  const { parseRelevance, RELEVANCE } = await import('./server.js');
+  assert.deepEqual(RELEVANCE, ['relevant', 'not_relevant']);
+  assert.equal(parseRelevance(undefined), undefined);
+  assert.equal(parseRelevance(null), null);
+  assert.equal(parseRelevance('Not_Relevant'), 'not_relevant');
+  assert.equal(parseRelevance('maybe'), false);
+  const serverSrc = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  assert.match(serverSrc, /coding_post_status_relevance_chk/);
+  assert.match(serverSrc, /ADD COLUMN IF NOT EXISTS relevance TEXT/);
+  await withServer(async base => {
+    for (const apiBase of ['/api/coding', '/api/coding-80']) {
+      const cookie = await loginCookie(base, apiBase);
+      const headers = { cookie, 'Content-Type': 'application/json' };
+      const bad = await fetch(`${base}${apiBase}/post-relevance`, { method: 'PUT', headers, body: JSON.stringify({ coder_id: 1, sample_id: 'S01', relevance: 'maybe' }) });
+      assert.equal(bad.status, 400);
+      assert.deepEqual(await bad.json(), { error: 'bad_relevance' });
+      const missing = await fetch(`${base}${apiBase}/post-relevance`, { method: 'PUT', headers, body: JSON.stringify({ coder_id: 1, sample_id: 'S01' }) });
+      assert.equal(missing.status, 400);
+      assert.deepEqual(await missing.json(), { error: 'bad_request' });
+    }
+  });
+});
+
 test('review desk («جمع‌بندی») is served on both bases and linked as a Stage-4 tool tab', async () => {
   const reviewHtml = readFileSync(new URL('./public/review.html', import.meta.url), 'utf8');
   assert.match(reviewHtml, /codingSubnav: "review"/);

@@ -1401,3 +1401,14 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Follow-up (same PR):** Kawe asked to keep the whole post visible behind the passage. The desk now shows the full post masked (faded), the passage in focus centred and highlighted; other passages clickable; the separate «متن کامل پست» box is gone.
 
 **Open:** tone not yet shown in compare / code map; «بی‌کد»/«بعداً» are per-browser notes, not DB data.
+
+## 96. Post relevance («ربط») in the review desk (2026-12-19)
+
+**Ask (Kawe):** add a way, during review, to mark whether a post is relevant at all; some posts are of no use to the study.
+
+**Built:** nullable `coding_post_status.relevance` with named CHECK (`relevant`/`not_relevant`), created idempotently by the API and by the ingest builders; new `PUT /post-relevance` that only touches that column. Review desk: «مرتبط / نامرتبط» bar per post (key X), irrelevant posts struck through in the list, skipped when moving to the next open post, Triangle codes on them kept. Spec: `docs/coding/review-desk-and-sentiment.md` §3a.
+
+**Verification:** `web/coding` tests 16 pass (new: relevance parser, schema guard, 400s on both APIs). Playwright with mocked API: X marks C03 and moves to C01; list shows ✕; restore sets `relevant`; earlier desk flow unchanged. Not yet run against Neon.
+
+**Open:** relevance not yet shown in Studio / compare.
+
