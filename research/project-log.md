@@ -1270,3 +1270,17 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Studio tests (31), typecheck and build pass. `web/coding` tests (11) pass.
 - Playwright at 390px and 1280px with a mocked `/api/coding-80` that accepts the Triangle writes: added a suggested code and a typed code, and both show green in text and ledger.
 - Not checked against the real database. Kaveh reviews the preview before merge.
+
+## 89. Compare ledger: one entry per run of back-to-back sentences (2026-12-19)
+
+**Problem (Kaveh):** some coders, Morteza in particular, give the same code to each sentence of a passage separately, for example four sentences in a row. The compare ledger then repeated that code under every sentence.
+
+**Change (display only; the database still stores each piece as its own highlight):**
+- In `compare.html`, a coder's code on back-to-back sentences is one run.
+- The ledger shows a run once, at the sentence where it starts. It adds "N تکه" when the run is made of several stored highlights, and "جمله a–b" when it spans several sentences.
+- A later row does not repeat a run that started above it.
+- Back-to-back sentences with exactly the same coders and codes merge into one ledger row, numbered "a–b".
+- The sentence detail panel shows the same piece count and range.
+- Agreement badges are still computed per sentence.
+
+**Verification:** `web/coding` tests pass (11). Playwright at 390px and 1280px with mocked data. The mocked case was Morteza coding four sentences separately and Iman coding them as one highlight. It shows one row "۱–۴" with "۴ تکه · جمله ۱–۴" for Morteza and "جمله ۱–۴" for Iman.

@@ -67,7 +67,7 @@ button,input{font:inherit;color:inherit}
 .ledger summary::-webkit-details-marker{display:none}
 .ledger summary::before{content:"▸";font-size:10px;transition:transform .15s}
 .ledger[open] summary::before{transform:rotate(90deg)}
-.lrow{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:4px 8px;padding:6px 10px;border-top:1px solid var(--line);cursor:pointer;align-items:start}
+.lrow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 8px;padding:6px 10px;border-top:1px solid var(--line);cursor:pointer;align-items:start}
 .lrow:hover{background:#fff}
 .lrow.sel{background:var(--accent-soft)}
 .lrow .no{font:500 11px/20px var(--font-mono,ui-monospace,monospace);color:var(--faint)}
@@ -75,7 +75,9 @@ button,input{font:inherit;color:inherit}
 .lc{display:flex;gap:6px;align-items:baseline;min-width:0}
 .lc .cs-mark{align-self:center}
 .lc .labs{display:grid;min-width:0}
-.lc .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right;unicode-bidi:plaintext}
+.pcs{font-size:10.5px;color:var(--faint);font-weight:400;margin-inline-start:4px;direction:rtl;unicode-bidi:isolate}
+.lab.cont{color:var(--faint);font-size:12px;direction:rtl}
+.lc .lab{overflow-wrap:anywhere;direction:ltr;text-align:right;unicode-bidi:plaintext}
 .help-wrap{position:relative}
 .tri-btn{height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);background:var(--panel);font-size:12.5px;font-weight:650;cursor:pointer}
 .tri-btn[aria-pressed=true]{background:var(--accent);color:#fff}
@@ -332,6 +334,22 @@ function sentencesOf(p) {
     const people = [...byCoder.keys()].filter(c => c !== 4).length;
     return { pi, si, ...s, text:t.slice(s.start, s.end), byCoder, people, ag:agreement(byCoder), no:byCoder.size ? ++no : null };
   }));
+  // Runs: the same coder giving the same code to back-to-back sentences is one run, shown once in the ledger.
+  for (const sents of p._sent) {
+    let prev = null;
+    for (const st of sents) {
+      st.runs = new Map();
+      for (const [c, hs] of st.byCoder) for (const h of hs) {
+        const label = codeOf(h)?.label || '؟', k = c + '|' + norm(label);
+        let run = st.runs.get(k) || prev?.runs.get(k);
+        if (!run || run.to < st.si - 1) run = { c, label, h, from:st.si, to:st.si, hls:new Set(), fromNo:st.no, toNo:st.no };
+        run.to = st.si; run.toNo = st.no; run.hls.add(h.id);
+        st.runs.set(k, run);
+      }
+      st.key = [...st.runs.keys()].sort().join('/');
+      prev = st;
+    }
+  }
   p._sentKey = [...S.on].join();
   return p._sent;
 }
@@ -364,16 +382,32 @@ function renderText(p) {
   }).join('');
 }
 
+const faN = n => Number(n).toLocaleString('fa-IR');
+const range = (a, b) => a === b ? faN(a) : faN(a) + '–' + faN(b);
+// One line per run: the code once, with how many separate pieces it is made of and which sentences it spans.
+const runLine = run => `<span class="lab">${esc(run.label)}${run.hls.size > 1 ? ` <small class="pcs">${faN(run.hls.size)} تکه</small>` : ''}${run.toNo !== run.fromNo ? ` <small class="pcs">جمله ${range(run.fromNo, run.toNo)}</small>` : ''}</span>`;
+
 function ledger(p, pi) {
-  const rows = sentencesOf(p)[pi].filter(st => st.no && visibleByMode(st));
-  if (!rows.length) return '';
-  const count = k => rows.filter(r => r.ag === k).length;
-  const sum = ['agree', 'partial', 'differ', 'one'].filter(count).map(k => CS.badge(k).replace('</b> ', `</b> ${count(k).toLocaleString('fa-IR')} `)).join(' ');
+  const sents = sentencesOf(p)[pi].filter(st => st.no && visibleByMode(st));
+  if (!sents.length) return '';
+  // Back-to-back sentences with exactly the same coders and codes become one row.
+  const rows = [];
+  for (const st of sents) {
+    const last = rows[rows.length - 1];
+    if (last && last.key === st.key && last.to.si === st.si - 1) last.to = st;
+    else rows.push({ key:st.key, from:st, to:st });
+  }
+  const count = k => rows.filter(r => r.from.ag === k).length;
+  const sum = ['agree', 'partial', 'differ', 'one'].filter(count).map(k => CS.badge(k).replace('</b> ', `</b> ${faN(count(k))} `)).join(' ');
   const key = p.sample_id + ':' + pi;
-  return `<details class="ledger" data-key="${esc(key)}"${S.closed.has(key) ? '' : ' open'}><summary><span>${rows.length.toLocaleString('fa-IR')} جمله</span>${sum}</summary>${rows.map(st => {
-    const sel = S.sel && S.sel.pi === pi && S.sel.si === st.si;
-    const coders = [...st.byCoder.entries()].map(([c, hs]) => `<div class="lc" title="${esc(name(c))}">${mark(c)}<span class="labs">${[...new Map(hs.map(h => [norm(codeOf(h)?.label), codeOf(h)?.label || '؟'])).values()].map(l => `<span class="lab">${esc(l)}</span>`).join('')}</span></div>`).join('');
-    return `<div class="lrow${sel ? ' sel' : ''}" data-pi="${pi}" data-si="${st.si}"><span class="no">${st.no.toLocaleString('fa-IR')}</span><div class="lcod">${coders}</div>${CS.badge(st.ag)}</div>`;
+  return `<details class="ledger" data-key="${esc(key)}"${S.closed.has(key) ? '' : ' open'}><summary><span>${faN(sents.length)} جمله</span>${sum}</summary>${rows.map(r => {
+    const sel = S.sel && S.sel.pi === pi && S.sel.si >= r.from.si && S.sel.si <= r.to.si;
+    // Only runs that start in this row; a run that continues from the row above is not repeated.
+    const fresh = [...r.from.runs.values()].filter(run => run.from >= r.from.si);
+    const byC = new Map(); for (const run of fresh) { if (!byC.has(run.c)) byC.set(run.c, []); byC.get(run.c).push(run); }
+    const coders = ids().filter(c => byC.has(c)).map(c => `<div class="lc" title="${esc(name(c))}">${mark(c)}<span class="labs">${byC.get(c).map(runLine).join('')}</span></div>`).join('')
+      || '<div class="lc"><span class="lab cont">ادامهٔ بالا</span></div>';
+    return `<div class="lrow${sel ? ' sel' : ''}" data-pi="${pi}" data-si="${r.from.si}"><span class="no">${range(r.from.no, r.to.no)}</span><div class="lcod">${coders}</div>${CS.badge(r.from.ag)}</div>`;
   }).join('')}</details>`;
 }
 
@@ -390,7 +424,7 @@ function selBox(p) {
   const edit = IS_80 && !S.tri ? `<a class="edit4" href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">ویرایش کد «مثلث» در استودیو ←</a>` : '';
   const people = [...st.byCoder.entries()].filter(([c]) => !(S.tri && c === 4));
   return `<div class="box"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b>${st.no ? 'جملهٔ ' + st.no.toLocaleString('fa-IR') : 'جمله'}</b>${CS.badge(st.ag)}</div><div class="stxt">${esc(st.text)}</div>` +
-    people.map(([c, hs]) => `<div class="hit"><div class="who">${who(c)}</div>${hs.map(h => tag(h, true)).join('')}</div>`).join('') + (S.tri ? triBox(st) : '') + edit + '</div>';
+    people.map(([c]) => `<div class="hit"><div class="who">${who(c)}</div>${[...st.runs.values()].filter(r => r.c === c).map(r => tag(r.h, true) + (r.hls.size > 1 || r.toNo !== r.fromNo ? `<small class="pcs">${r.hls.size > 1 ? faN(r.hls.size) + ' تکه · ' : ''}جمله ${range(r.fromNo, r.toNo)}</small>` : '')).join('')}</div>`).join('') + (S.tri ? triBox(st) : '') + edit + '</div>';
 }
 
 // Triangle (consensus) coding right on the compare page: the code is applied to the whole sentence.
