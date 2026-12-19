@@ -1237,6 +1237,8 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Visual check with Playwright at 390px and 1280px against demo data (Studio) and a mocked `/api/coding-80/export` (compare, code map).
 - Not yet checked against the real database. Kaveh reviews the Vercel preview before merge.
 
+**Design record (added 2026-12-19):** sketch rounds 1–4 are in the design canvas https://claude.ai/artifact/TDVUFWPvQJsnFPxs63qNUf, and the reasoning is in the method doc https://claude.ai/artifact/MuSrexgMPpofpKjcJBhQ3c (both private to Kaveh until shared).
+
 ## 88. Follow-up to 87: simpler coder marks, Triangle summarising on compare, picker width (2026-12-19)
 
 **Feedback (Kaveh, after PR #48 went live):**
@@ -1312,3 +1314,39 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Results:** first run 10:35 UTC: 18 codes, 98 highlight rows from 97 quotes (93 exact matches, 3 matched after whitespace normalisation, 1 across a paragraph break in S48), 48 coded posts. The verify step found 0 wrong offsets, nothing missing or extra against the sheet, and codes, memos and coded posts all match. Second run 11:24 UTC, after the 22 rows were restored in the sheet: 19 codes (the 18 plus `Excluded: Off-Topic / Promo`), 100 highlight rows from 99 quotes, 70 coded posts. Verify was clean again. The 18-code state is kept in `backup_20261219_112410_coder2_*`.
 
 **Out of scope / unchanged:** Stage-3 DB `_saintiment_coding_db`, the Coding 50 sheet, other coders, and the shared codebook. Iman's codes still have labels only, with no definitions.
+
+## 91. Kaveh's Stage-4 coding (coder 3) completed in English from his Persian codes (2026-12-19)
+
+**Request (Kaveh, 2026-12-19):** code all 80 Stage-4 posts as Kaveh (coder 3), starting from the codes he had already entered, and clean them up. His rules, as he gave them: codes only, no themes; English; short, plain and human-sounding labels; few codes but meaningful ones (0–3 per post); code only what says something about deskilling, skills, judgment or the architect's role; do not try to code everything. A post counts as irrelevant when it has no AEC link and no insight about skills (for example a software person's course or certificate post). Non-AEC posts with a real insight are kept.
+
+**Authorship and language:** Kaveh wrote his original coder-3 codes himself, in Persian (a few mixed with English), on E01–E18. Claude translated them into English and cleaned and completed them. Claude also coded the remaining posts under Kaveh's rules, and Kaveh approved the result before it was written ("عالی. برو جلو"). The old-to-new mapping for every one of his original codes is in the review doc below. Of his 21 codes, 19 live on under codebook names (some split into two sharper quotes) and 2 were dropped as having no skill insight. His E11 memo was set aside because the post is unrelated market spam.
+
+**Before:** coder 3 in `_saintiment_coding_80_db` had 21 Persian or mixed codes and 21 highlights on E01–E18, plus a memo only on E11. The Kaveh tabs in both Google Sheets are empty; his coding lives only in Neon.
+
+**Result (applied 11:10 UTC):** a 19-code English codebook with one-line definitions and no themes. 48 of 80 posts have 1 to 4 codes: 79 highlights, stored as 81 rows because the E21 and S48 quotes cross a paragraph break and became multi-segment highlights. All 80 posts have a status row. The 32 uncoded posts carry a memo `No code: <reason>`. Every quote was checked against the stored post text, and the verify step was clean.
+
+**Codebook (uses):** Human judgment stays essential (8); Shifting skill demands (7); AI executes, human directs (7); Value moves from production to thinking (6); Education must adapt (6); Deskilling risk (5); Questioning AI as a skill (5); AI as amplifier of thinking (5); Judgment is built through practice (4); Pressure to adopt AI (4); Loss of embodied design knowledge (4); Prompting as a design skill (3); Practitioners building own tools (3); Accountability can't be delegated (2); Over-reliance on AI output (2); Illusion of competence (2); Creative sameness (2); Shifting authorship and ownership (2); Automating routine production work (2).
+
+**Review doc:** "Coding 80: Kaveh's codes, cleaned and completed" (Claude Doc, https://claude.ai/artifact/KssySUPxTafdUmckScSoyQ), with the codebook, the per-post coding and the mapping from his Persian codes.
+
+**Backups and scripts:** the previous coder-3 rows are in Neon tables `backup_20261219_111052_coder3_*` and in `_local/work/2026-12-19-kaveh-coding80-import/backup_coder3_before.json` on Kaveh's machine. The import script (adapted from the Iman import in §90, coder 3) and the coding data are kept out of git because they contain post text.
+
+**Out of scope / unchanged:** other coders, Stage 3, and the shared codebook. Kaveh's codebook is his own coder's view, not yet a team codebook.
+
+## 92. Paused: experimental stage tab «۵», a map of everyone's codes (2026-12-19)
+
+**Request (Kaveh, 2026-12-19):** add a fifth, experimental tab next to stages ۱–۴, marked as experimental by a hatched pattern on the tab. It should show a "latent space" style graph of the codes the coders have entered. The same day Kaveh paused it to finish Iman's import first, and asked that it be written down so the work can resume later. Nothing has been built yet.
+
+**Agreed shape so far:**
+- A hatched tab «۵» after the four stage tabs in the shared header, on its own page.
+- Data from the existing Coding 80 export (`GET /api/coding-80/export`: every coder's codes and highlights). No new service, API or embedding model.
+- Codes sit closer together when they mark the same sentences or have similar names.
+- Each coder is shown with the same line pattern as on the compare page (`web/coding/public/coder-style.js`: Morteza solid, Iman dashed, Kaveh wavy, «مثلث» accent green).
+
+**Implementation notes from reading the code (not yet reviewed by Kaveh):**
+- Tab: add an entry to `STAGES` in `web/shared/app-shell/app-shell.js`, run `node web/shared/app-shell/sync.mjs`, and mirror it in `web/coding-studio-src/src/components/AppNav.tsx`. A route such as `/code-80/space` is already routed to the coding service by `vercel.json`. `detectActive` must test it before the `/code-80` prefix, and the page shows no coding sub-navigation.
+- Page: a static `web/coding/public/space.html`, served by `web/coding/server.js` the same way as `codes.html`.
+- Similarity, computed in the browser: overlap of highlights (same post and paragraph, overlapping offsets) combined with label similarity (character-trigram cosine). Layout: classical MDS to 2D plus a light force relaxation so labels do not collide. Edges are drawn for the strongest cross-coder pairs.
+- Follow the app's rules: Estedad for Persian text, RTL chrome, minimal on-page explanation (at most a help icon), coders told apart by pattern rather than hue. Kaveh reviews a Vercel preview before anything merges.
+
+**Open questions for when it resumes:** whether «مثلث» is shown by default (it is off by default on compare); whether Stage 3 codes are included; whether a code's size follows its number of uses.
