@@ -116,6 +116,7 @@ test('all Stage 3 (/code) and Stage 4 (/code-80) HTML routes return 200 with no-
     }
     const fontCss = await fetch(`${base}/code/fonts/fonts.css`);
     assert.equal(fontCss.status, 200);
+    for (const b of ['/code', '/code-80']) assert.equal((await fetch(`${base}${b}/coder-style.js`)).status, 200, b);
   });
 });
 
@@ -138,7 +139,13 @@ test('HTML assets include shared app-shell, chic light palette, stage-80 awarene
     assert.match(html, /fonts\.css\?v=2/);
     assert.doesNotMatch(html, /<\/a><a /);
     assert.doesNotMatch(html, /<header class="global-header">/);
+    // Coders are told apart by shape and line pattern, not by colour.
+    assert.match(html, /\/code\/coder-style\.js/);
+    assert.doesNotMatch(html, /#2563c9|#c2410c|#15803d|#7c3aed/);
   }
+  // Compare page: no inline code labels in the text; codes live in the per-sentence ledger.
+  assert.doesNotMatch(compareHtml, /class="lbl|id="lblBtn"/);
+  assert.match(compareHtml, /class="ledger"/);
   assert.match(shellJs, /class="global-header"/);
   assert.match(shellJs, /class="stage-nav"/);
   assert.match(shellJs, /href: '\/hub'/);

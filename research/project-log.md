@@ -1196,3 +1196,43 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Deploy:** no production deploy in this change; branch only.
 
 **Verification:** `npm --prefix web/coding test` (coder 4 rejected on `/api/coding`, accepted on `/api/coding-80`, refused by `sync-codebook`; coder 5 rejected); studio typecheck/build as available on this machine.
+
+## 87. Code-label display redesign: margin lanes in Studio, sentence ledger in compare (2026-12-19)
+
+**Problem (Morteza's feedback, UX #1):** in the Studio and the compare page, a code label was drawn after every highlighted line or sentence. When many lines in a row carry codes, especially on mobile, the labels cover most of the post and the text is hard to read.
+
+**Decision (Kaveh with Morteza, 2026-12-19):** change only how codes are displayed. Stored highlights, offsets, data and workflow stay the same. Sketches were reviewed in four rounds before implementation. Kaveh asked that coders be told apart by shape, line pattern and lightness instead of hue, and that on-page explanation be kept to a single help icon.
+
+**Changes:**
+- Studio (`web/coding-studio-src`):
+  - New `src/lib/runs.ts` (with tests) merges adjacent highlights of the same code into display-only "runs" when only whitespace or punctuation separates them. It also assigns margin lanes from the measured line extents.
+  - `Paragraph.tsx` draws one bar per run in the start-side margin (at most 3 lanes, extras shown as "+n"). It shows the code name once, where the run starts. Long names are truncated and expand on tap.
+  - The per-sentence superscript labels and the coloured underline were removed. Text keeps a light tint. The L key and the tag button toggle the names; bars always show.
+  - Bars and captions use `data-skip`, so `offsetIn` is unchanged.
+  - `web/coding/public/index.html` was rebuilt.
+- New `web/coding/public/coder-style.js` is shared by compare and the code map. Each coder has a shape and a line, with no hue:
+
+  | Coder | Shape | Line | Colour |
+  | --- | --- | --- | --- |
+  | Morteza | filled circle | solid | `#181b20` |
+  | Iman | square with centre dot | double | `#3f4653` |
+  | Kaveh | hollow diamond | wavy | `#6b7280` |
+  | مثلث | hatched triangle | diagonal hatch behind the text | — |
+- Compare page (`compare.html`):
+  - The sentence is the unit of comparison. A highlight belongs to a sentence when it covers at least half of the sentence, or when at least half of the highlight lies inside it.
+  - Text shows each coder's line pattern under exactly the highlighted words, plus a small sentence number.
+  - Under each paragraph, a collapsible ledger lists each coded sentence. Each row has every visible coder's codes (one per line) and an agreement badge, computed among coders 1–3 on normalized labels (trim, lowercase, Arabic ي/ك → Persian ی/ک):
+    - ✓ هم‌نظر: same set
+    - ◐ بخشی مشترک: some shared
+    - ≠ متفاوت: none shared
+    - ○ فقط یک نفر: only one coder
+  - Tapping a sentence or ledger row opens its detail: in the side panel on desktop, or a bottom sheet at ≤1150px. On Stage 4 the detail links to the Studio for «مثلث» on that post.
+  - Removed: the inline labels, their L toggle, the passage table and the colour legend. The legend now lives in a "?" popover.
+  - Unchanged: the همه/مشترک/تک‌نفره modes, Jaccard overlap, memos and live sync.
+- Code map (`codes.html`): coder tabs use the shapes instead of colours.
+
+**Verification:**
+- Studio `npm test` (31 pass, including 7 new run/lane tests), `npm run typecheck` and `npm run build` all pass.
+- `web/coding` `node --test server.test.js anon-seed.test.js` (11 pass): asserts the shared script is linked and served, no coder hue colours remain, and compare has no inline labels.
+- Visual check with Playwright at 390px and 1280px against demo data (Studio) and a mocked `/api/coding-80/export` (compare, code map).
+- Not yet checked against the real database. Kaveh reviews the Vercel preview before merge.

@@ -8,6 +8,7 @@
 <link rel="preload" href="/code/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/code/fonts/fonts.css?v=2">
 <link rel="stylesheet" href="/code/app-shell/app-shell.css">
+<script src="/code/coder-style.js"></script>
 <style>
 :root{
   --bg:#f7f6f2;--panel:#ffffff;--subbar:#faf9f6;--sunk:#f1efe9;--line:#e5e2da;--ink:#181b20;--muted:#5f6672;--faint:#8b919c;--accent:#0f766e;--accent-soft:#edf6f5;--accent-line:#b8ded9;--nav-h:52px;
@@ -28,7 +29,7 @@ a{color:inherit}
 @media (max-width:639px){:root{--nav-h:50px}.work-bar{padding:6px 12px;gap:6px}}
 .tabs{display:flex;gap:6px;flex-wrap:wrap}
 .tab{display:inline-flex;align-items:center;gap:7px;padding:4px 13px;border:1.5px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:13px;text-decoration:none}
-.tab[aria-current=true]{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 10%,#fff);font-weight:650}
+.tab[aria-current=true]{border-color:var(--cc);background:var(--sunk,#f1efe9);font-weight:650}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-size:12.5px}
 main{max-width:1180px;margin:0 auto;padding:22px 20px 80px}
@@ -112,7 +113,7 @@ const STAGE_LABEL = IS_80 ? 'کدگذاری ۸۰' : 'کدگذاری ۵۰';
 document.title = `نقشهٔ کدها · ${STAGE_LABEL} · Saintiment`;
 document.getElementById('pageTitle').textContent = `نقشهٔ کدها · ${STAGE_LABEL}`;
 
-const CC = { 1:'#2563c9', 2:'#c2410c', 3:'#15803d', 4:'#7c3aed' };   // coder colours, as on the compare page
+const CS = window.CoderStyle;   // coder shapes, as on the compare page
 const app = document.getElementById('app');
 const S = { data:null, coder:null, q:'', sort:'theme', open:false };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -210,7 +211,7 @@ function groups(codes) {
 
 function render() {
   const D = S.data; if (!D) return;
-  document.getElementById('tabs').innerHTML = D.coders.map(c => `<a class="tab" role="tab" href="#c=${c.id}" aria-current="${c.id === S.coder}" style="--cc:${CC[c.id] || '#555'}"><span class="dot" style="background:${CC[c.id] || '#555'}"></span>${esc(c.name)}</a>`).join('');
+  document.getElementById('tabs').innerHTML = D.coders.map(c => `<a class="tab" role="tab" href="#c=${c.id}" aria-current="${c.id === S.coder}" style="--cc:#181b20">${CS.shape(c.id)}${esc(c.name)}</a>`).join('');
   const coder = D.coders.find(c => c.id === S.coder);
   if (!coder) { app.innerHTML = '<p class="empty">کدگذاری پیدا نشد.</p>'; return; }
   const all = D.codes.filter(c => c.coder_id === S.coder);
@@ -237,7 +238,7 @@ function render() {
     </article>`;
 
   app.innerHTML = `
-    <div class="head"><h2><span class="dot" style="background:${CC[coder.id] || '#555'};width:14px;height:14px"></span> نقشهٔ کدهای ${esc(coder.name)}</h2></div>
+    <div class="head"><h2>${CS.shape(coder.id, 14)} نقشهٔ کدهای ${esc(coder.name)}</h2></div>
     <div class="stats">
       <span class="stat"><b>${fa(all.length)}</b> کد</span>
       <span class="stat"><b>${fa(nT)}</b> تم</span>
