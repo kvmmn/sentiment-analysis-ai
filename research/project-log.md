@@ -1412,3 +1412,11 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Open:** relevance not yet shown in Studio / compare.
 
+## 97. Review desk: code each part of a passage on its own (2026-12-19)
+
+**Ask (Kawe):** the desk groups a passage and codes it in one go, but parts of it may need different codes; let each part be coded independently, easily, from the codes on show or a new one, plus tone and irrelevance.
+
+**Built (`web/coding/public/review.html` only, no schema change):** parts = passage split at sentence ends and coders' highlight edges; parts card + clickable parts in the text, keys `[`/`]`; save goes on the selected range(s); desk stays and moves to the next uncoded part; «بی‌کد» renamed «بی‌ربط» and works per part. Spec §3b.
+
+**Verification:** Playwright with mocked API: C01 passage 2 splits into 2 parts; `]` selects part 2, new code + tone `neutral` saved on exactly 150–197; earlier desk flow unchanged; server tests 13 pass.
+

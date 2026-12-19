@@ -95,6 +95,23 @@ Safety:
   another coder's rows.
 - Every write is followed by a fresh export, so two laptops in the same session stay in sync.
 
+## 3b. Parts («بخش») inside a passage
+
+Kawe, 2026-12-19: a passage often joins sentences that need different codes, so each part must
+be codable on its own, from the codes on show or a new one, with tone and "irrelevant".
+
+- A passage is split at sentence ends and at the edges of coders' highlights; crumbs under 14
+  characters are folded into the part before. Shown only when there are 2+ parts.
+- «کد روی: کل تکه / بخش n» card lists the parts (text, which coders marked it, Triangle codes
+  saved on it). Select by clicking the part in the text or in the list, or with `[` / `]`;
+  several parts can be selected (contiguous ones are saved as one range).
+- With parts selected, every chosen label (a coder's option, an existing code, or a new one) is
+  saved on the selected range(s) with the chosen tone; coder options that don't touch the
+  selection are dimmed but still usable. After saving, the desk stays in the passage and selects
+  the next uncoded part. With nothing selected the old behaviour holds.
+- «بی‌ربط» (key 0, was «بی‌کد») marks the selected parts (or the whole passage) as not
+  relevant for the Triangle; still a browser-local note, like before.
+
 ## 3a. Post relevance («ربط»)
 
 Kawe, 2026-12-19: "in review, let us mark whether a post is relevant at all; some are of no
