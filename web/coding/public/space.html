@@ -217,6 +217,15 @@ canvas#c3d{display:block;width:100%;height:100%}
   max-width:205px;z-index:6;
   pointer-events:auto;
 }
+.leg-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.leg-min{
+  border:0;background:none;color:var(--muted);cursor:pointer;
+  width:18px;height:18px;border-radius:4px;font-size:13px;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;
+}
+.leg-min:hover{background:rgba(255,255,255,.75);color:var(--ink)}
+.legend-top.minimized .leg-body{display:none}
+.mini-orb{width:16px;height:16px;display:block;flex:none}
 .legend-sub{font-size:9.5px;font-weight:700;color:var(--faint);padding:2px 4px 1px}
 .legend-sep{height:1px;background:rgba(24,27,32,.08);margin:4px 4px}
 .legend-row{
@@ -474,22 +483,22 @@ SaintimentShell.mount('#app-shell-root', {
 const IS_80 = location.pathname.startsWith('/code-80');
 const API = IS_80 ? '/api/coding-80' : '/api/coding';
 
-/* ---- Milanese architectural & Pantone material-board palette (unified across 3D / 2D / Sankey) ---- */
+/* ---- Final curated Pantone / Milanese architectural palette (unified across 3D / 2D / Sankey) ---- */
 const CLUSTER_COLORS = [
-  '#2D5D5A', // bottle-glass spruce
-  '#C07A5B', // terracotta silk
-  '#415A77', // tailored slate indigo
-  '#7C5C68', // muted fig aubergine
-  '#6B7E62', // tuscan olive sage
-  '#C4A265', // brushed champagne brass
-  '#9E8E7E', // warm travertine taupe
-  '#565A5E', // anthracite microcement
+  '#1F5E5B', // deep malachite spruce (Saintiment soul)
+  '#C86D51', // burnt coral clay (modern Milanese warmth)
+  '#3E5C8A', // dusk cobalt denim (effortless architectural blue)
+  '#8A5A7B', // smoked mulberry silk (unexpected chic mauve-plum)
+  '#5F7F52', // cardamom moss (refined botanical green)
+  '#CFA14A', // saffron brass (warm sculptural gold)
+  '#4D7C8A', // petrol glacier (cool misty slate-teal)
+  '#6B6560', // warm umber stone (limestone anchor)
 ];
 const CODER_SHADES = {
   1: { hi: '#4A505C', mid: '#23272E', lo: '#111317', ring: '#1C2026', swatch: 'linear-gradient(135deg,#4A505C,#111317)' },
   2: { hi: '#949CA8', mid: '#5D6673', lo: '#3B424D', ring: '#4B5563', swatch: 'linear-gradient(135deg,#949CA8,#3B424D)' },
   3: { hi: '#F8F7F4', mid: '#CFD4DC', lo: '#9DA4B0', ring: '#6E7784', swatch: 'linear-gradient(135deg,#F8F7F4,#9DA4B0)' },
-  4: { hi: '#5B9A97', mid: '#2D5D5A', lo: '#154543', ring: '#2D5D5A', swatch: 'linear-gradient(135deg,#5B9A97,#154543)' },
+  4: { hi: '#5B9A97', mid: '#1F5E5B', lo: '#154543', ring: '#1F5E5B', swatch: 'linear-gradient(135deg,#5B9A97,#154543)' },
 };
 
 const STOP = new Set(['the','and','for','of','to','in','as','is','a','an','on','by','with','or','from','are','be','not','can','vs','more','than','into','must','its','own','has','via','that','this','در','به','از','و','که','این','با','برای','را','است','یا']);
@@ -912,6 +921,121 @@ function roundRect(c, x, y, w, h, r) {
   c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
   c.closePath();
 }
+/* ---- Sculpted internal coder textures (maximum far-away contrast: solid vs 0° dashes vs -55° waves!) ---- */
+function drawCoderSphereTexture(ctx, sx, sy, rad, coderId, col, isPatternOnly) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+  ctx.clip();
+
+  // 1) Base pigment (cluster color, or refined monochrome shade in pattern mode)
+  if (isPatternOnly) {
+    const sh = CODER_SHADES[coderId] || CODER_SHADES[2];
+    const bg = ctx.createRadialGradient(sx - rad * 0.28, sy - rad * 0.3, rad * 0.08, sx, sy, rad);
+    bg.addColorStop(0, sh.hi); bg.addColorStop(0.5, sh.mid); bg.addColorStop(1, sh.lo);
+    ctx.fillStyle = bg;
+    ctx.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
+  } else {
+    ctx.fillStyle = col;
+    ctx.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
+  }
+
+  // 2) Distinct sculptural craft pattern inside the sphere
+  if (coderId === 1) {
+    // مرتضی: pure lacquered uninterrupted solid orb
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = Math.max(0.7, rad * 0.045);
+    ctx.beginPath();
+    ctx.arc(sx, sy, rad * 0.72, -Math.PI * 0.85, -Math.PI * 0.25);
+    ctx.stroke();
+  } else if (coderId === 2) {
+    // ایمان: ONLY 2 crisp, bold horizontal (0°) dashed bars — unmistakable even on 7px spheres!
+    const lw = Math.max(2.0, Math.min(4.0, rad * 0.22));
+    const dash = Math.max(3.8, rad * 0.56);
+    const gap = Math.max(3.0, rad * 0.44);
+    const rows = [
+      { y: -0.32, off: 0 },
+      { y:  0.32, off: (dash + gap) * 0.48 },
+    ];
+    ctx.lineCap = 'round';
+    for (const row of rows) {
+      const yy = sy + row.y * rad;
+      const curve = row.y * rad * 0.14;
+      ctx.setLineDash([dash, gap]);
+      ctx.lineDashOffset = row.off;
+      // Micro recessed shadow
+      ctx.strokeStyle = 'rgba(0,0,0,0.26)';
+      ctx.lineWidth = lw + 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx - rad * 1.15, yy + 0.8);
+      ctx.quadraticCurveTo(sx, yy + curve + 0.8, sx + rad * 1.15, yy + 0.8);
+      ctx.stroke();
+      // Crisp luminous ivory capsule dash
+      ctx.strokeStyle = 'rgba(255,253,249,0.92)';
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(sx - rad * 1.15, yy);
+      ctx.quadraticCurveTo(sx, yy + curve, sx + rad * 1.15, yy);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  } else if (coderId === 3) {
+    // کاوه: steep -55° diagonal Murano-glass sculpted wave bands (3 clean bold crests — never muddy from afar!)
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-0.96); // -55° steep angle = maximum separation from Iman's 0° horizontal dashes!
+    const bandSpacing = Math.max(5.2, rad * 0.54);
+    const amp = Math.max(2.2, rad * 0.25);
+    const drawWave = (yOff, lw, color, freq) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      const steps = 28;
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        const x = -rad * 1.45 + t * rad * 2.9;
+        const wy = yOff + Math.sin(t * Math.PI * freq) * amp;
+        if (k === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    };
+    for (const yBase of [-bandSpacing, 0, bandSpacing]) {
+      drawWave(yBase + bandSpacing * 0.26, bandSpacing * 0.34, 'rgba(0,0,0,0.24)', 3.2);
+      drawWave(yBase, bandSpacing * 0.34, 'rgba(255,253,249,0.36)', 3.2);
+      drawWave(yBase - bandSpacing * 0.06, Math.max(1.0, rad * 0.09), 'rgba(255,253,249,0.92)', 3.2);
+    }
+    ctx.restore();
+  } else {
+    // مثلث: clean architectural diamond lattice
+    const step = Math.max(4.8, rad * 0.44);
+    ctx.strokeStyle = 'rgba(255,253,249,0.68)';
+    ctx.lineWidth = Math.max(0.85, rad * 0.07);
+    for (let d = -rad * 2; d <= rad * 2; d += step) {
+      ctx.beginPath(); ctx.moveTo(sx + d, sy - rad); ctx.lineTo(sx + d - rad, sy + rad); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx + d, sy - rad); ctx.lineTo(sx + d + rad, sy + rad); ctx.stroke();
+    }
+  }
+
+  // 3) Soft porcelain spherical lighting + micro-bevel rim
+  const light = ctx.createRadialGradient(sx - rad * 0.34, sy - rad * 0.36, rad * 0.05, sx, sy, rad);
+  light.addColorStop(0, 'rgba(255,255,255,0.34)');
+  light.addColorStop(0.30, 'rgba(255,255,255,0.02)');
+  light.addColorStop(0.76, 'rgba(0,0,0,0.05)');
+  light.addColorStop(1, 'rgba(0,0,0,0.26)');
+  ctx.fillStyle = light;
+  ctx.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.arc(sx, sy, Math.max(1, rad - 0.5), 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 function drawCoderPatternRing(ctx, sx, sy, r, coderId, isPatternOnly) {
   const ringR = r + (isPatternOnly ? 3.8 : 4.2);
   ctx.save();
@@ -941,7 +1065,7 @@ function drawCoderPatternRing(ctx, sx, sy, r, coderId, isPatternOnly) {
     }
     ctx.closePath(); ctx.stroke();
   } else {
-    ctx.strokeStyle = '#2D5D5A'; ctx.lineWidth = 2.1;
+    ctx.strokeStyle = '#1F5E5B'; ctx.lineWidth = 2.1;
     ctx.beginPath(); ctx.arc(sx, sy, ringR, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.restore();
@@ -954,7 +1078,7 @@ function drawCoderUnderline(ctx, cx, y, width, coderId) {
   else if (coderId === 3) {
     ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 1.4;
     for (let x = x1; x <= x2; x += 2) { const yy = y + Math.sin((x - x1) * 0.7) * 1.4; if (x === x1) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); }
-  } else { ctx.strokeStyle = '#2D5D5A'; ctx.lineWidth = 2; ctx.moveTo(x1, y); ctx.lineTo(x2, y); }
+  } else { ctx.strokeStyle = '#1F5E5B'; ctx.lineWidth = 2; ctx.moveTo(x1, y); ctx.lineTo(x2, y); }
   ctx.stroke(); ctx.restore();
 }
 
@@ -1065,7 +1189,7 @@ function drawFrame() {
       const active = hasFocus && focusSet.has(e.i) && focusSet.has(e.j);
       const isStrong = e.spanCount >= 2;
       const alpha = hasFocus ? (active ? 0.88 : 0.035) : (isStrong ? 0.56 : 0.24);
-      const col = active ? '#2D5D5A' : (isStrong ? '#2D5D5A' : '#64748b');
+      const col = active ? '#1F5E5B' : (isStrong ? '#1F5E5B' : '#64748b');
       ctx.save();
       if (S.colorMode !== 'pattern' && (isStrong || active)) {
         const lg = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
@@ -1079,7 +1203,7 @@ function drawFrame() {
       ctx.restore();
       if (active && e.spanCount > 0) {
         const bx = (a.sx + 2 * mx + b.sx) / 4, by = (a.sy + 2 * my + b.sy) / 4;
-        ctx.save(); ctx.fillStyle = '#2D5D5A'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.fillStyle = '#1F5E5B'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#fff'; ctx.font = '700 9.5px "Estedad",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(fa(e.spanCount), bx, by + 0.5); ctx.restore();
       }
@@ -1095,22 +1219,30 @@ function drawFrame() {
         ctx.strokeStyle = S.colorMode === 'pattern' ? '#1C2026' : col; ctx.lineWidth = 2.4;
         ctx.beginPath(); ctx.arc(p.sx, p.sy, rad + 6, 0, Math.PI * 2); ctx.stroke();
       }
-      const g = ctx.createRadialGradient(p.sx - rad * 0.32, p.sy - rad * 0.34, rad * 0.08, p.sx, p.sy, rad);
-      if (S.colorMode === 'pattern') {
-        const sh = CODER_SHADES[p.nd.coder_id] || CODER_SHADES[2];
-        g.addColorStop(0, sh.hi); g.addColorStop(0.45, sh.mid); g.addColorStop(1, sh.lo);
+      const useTexture = S.colorMode === 'both' || S.colorMode === 'pattern';
+      if (useTexture) {
+        if (p.scale > 0.82) {
+          ctx.save();
+          ctx.shadowColor = S.colorMode === 'pattern' ? 'rgba(24,27,32,0.22)' : rgba(col, 0.28);
+          ctx.shadowBlur = 12 * p.scale; ctx.shadowOffsetY = 3;
+          ctx.fillStyle = S.colorMode === 'pattern' ? '#6b7280' : col;
+          ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        drawCoderSphereTexture(ctx, p.sx, p.sy, rad, p.nd.coder_id, col, S.colorMode === 'pattern');
+        ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 1.05;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.stroke();
       } else {
+        const g = ctx.createRadialGradient(p.sx - rad * 0.32, p.sy - rad * 0.34, rad * 0.08, p.sx, p.sy, rad);
         g.addColorStop(0, rgba('#ffffff', 0.88)); g.addColorStop(0.24, rgba(col, 0.82)); g.addColorStop(1, col);
+        if (p.scale > 0.85) {
+          ctx.save(); ctx.shadowColor = rgba(col, 0.24); ctx.shadowBlur = 12 * p.scale; ctx.shadowOffsetY = 3;
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        } else {
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1; ctx.stroke();
       }
-      if (p.scale > 0.85 && S.colorMode !== 'pattern') {
-        ctx.save(); ctx.shadowColor = rgba(col, 0.24); ctx.shadowBlur = 12 * p.scale; ctx.shadowOffsetY = 3;
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      } else {
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.strokeStyle = S.colorMode === 'pattern' ? 'rgba(24,27,32,0.18)' : 'rgba(255,255,255,0.75)';
-      ctx.lineWidth = 1; ctx.stroke();
-      if (S.colorMode === 'both' || S.colorMode === 'pattern') drawCoderPatternRing(ctx, p.sx, p.sy, rad, p.nd.coder_id, S.colorMode === 'pattern');
       ctx.restore();
     }
 
@@ -1142,8 +1274,8 @@ function drawFrame() {
       placed.push(box);
       ctx.save(); roundRect(ctx, lx - tw / 2, ly - th / 2, tw, th, 6);
       ctx.fillStyle = isHot ? '#ffffff' : 'rgba(255,255,255,0.88)'; ctx.fill();
-      ctx.strokeStyle = isHot ? '#2D5D5A' : 'rgba(24,27,32,0.12)'; ctx.lineWidth = isHot ? 1.4 : 0.9; ctx.stroke();
-      ctx.fillStyle = isHot ? '#2D5D5A' : '#181b20'; ctx.fillText(text, lx, ly + 0.5);
+      ctx.strokeStyle = isHot ? '#1F5E5B' : 'rgba(24,27,32,0.12)'; ctx.lineWidth = isHot ? 1.4 : 0.9; ctx.stroke();
+      ctx.fillStyle = isHot ? '#1F5E5B' : '#181b20'; ctx.fillText(text, lx, ly + 0.5);
       if ((S.colorMode === 'both' || S.colorMode === 'pattern') && (isHot || (hasFocus && focusSet.has(p.i)))) drawCoderUnderline(ctx, lx, ly + th / 2 + 2.5, Math.min(tw - 8, 86), p.nd.coder_id);
       ctx.restore();
     }
@@ -1359,7 +1491,7 @@ function render2DGraph() {
     const [x, y] = pts[i], r = nodeRadius(nd) * 0.95;
     const fill = S.colorMode === 'pattern' ? (CODER_SHADES[nd.coder_id]?.mid || '#64748b') : nodeColor(i);
     const op = !hasFocus || focusSet.has(i) ? 1 : 0.14;
-    const stroke = (S.colorMode === 'both' || S.colorMode === 'pattern') ? (nd.coder_id === 1 ? '#111317' : nd.coder_id === 2 ? '#374151' : nd.coder_id === 4 ? '#2D5D5A' : '#6b7280') : '#fff';
+    const stroke = (S.colorMode === 'both' || S.colorMode === 'pattern') ? (nd.coder_id === 1 ? '#111317' : nd.coder_id === 2 ? '#374151' : nd.coder_id === 4 ? '#1F5E5B' : '#6b7280') : '#fff';
     const dash = (S.colorMode === 'both' || S.colorMode === 'pattern') ? (nd.coder_id === 2 ? 'stroke-dasharray="4 2.5"' : nd.coder_id === 3 ? 'stroke-dasharray="1.8 2.2"' : '') : '';
     const short = nd.label.length > 22 ? nd.label.slice(0, 21) + '…' : nd.label;
     return `<g class="g2d-node" data-id="${nd.id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})" opacity="${op}">
@@ -1386,11 +1518,29 @@ window.addEventListener('pointerup', () => { g2dDrag = null; });
 document.getElementById('graph2dSvg').addEventListener('wheel', ev => { ev.preventDefault(); G2D.k = Math.max(0.35, Math.min(3.2, G2D.k * (ev.deltaY < 0 ? 1.12 : 0.89))); render2DGraph(); }, { passive: false });
 
 /* ---- Legend & Sidebar ---- */
+let legendMin = false;
 function renderLegend() {
   const box = document.getElementById('legendBox');
-  if (!M || !RAW || S.colorMode === 'pattern') { box.innerHTML = ''; return; }
-  const clusterRows = '<div class="legend-sub">رنگ = موضوع</div>' + M.clusters.map(cl => `<div class="legend-row ${S.activeCluster !== null && S.activeCluster !== cl.id ? 'dim' : ''}" data-cl="${cl.id}" title="${esc(cl.name)}"><span class="dot" style="background:${cl.color}"></span><span class="lbl" dir="auto">${esc(cl.name)}</span></div>`).join('');
-  box.innerHTML = clusterRows;
+  if (!M || !RAW) { box.innerHTML = ''; return; }
+  box.classList.toggle('minimized', legendMin);
+  const activeIds = RAW.coders.map(c => c.id).filter(c => S.coders.has(c) && RAW.nodes.some(n => n.coder_id === c));
+  if (S.colorMode === 'pattern') {
+    const rows = activeIds.map(c => `<div class="legend-row"><canvas class="mini-orb" data-cid="${c}" width="32" height="32"></canvas><span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('');
+    box.innerHTML = `<div class="leg-head"><span class="legend-sub">طرح · کدگذار</span><button type="button" class="leg-min" id="legMinBtn" title="${legendMin ? 'باز کردن' : 'جمع کردن'}">${legendMin ? '+' : '−'}</button></div><div class="leg-body">${rows}</div>`;
+  } else {
+    const clusterRows = M.clusters.map(cl => `<div class="legend-row ${S.activeCluster !== null && S.activeCluster !== cl.id ? 'dim' : ''}" data-cl="${cl.id}" title="${esc(cl.name)}"><span class="dot" style="background:${cl.color}"></span><span class="lbl" dir="auto">${esc(cl.name)}</span></div>`).join('');
+    const patternRows = S.colorMode === 'both'
+      ? '<div class="legend-sep"></div><div class="legend-sub">طرح · کدگذار</div>' + activeIds.map(c => `<div class="legend-row"><canvas class="mini-orb" data-cid="${c}" width="32" height="32"></canvas><span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('')
+      : '';
+    box.innerHTML = `<div class="leg-head"><span class="legend-sub">رنگ · حوزه موضوعی</span><button type="button" class="leg-min" id="legMinBtn" title="${legendMin ? 'باز کردن' : 'جمع کردن'}">${legendMin ? '+' : '−'}</button></div><div class="leg-body">${clusterRows}${patternRows}</div>`;
+  }
+  const minBtn = document.getElementById('legMinBtn');
+  if (minBtn) minBtn.onclick = e => { e.stopPropagation(); legendMin = !legendMin; renderLegend(); };
+  box.querySelectorAll('canvas.mini-orb').forEach(cv => {
+    const cid = Number(cv.dataset.cid), cctx = cv.getContext('2d');
+    cctx.clearRect(0, 0, 32, 32);
+    drawCoderSphereTexture(cctx, 16, 16, 13, cid, '#1F5E5B', S.colorMode === 'pattern');
+  });
   box.querySelectorAll('[data-cl]').forEach(el => {
     el.onclick = () => {
       const id = Number(el.dataset.cl);

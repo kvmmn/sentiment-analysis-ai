@@ -1367,3 +1367,5 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - **Tests & Hub:** added route and asset assertions to `web/coding/server.test.js`; updated `docs/hub/status.json` and `web/swipe/public/hub-assets/status.json`.
 
 **Verification:** `npm --prefix web/coding test` and `npm --prefix web/coding-studio-src run build` passed. Not yet manually clicked through against the live Vercel production DB.
+
+**Same-day final polish (Kaveh, 2026-12-19):** upgraded `space.html` with sculpted internal sphere textures for maximum far-away coder distinction (Morteza pure solid orb, Iman 2 bold `0°` horizontal pill dashes, Kaveh 3 steep `-55°` Murano-glass diagonal waves), a refined Pantone/Milanese palette (`#1F5E5B`, `#C86D51`, `#3E5C8A`, `#8A5A7B`, `#5F7F52`, `#CFA14A`, `#4D7C8A`, `#6B6560`), live miniature sphere swatches with a minimize toggle on the legend, English inferred cluster names, a slim single-line iconic toolbar (default scope `همه`, logout removed, sync icon moved beside `؟`), fixed LTR SVG text alignment on Sankey, distinct `جزئیات` empty state, and a mobile bottom-sheet drawer.

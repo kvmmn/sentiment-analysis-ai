@@ -202,6 +202,6 @@ test('experimental stage 5 code space page and hatched shell tab are wired clean
   assert.match(spaceHtml, /fonts\.css\?v=2/);
   assert.match(spaceHtml, /sankeySvg/);
   assert.match(spaceHtml, /graph2dSvg/);
-  assert.match(spaceHtml, /#2D5D5A/);
+  assert.match(spaceHtml, /#1F5E5B/);
   assert.doesNotMatch(spaceHtml, /<header class="global-header">/);
 });
