@@ -205,3 +205,15 @@ button:disabled { opacity: .45; cursor: default; }
 .cs-n2 { text-decoration: underline dashed #3f4653 2px; }
 .cs-n3 { text-decoration: underline wavy #6b7280 1.5px; }
 .cs-n4 { background: rgba(15, 118, 110, .15); color: var(--accent); border-radius: 3px; padding: 0 5px; }
+
+/* Triangle picker: browsable list of every coder's codes */
+.code-all { display: grid; gap: 1px; max-height: min(180px, 34vh); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line); border-radius: 6px; padding: 3px; background: var(--paper); }
+.code-all-h { position: sticky; top: -3px; z-index: 1; display: flex; justify-content: space-between; padding: 3px 6px; font-size: 11px; color: var(--muted); background: var(--paper); }
+.code-all-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 7px; border-radius: 4px; text-align: start; font-size: 12.5px; }
+.code-all-row:hover, .code-all-row.is-active { background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.code-all-who { flex: none; font-size: 10.5px; color: var(--faint); white-space: nowrap; }
+
+/* Touch: floating action under a text selection (the system copy menu sits above it). */
+.sel-code-btn { position: fixed; z-index: 70; transform: translateX(-50%); font-family: var(--ui); font-size: 13px; font-weight: 700;
+  color: #fff; background: var(--ok, #0f766e); border: 0; border-radius: 999px; padding: 7px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  -webkit-user-select: none; user-select: none; touch-action: manipulation; }

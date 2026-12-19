@@ -102,7 +102,21 @@ button,input{font:inherit;color:inherit}
 .tri-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;background:var(--bg);direction:ltr;text-align:left}
 .tri-form button{border:0;border-radius:6px;padding:6px 12px;background:var(--accent);color:#fff;cursor:pointer;font-size:12.5px}
 .tri-err{color:#c92a2a;font-size:12px;min-height:0}
-.tri-on .sn{cursor:copy}
+.tri-on .sn{cursor:text}
+.pk{background:rgba(15,118,110,.18);box-shadow:inset 0 -2px 0 var(--accent);border-radius:2px}
+.tri-q{font:13px/1.6 var(--font-read,Georgia,serif);direction:ltr;text-align:left;color:var(--ink);background:var(--bg);border-radius:6px;padding:6px 9px;display:flex;gap:8px;align-items:flex-start}
+.tri-q span{flex:1;min-width:0}
+.tri-q button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 2px}
+.tri-all{display:grid;gap:1px;max-height:min(230px,34vh);overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:6px;padding:3px;background:var(--bg)}
+.tri-all-h{display:flex;justify-content:space-between;padding:2px 6px;font-size:11px;color:var(--muted)}
+.tri-opt{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;direction:ltr;padding:5px 7px;border-radius:4px;cursor:pointer;font-size:12.5px;color:var(--ink)}
+.tri-opt:hover,.tri-opt.on{background:var(--panel);box-shadow:0 0 0 1px var(--line)}
+.tri-opt b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.tri-opt small{flex:none;direction:rtl;font-size:10.5px;color:var(--faint);white-space:nowrap}
+.tri-opt.new b{color:var(--accent)}
+.tri-opt[hidden]{display:none}
+.pick-btn{position:fixed;z-index:70;transform:translateX(-50%);font:700 13px/1 var(--font-ui,inherit);color:#fff;background:var(--accent);border:0;border-radius:999px;padding:9px 16px;box-shadow:0 4px 14px rgba(0,0,0,.18);user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.pick-btn[hidden]{display:none}
 .help-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:13px;color:var(--muted);line-height:1}
 .help-pop{position:absolute;top:32px;inset-inline-end:0;z-index:50;width:260px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0000001f;padding:10px 12px;font-size:12.5px;display:grid;gap:6px}
 .help-pop[hidden]{display:none}
@@ -176,6 +190,7 @@ kbd{font:11px var(--font-mono,ui-monospace,monospace);border:1px solid var(--lin
   <span class="help-wrap"><button type="button" class="help-btn" id="helpBtn" aria-expanded="false" aria-controls="helpPop" title="راهنما">?</button>
     <div class="help-pop" id="helpPop" hidden></div></span>
 </div>
+<button type="button" class="pick-btn" id="pickBtn" hidden>کد «مثلث» برای این تکه</button>
 <div class="sheet" id="sheet" hidden><div class="sheet-in"><button type="button" class="sheet-x" id="sheetX" aria-label="بستن">✕</button><div id="sheetBody"></div></div></div>
 <div id="app"><div class="center empty">در حال بارگذاری…</div></div>
 
@@ -199,7 +214,7 @@ document.getElementById('pageTitle').textContent = `مقایسه · ${STAGE_LABE
 const CS = window.CoderStyle;  // coder shapes and line patterns (no colours); 4 = مثلث (team consensus, Stage 4 only)
 const app = document.getElementById('app');
 // The consensus coder starts hidden so "همه" and overlap keep meaning the three individual coders; its chip turns it on.
-const S = { data:null, sid:null, on:new Set([1,2,3]), mode:'all', sel:null, pq:'', closed:new Set(), tri:false };
+const S = { data:null, sid:null, on:new Set([1,2,3]), mode:'all', sel:null, pq:'', closed:new Set(), tri:false, pick:null };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 const num = v => v == null ? null : Number(v);
@@ -371,6 +386,8 @@ function renderText(p) {
     const cuts = new Set([0, t.length]);
     mine.forEach(h => { cuts.add(Math.min(h.start_offset, t.length)); cuts.add(Math.min(h.end_offset, t.length)); });
     sents[pi].forEach(s => { cuts.add(s.start); cuts.add(s.end); });
+    const picks = S.tri && S.pick ? S.pick.parts.filter(x => x.pi === pi) : [];
+    picks.forEach(x => { cuts.add(x.start); cuts.add(x.end); });
     const pts = [...cuts].sort((a, b) => a - b);
     let html = '', open = null;
     for (let i = 0; i < pts.length - 1; i++) {
@@ -379,15 +396,16 @@ function renderText(p) {
       if (open && open !== st) { html += '</span>'; open = null; }
       if (st && !open && (st.no || S.tri)) {
         const sel = S.sel && S.sel.pi === pi && S.sel.si === st.si;
-        html += `<span class="sn${!st.no || visibleByMode(st) ? '' : ' dim'}${sel ? ' sel' : ''}" data-pi="${pi}" data-si="${st.si}">${st.no ? `<span class="sno">${st.no.toLocaleString('fa-IR')}</span>` : ''}`;
+        html += `<span class="sn${!st.no || visibleByMode(st) ? '' : ' dim'}${sel ? ' sel' : ''}" data-pi="${pi}" data-si="${st.si}">${st.no ? `<span class="sno" data-skip>${st.no.toLocaleString('fa-IR')}</span>` : ''}`;
         open = st;
       }
       const cover = mine.filter(h => h.start_offset <= a && h.end_offset >= b);
-      const txt = esc(t.slice(a, b));
+      const raw = esc(t.slice(a, b));
+      const txt = picks.some(x => x.start <= a && x.end >= b) ? `<span class="pk">${raw}</span>` : raw;
       html += cover.length ? `<span class="s" style="${CS.textStyle([...new Set(cover.map(h => h.coder_id))])}">${txt}</span>` : txt;
     }
     if (open) html += '</span>';
-    return '<p>' + html + '</p>' + ledger(p, pi);
+    return `<p data-pidx="${pi}">` + html + '</p>' + ledger(p, pi);
   }).join('');
 }
 
@@ -432,24 +450,63 @@ function selBox(p) {
   if (!st) return '<div class="box empty">—</div>';
   const edit = IS_80 && !S.tri ? `<a class="edit4" href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">ویرایش کد «مثلث» در استودیو ←</a>` : '';
   const people = [...st.byCoder.entries()].filter(([c]) => !(S.tri && c === 4));
+  if (S.tri && S.pick) return `<div class="box">${triBox(st).replace('class="tri-box"', 'class="tri-box" style="margin-top:0;padding-top:0;border-top:0"')}</div>`;
   return `<div class="box"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b>${st.no ? 'جملهٔ ' + st.no.toLocaleString('fa-IR') : 'جمله'}</b>${CS.badge(st.ag)}</div><div class="stxt">${esc(st.text)}</div>` +
     people.map(([c]) => `<div class="hit"><div class="who">${who(c)}</div>${[...st.runs.values()].filter(r => r.c === c).map(r => tag(r.h, true) + (r.hls.size > 1 || r.toNo !== r.fromNo ? `<small class="pcs">${r.hls.size > 1 ? faN(r.hls.size) + ' تکه · ' : ''}جمله ${range(r.fromNo, r.toNo)}</small>` : '')).join('')}</div>`).join('') + (S.tri ? triBox(st) : '') + edit + '</div>';
 }
 
-// Triangle (consensus) coding right on the compare page: the code is applied to the whole sentence.
+// Triangle (consensus) coding right on the compare page. Target = the sentence, or any passage the
+// user selects with the mouse / finger. Every code any coder has used is one tap away.
+const overlaps = (h, x) => h.paragraph_idx === x.pi && h.start_offset < x.end && h.end_offset > x.start;
+function triTarget(p, st) {
+  return S.pick ? S.pick.parts : [{ pi: st.pi, start: st.start, end: st.end }];
+}
+function allCodeRows(have) {
+  const m = new Map();
+  for (const c of D().codes.values()) {
+    const k = norm(c.label); if (!k || have.has(k)) continue;
+    if (!m.has(k)) m.set(k, { label: c.label, who: new Set() });
+    m.get(k).who.add(c.coder_id === 4 ? 'مثلث' : name(c.coder_id));
+  }
+  return [...m.entries()].sort((x, y) => x[1].label.localeCompare(y[1].label));
+}
 function triBox(st) {
-  const mine = st.byCoder.get(4) || [];
+  const p = D().posts.find(x => x.sample_id === S.sid);
+  const parts = triTarget(p, st);
+  const hs = anchored(p, false);
+  const same = (h, x) => h.paragraph_idx === x.pi && h.start_offset === x.start && h.end_offset === x.end;
+  const mine = S.pick ? hs.filter(h => h.coder_id === 4 && parts.some(x => same(h, x))) : (st.byCoder.get(4) || []);
   const have = new Set(mine.map(h => norm(codeOf(h)?.label)));
   const sugg = new Map();
-  for (const [c, hs] of st.byCoder) if (c !== 4) for (const h of hs) { const l = codeOf(h)?.label; if (l && !have.has(norm(l)) && !sugg.has(norm(l))) sugg.set(norm(l), l); }
-  const known = [...D().codes.values()].filter(c => c.coder_id === 4).map(c => c.label).sort((a, b) => a.localeCompare(b));
-  return `<div class="tri-box"><div class="tri-h">${CS.nameTag(4, 'کد «مثلث»')} برای این جمله</div>
+  const near = S.pick ? hs.filter(h => h.coder_id !== 4 && S.on.has(h.coder_id) && parts.some(x => overlaps(h, x))) : [...st.byCoder].filter(([c]) => c !== 4).flatMap(([, v]) => v);
+  for (const h of near) { const l = codeOf(h)?.label; if (l && !have.has(norm(l)) && !sugg.has(norm(l))) sugg.set(norm(l), l); }
+  const rows = allCodeRows(have);
+  const quote = parts.map(x => p._P[x.pi].slice(x.start, x.end)).join(' … ');
+  return `<div class="tri-box"><div class="tri-h">${CS.nameTag(4, 'کد «مثلث»')} برای ${S.pick ? 'این تکه' : 'این جمله'}</div>
+    ${S.pick ? `<div class="tri-q"><span>“${esc(quote.length > 220 ? quote.slice(0, 220) + '…' : quote)}”</span><button type="button" data-tri-unpick aria-label="لغو انتخاب" title="لغو انتخاب">×</button></div>` : ''}
     ${mine.length ? `<div class="tri-row">${mine.map(h => `<span class="tri-chip">${esc(codeOf(h)?.label || '؟')}<button type="button" data-tri-del="${h.id}" aria-label="برداشتن">×</button></span>`).join('')}</div>` : ''}
     ${sugg.size ? `<div class="tri-row">${[...sugg.values()].map(l => `<button type="button" class="tri-sug" data-tri-add="${esc(l)}">+ ${esc(l)}</button>`).join('')}</div>` : ''}
-    <form class="tri-form"><input name="label" list="triCodes" placeholder="کد تازه یا از کدهای مثلث…" autocomplete="off"><button type="submit">افزودن</button></form>
-    <datalist id="triCodes">${known.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
+    <form class="tri-form"><input name="label" placeholder="جست‌وجو در همهٔ کدها یا کد تازه…" autocomplete="off" enterkeyhint="done"><button type="submit">افزودن</button></form>
+    <div class="tri-all" role="listbox" aria-label="همهٔ کدها"><div class="tri-all-h"><span>همهٔ کدها</span><span class="tri-n">${faN(rows.length)}</span></div>
+      ${rows.map(([k, r]) => `<button type="button" class="tri-opt" data-tri-add="${esc(r.label)}" data-n="${esc(k)}"><b>${esc(r.label)}</b><small>${esc([...r.who].join('، '))}</small></button>`).join('')}
+      <button type="button" class="tri-opt new" hidden data-tri-new><b></b><small>+ کد تازه</small></button>
+    </div>
     <div class="tri-err" role="status"></div></div>`;
 }
+function triFilter(input) {
+  const box = input.closest('.tri-box'); if (!box) return;
+  const q = norm(input.value);
+  let n = 0, exact = false;
+  box.querySelectorAll('.tri-opt[data-n]').forEach(b => {
+    const hit = !q || b.dataset.n.includes(q);
+    b.hidden = !hit; if (hit) n++;
+    if (b.dataset.n === q) exact = true;
+  });
+  const nw = box.querySelector('[data-tri-new]');
+  if (nw) { nw.hidden = !q || exact; nw.querySelector('b').textContent = input.value.trim(); }
+  const cnt = box.querySelector('.tri-n'); if (cnt) cnt.textContent = faN(n);
+}
+document.addEventListener('input', e => { if (e.target.matches?.('.tri-form input')) triFilter(e.target); });
 
 async function triAct(fn, el) {
   const box = el.closest('.tri-box'), err = box?.querySelector('.tri-err');
@@ -465,15 +522,23 @@ async function triAdd(label) {
   const p = D().posts.find(x => x.sample_id === S.sid);
   const st = p && S.sel && sentencesOf(p)[S.sel.pi]?.[S.sel.si];
   label = String(label || '').trim();
-  if (!st || !label) return;
+  if (!p || !label || (!st && !S.pick)) return;
+  const parts = triTarget(p, st);
   let code = [...D().codes.values()].find(c => c.coder_id === 4 && norm(c.label) === norm(label));
   if (!code) code = (await api(`${API}/codes`, { method:'POST', body:JSON.stringify({ coder_id:4, label }) })).code;
-  await api(`${API}/highlights`, { method:'POST', body:JSON.stringify({
-    coder_id:4, sample_id:p.sample_id, source:'post', paragraph_idx:st.pi,
-    start_offset:st.start, end_offset:st.end, quote:st.text, code_id:Number(code.id) }) });
+  const group = parts.length > 1 ? (crypto.randomUUID ? crypto.randomUUID() : 'sg_' + Date.now().toString(36)) : null;
+  for (const x of parts) {
+    await api(`${API}/highlights`, { method:'POST', body:JSON.stringify({
+      coder_id:4, sample_id:p.sample_id, source:'post', paragraph_idx:x.pi,
+      start_offset:x.start, end_offset:x.end, quote:p._P[x.pi].slice(x.start, x.end), code_id:Number(code.id),
+      ...(group ? { segment_group_id: group } : {}) }) });
+  }
 }
 document.addEventListener('click', e => {
   const add = e.target.closest('[data-tri-add]'), del = e.target.closest('[data-tri-del]');
+  const nw = e.target.closest('[data-tri-new]'), un = e.target.closest('[data-tri-unpick]');
+  if (un) { S.pick = null; render(true); return; }
+  if (nw) { const v = nw.closest('.tri-box')?.querySelector('.tri-form input')?.value; if (v && v.trim()) triAct(() => triAdd(v), nw); return; }
   if (add) triAct(() => triAdd(add.dataset.triAdd), add);
   if (del) triAct(() => api(`${API}/highlights/${del.dataset.triDel}?coder=4`, { method:'DELETE' }), del);
 });
@@ -550,6 +615,7 @@ function syncSheet(p) {
 document.getElementById('sheetX').onclick = () => { S.sel = null; render(true); };
 
 function select(p, pi, si, scroll) {
+  if (S.pick) { S.pick = null; S.sel = { pi, si }; render(true); return; }
   S.sel = S.sel && S.sel.pi === pi && S.sel.si === si ? null : { pi, si };
   document.querySelectorAll('.sn.sel,.lrow.sel').forEach(x => x.classList.remove('sel'));
   if (S.sel) document.querySelectorAll(`.sn[data-pi="${pi}"][data-si="${si}"],.lrow[data-pi="${pi}"][data-si="${si}"]`).forEach(x => x.classList.add('sel'));
@@ -572,12 +638,12 @@ function wire(p) {
   }
   app.querySelectorAll('.posts button').forEach(b => b.onclick = () => goto(b.dataset.sid));
   if (!p) return;
-  app.querySelectorAll('.sn').forEach(el => el.onclick = () => select(p, Number(el.dataset.pi), Number(el.dataset.si)));
+  app.querySelectorAll('.sn').forEach(el => el.onclick = () => { if (getSelection && !getSelection().isCollapsed) return; select(p, Number(el.dataset.pi), Number(el.dataset.si)); });
   app.querySelectorAll('.lrow').forEach(el => el.onclick = () => select(p, Number(el.dataset.pi), Number(el.dataset.si), true));
   app.querySelectorAll('details.ledger').forEach(d => d.ontoggle = () => { d.open ? S.closed.delete(d.dataset.key) : S.closed.add(d.dataset.key); });
 }
 
-function goto(sid) { S.sid = sid; S.sel = null; history.replaceState(null, '', '#' + encodeURIComponent(sid)); render(); }
+function goto(sid) { S.sid = sid; S.sel = null; S.pick = null; history.replaceState(null, '', '#' + encodeURIComponent(sid)); render(); }
 
 document.querySelectorAll('.seg button[data-mode]').forEach(b => b.onclick = () => {
   S.mode = b.dataset.mode; document.querySelectorAll('.seg button[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); render(true);
@@ -586,9 +652,90 @@ const triBtn = document.getElementById('triBtn');
 triBtn.hidden = !IS_80;
 triBtn.onclick = () => {
   S.tri = !S.tri; triBtn.setAttribute('aria-pressed', String(S.tri));
-  if (S.tri) S.on.add(4);
+  if (S.tri) S.on.add(4); else { S.pick = null; pickBtn.hidden = true; }
   render(true);
 };
+// ---- Triangle: free text selection (mouse drag / double / triple click, or touch + button)
+const pickBtn = document.getElementById('pickBtn');
+function offIn(pEl, node, off) {
+  const skip = t => Boolean(t.parentElement?.closest('[data-skip]'));
+  const w = document.createTreeWalker(pEl, NodeFilter.SHOW_TEXT);
+  let total = 0, t;
+  if (node.nodeType !== 3) {
+    const stop = node.childNodes[off] || null;
+    while ((t = w.nextNode())) {
+      if (stop && (stop === t || stop.contains(t) || (stop.compareDocumentPosition(t) & 4))) break;
+      if (!stop && !node.contains(t) && (node.compareDocumentPosition(t) & 4)) break;
+      if (!skip(t)) total += t.nodeValue.length;
+    }
+    return total;
+  }
+  while ((t = w.nextNode())) {
+    if (t === node) return total + (skip(t) ? 0 : off);
+    if (!skip(t)) total += t.nodeValue.length;
+  }
+  return total;
+}
+function partsOf(r) {
+  const p = D()?.posts.find(x => x.sample_id === S.sid);
+  if (!p) return [];
+  const out = [];
+  document.querySelectorAll('#ptext p[data-pidx]').forEach(pEl => {
+    if (!r.intersectsNode(pEl)) return;
+    const pi = Number(pEl.dataset.pidx), t = p._P[pi] || '';
+    let a = pEl.contains(r.startContainer) ? offIn(pEl, r.startContainer, r.startOffset) : 0;
+    let b = pEl.contains(r.endContainer) ? offIn(pEl, r.endContainer, r.endOffset) : t.length;
+    if (a > b) [a, b] = [b, a];
+    a = Math.max(0, Math.min(a, t.length)); b = Math.max(0, Math.min(b, t.length));
+    const W = /[\p{L}\p{N}\p{M}\u200c]/u;
+    while (a > 0 && W.test(t[a - 1]) && W.test(t[a])) a--;
+    while (b < t.length && W.test(t[b - 1]) && W.test(t[b])) b++;
+    while (a < b && /\s/.test(t[a])) a++;
+    while (b > a && /\s/.test(t[b - 1])) b--;
+    if (b - a >= 2) out.push({ pi, start: a, end: b });
+  });
+  return out;
+}
+let lastRange = null, lastPtr = 'mouse', pickTimer;
+function takePick(r) {
+  pickBtn.hidden = true;
+  if (!S.tri || !r || r.collapsed) return;
+  const parts = partsOf(r);
+  lastRange = null;
+  if (!parts.length) return;
+  const p = D().posts.find(x => x.sample_id === S.sid);
+  const first = parts[0];
+  const si = sentencesOf(p)[first.pi].findIndex(s => s.start <= first.start && s.end > first.start);
+  S.pick = { parts };
+  S.sel = { pi: first.pi, si: Math.max(0, si) };
+  getSelection().removeAllRanges();
+  render(true);
+}
+document.addEventListener('pointerdown', e => { lastPtr = e.pointerType === 'touch' ? 'touch' : 'mouse'; clearTimeout(pickTimer); }, true);
+document.addEventListener('mouseup', e => {
+  if (!S.tri || lastPtr !== 'mouse' || !e.target.closest?.('#ptext')) return;
+  clearTimeout(pickTimer);
+  pickTimer = setTimeout(() => {
+    const sel = getSelection();
+    if (sel && !sel.isCollapsed && sel.rangeCount) takePick(sel.getRangeAt(0));
+  }, e.detail === 2 ? 260 : 0);
+});
+document.addEventListener('selectionchange', () => {
+  if (!S.tri || lastPtr !== 'touch') return;
+  const sel = getSelection(), root = document.getElementById('ptext');
+  if (!sel || sel.isCollapsed || !sel.rangeCount || !root || !sel.getRangeAt(0).intersectsNode(root)) { pickBtn.hidden = true; return; }
+  const r = sel.getRangeAt(0);
+  lastRange = r.cloneRange();
+  const b = r.getBoundingClientRect(), vv = window.visualViewport;
+  const vh = (vv?.height ?? innerHeight) + (vv?.offsetTop ?? 0), vw = vv?.width ?? innerWidth;
+  let top = b.bottom + 34; if (top > vh - 56) top = Math.max(8, b.top - 52);
+  pickBtn.style.top = top + 'px';
+  pickBtn.style.left = Math.max(90, Math.min(vw - 90, b.left + b.width / 2)) + 'px';
+  pickBtn.hidden = false;
+});
+pickBtn.addEventListener('pointerdown', e => e.preventDefault());
+pickBtn.onclick = () => takePick(lastRange);
+
 const helpBtn = document.getElementById('helpBtn'), helpPop = document.getElementById('helpPop');
 helpBtn.onclick = e => { e.stopPropagation(); helpPop.hidden = !helpPop.hidden; helpBtn.setAttribute('aria-expanded', String(!helpPop.hidden)); };
 document.addEventListener('click', e => { if (!helpPop.hidden && !e.target.closest('.help-wrap')) { helpPop.hidden = true; helpBtn.setAttribute('aria-expanded', 'false'); } });

@@ -3,7 +3,7 @@ import type { Backend } from '@/lib/backend';
 import type { Source } from '@/lib/types';
 import { useStudio } from '@/lib/useStudio';
 import { csvCell, download, fa, safeStorage } from '@/lib/text';
-import { STAGE_CONFIG } from '@/lib/stage';
+import { STAGE_CONFIG, TRIANGLE_CODER_ID } from '@/lib/stage';
 import { buildAnonRules, transformQuote } from '@/lib/anon';
 import { PostList, matches, type Filter } from './PostList';
 import { Reader, type Draft } from './Reader';
@@ -33,6 +33,26 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
   const studio = useStudio(backend, coderId, onUnauthorized);
   const { ws } = studio;
   const [current, setCurrent] = useState<string | null>(initialPost);
+  // «مثلث» (consensus) sees every coder's code labels in the picker; individual coders stay blind to each other.
+  const [team, setTeam] = useState<{ label: string; who: string }[] | undefined>(undefined);
+  useEffect(() => {
+    if (coderId !== TRIANGLE_CODER_ID) { setTeam(undefined); return; }
+    let live = true;
+    backend.exportAll().then((d: any) => {
+      if (!live || !d) return;
+      const names = new Map<number, string>((d.coders || []).map((c: any) => [Number(c.id), String(c.name)]));
+      const byLabel = new Map<string, { label: string; who: Set<string> }>();
+      for (const c of d.codes || []) {
+        const cid = Number(c.coder_id);
+        if (cid === TRIANGLE_CODER_ID || !c.label) continue;
+        const k = String(c.label).trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ');
+        if (!byLabel.has(k)) byLabel.set(k, { label: String(c.label).trim(), who: new Set() });
+        byLabel.get(k)!.who.add(names.get(cid) || `کدگذار ${cid}`);
+      }
+      setTeam([...byLabel.values()].map(x => ({ label: x.label, who: [...x.who].join('، ') })));
+    }).catch(() => { if (live) setTeam([]); });
+    return () => { live = false; };
+  }, [backend, coderId]);
   const [filter, setFilter] = useState<Filter>('all');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [flash, setFlash] = useState<number | null>(null);
@@ -234,7 +254,7 @@ export function Studio({ backend, coderId, coderName, initialPost, onBack, onUna
                     </div>
                   )}
                   <FocusStyle codeId={focusCode} ws={ws} />
-                  <Reader key={post.sample_id} studio={studio} post={post} draft={draft} setDraft={setDraft} flashHlId={flash} sourceTab={sourceTab} setSourceTab={setSourceTab} showTags={showTags} anonOn={anonOn} />
+                  <Reader key={post.sample_id} studio={studio} post={post} draft={draft} setDraft={setDraft} flashHlId={flash} sourceTab={sourceTab} setSourceTab={setSourceTab} showTags={showTags} anonOn={anonOn} team={team} />
                 </div>
               ) : <p className="p-8 text-[var(--muted)]">پستی برای نمایش نیست.</p>}
             </div>
