@@ -12,6 +12,7 @@
     { key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
     { key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/', stage: 3 },
     { key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/', stage: 4 },
+    { key: 'space', num: '۵', label: 'فضای کدها', shortLabel: 'فضا', href: '/code-80/space', experimental: true },
   ];
 
   var SUB = [
@@ -40,6 +41,7 @@
     if (p === '/hub' || p === '/') return 'hub';
     if (p === '/kept') return 'kept';
     if (p === '/swipe') return 'swipe';
+    if (p.indexOf('/code-80/space') === 0 || p.indexOf('/code/space') === 0) return 'space';
     if (p.indexOf('/code-80') === 0) return 'code80';
     if (p.indexOf('/code') === 0) return 'code';
     // Unrecognized paths are not screening. Highlighting غربال here made every stray load look selected as stage 1.
@@ -75,8 +77,8 @@
         '</span>'
       );
       if (st.count) bits.push('<span class="stage-cnt">' + esc(st.count) + '</span>');
-      var attrs = ' class="stage-tab' + (on ? ' stage-tab-on on' : '') + '" href="' + esc(st.href) + '" data-nav="' + esc(st.key) + '"' +
-        ' title="' + esc(st.label) + '"';
+      var attrs = ' class="stage-tab' + (st.experimental ? ' stage-tab-exp' : '') + (on ? ' stage-tab-on on' : '') + '" href="' + esc(st.href) + '" data-nav="' + esc(st.key) + '"' +
+        ' title="' + esc(st.experimental ? st.label + ' (آزمایشی)' : st.label) + '"';
       if (st.stage) attrs += ' data-stage="' + st.stage + '"';
       if (on) attrs += ' aria-current="page"';
       return '<a' + attrs + '>' + bits.join(' ') + '</a>';

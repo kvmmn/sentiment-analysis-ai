@@ -676,6 +676,8 @@ for (const base of ['/code', '/code-80']) {
   app.get([`${base}/compare`, `${base}/compare/`], (req, res) => sendHtml(res, 'compare.html'));
   app.get(`${base}/compare.html`, (req, res) => res.redirect(301, `${base}/compare`));
   app.get([`${base}/codes`, `${base}/codes/`], (req, res) => sendHtml(res, 'codes.html'));
+  app.get([`${base}/space`, `${base}/space/`], (req, res) => sendHtml(res, 'space.html'));
+  app.get(`${base}/space.html`, (req, res) => res.redirect(301, `${base}/space`));
   app.use(base, express.static(PUBLIC_DIR, { maxAge: 0, setHeaders: noStoreHtml }));
 }
 

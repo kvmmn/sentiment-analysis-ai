@@ -1350,3 +1350,20 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - Follow the app's rules: Estedad for Persian text, RTL chrome, minimal on-page explanation (at most a help icon), coders told apart by pattern rather than hue. Kaveh reviews a Vercel preview before anything merges.
 
 **Open questions for when it resumes:** whether «مثلث» is shown by default (it is off by default on compare); whether Stage 3 codes are included; whether a code's size follows its number of uses.
+
+## 93. Experimental stage tab «۵» live: Code Space (3D, Sankey, 2D) (2026-12-19)
+
+**Decision (Kaveh, 2026-12-19):** after iterating on offline prototypes in `_local/work/2026-12-19-code-space-prototype/` (kept out of git), Kaveh approved shipping experimental stage tab «۵» (**فضای کدها**) directly to `main`.
+
+**Changes:**
+- **Shared app shell (`web/shared/app-shell/app-shell.js`, `app-shell.css`):** added experimental stage tab `5` (`key: 'space'`, `href: '/code-80/space'`, `stage-tab-exp`) styled with a minimal gray hairline diagonal hatch (non-green) to signal its experimental status. `detectActive` checks `/code-80/space` and `/code/space` before `/code-80`, so the page renders without coding sub-navigation. Synced via `node web/shared/app-shell/sync.mjs`.
+- **Studio nav (`web/coding-studio-src/src/components/AppNav.tsx`):** mirrored the hatched stage `5` tab and rebuilt `web/coding/public/index.html`.
+- **Server (`web/coding/server.js`):** added `${base}/space` (`space.html`) and 301 redirect from `${base}/space.html` for both `/code` and `/code-80`.
+- **Page (`web/coding/public/space.html`):** live-connected to `${API}/export` (no hardcoded post text, quotes, or private data; auth prompt on 401; 30-second live sync). Features:
+  - Three views: **سه‌بعدی** (rotatable 3D orbit canvas with cluster islands, floating pill labels, and blueprint polar rings), **جریان (Sankey)** (left-to-right silk gradient flow: clusters→coders or top codes→coders), and **گراف دوبعدی** (curved gradient-edge 2D network with pan/zoom).
+  - Three display modes: **رنگ + طرح کدگذار** (default — cluster color + coder pattern ring from `coder-style.js`), **خوشهٔ موضوعی** (cluster colors), and **طرح کدگذار** (monochrome coder shade gradient + ring pattern).
+  - Unified Milanese architectural / Pantone material-board palette (`#2D5D5A`, `#C07A5B`, `#415A77`, `#7C5C68`, `#6B7E62`, `#C4A265`, `#9E8E7E`, `#565A5E`) across all three views on warm travertine paper (`#FAF8F5`).
+  - Dynamic coder toggles (including «مثلث» once coder 4 has codes), search, core/all filter, and a plain-Persian **خلاصه و بینش‌ها** sidebar with top direct span overlaps and discovered clusters.
+- **Tests & Hub:** added route and asset assertions to `web/coding/server.test.js`; updated `docs/hub/status.json` and `web/swipe/public/hub-assets/status.json`.
+
+**Verification:** `npm --prefix web/coding test` and `npm --prefix web/coding-studio-src run build` passed. Not yet manually clicked through against the live Vercel production DB.

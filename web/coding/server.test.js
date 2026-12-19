@@ -14,6 +14,7 @@ const { default: app } = await import('./server.js');
 const indexHtml = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
 const compareHtml = readFileSync(new URL('./public/compare.html', import.meta.url), 'utf8');
 const codesHtml = readFileSync(new URL('./public/codes.html', import.meta.url), 'utf8');
+const spaceHtml = readFileSync(new URL('./public/space.html', import.meta.url), 'utf8');
 
 function listen() {
   const server = http.createServer(app);
@@ -105,12 +106,12 @@ test('coder 4 (Triangle consensus) is accepted only on /api/coding-80 and never 
 
 test('all Stage 3 (/code) and Stage 4 (/code-80) HTML routes return 200 with no-store', async () => {
   await withServer(async base => {
-    for (const p of ['/code/', '/code/compare', '/code/codes', '/code-80/', '/code-80/compare', '/code-80/codes']) {
+    for (const p of ['/code/', '/code/compare', '/code/codes', '/code/space', '/code-80/', '/code-80/compare', '/code-80/codes', '/code-80/space']) {
       const res = await fetch(base + p, { redirect: 'manual' });
       assert.equal(res.status, 200, p);
       assert.match(res.headers.get('cache-control') || '', /no-store/);
     }
-    for (const p of ['/code/compare.html', '/code-80/compare.html']) {
+    for (const p of ['/code/compare.html', '/code-80/compare.html', '/code/space.html', '/code-80/space.html']) {
       const res = await fetch(base + p, { redirect: 'manual' });
       assert.equal(res.status, 301, p);
     }
@@ -182,4 +183,25 @@ test('coding studio anonymization mode toggle and shared map hooks are present',
   assert.match(serverSrc, /coding_anon_aliases/);
   assert.match(serverSrc, /planAuthorSeeds/);
   assert.match(serverSrc, /anon_entities: anonEntities/);
+});
+
+test('experimental stage 5 code space page and hatched shell tab are wired cleanly', () => {
+  const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
+  const shellCss = readFileSync(new URL('./public/app-shell/app-shell.css', import.meta.url), 'utf8');
+  assert.match(shellJs, /key: 'space'/);
+  assert.match(shellJs, /href: '\/code-80\/space'/);
+  assert.match(shellJs, /stage-tab-exp/);
+  assert.match(shellCss, /\.stage-tab-exp/);
+  assert.match(indexHtml, /stage-tab-exp/);
+  assert.match(spaceHtml, /app-shell\/app-shell\.css/);
+  assert.match(spaceHtml, /app-shell\/app-shell\.js/);
+  assert.match(spaceHtml, /\/code\/coder-style\.js/);
+  assert.match(spaceHtml, /SaintimentShell\.mount/);
+  assert.match(spaceHtml, /codingSubnav:\s*false/);
+  assert.match(spaceHtml, /\/api\/coding-80/);
+  assert.match(spaceHtml, /fonts\.css\?v=2/);
+  assert.match(spaceHtml, /sankeySvg/);
+  assert.match(spaceHtml, /graph2dSvg/);
+  assert.match(spaceHtml, /#2D5D5A/);
+  assert.doesNotMatch(spaceHtml, /<header class="global-header">/);
 });
