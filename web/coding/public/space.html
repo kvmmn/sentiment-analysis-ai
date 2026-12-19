@@ -87,13 +87,21 @@ button,input{font:inherit;color:inherit}
 .search:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,118,110,.1)}
 .spacer{flex:1}
 .sync-btn{
-  display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;
-  border:0;border-radius:999px;background:none;color:var(--faint);
-  font-size:11.5px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  height:32px;min-width:32px;padding:0 8px;
+  border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);
+  font-size:11px;cursor:pointer;position:relative;flex:none;
+  transition:background .15s,border-color .15s,color .15s;
 }
-.sync-btn:hover{background:var(--sunk)}
-.sync-btn i{width:7px;height:7px;border-radius:50%;background:#0f766e;box-shadow:0 0 0 3px rgba(15,118,110,.14)}
-.sync-btn.err i{background:#b91c1c;box-shadow:0 0 0 3px rgba(185,28,28,.16)}
+.sync-btn:hover{background:var(--sunk);border-color:var(--line);color:var(--ink)}
+.sync-btn svg{width:15px;height:15px;display:block;flex:none}
+.sync-btn.spinning svg{animation:spinSync .75s linear infinite}
+.sync-dot{
+  width:7px;height:7px;border-radius:50%;background:#0f766e;
+  box-shadow:0 0 0 2px #fff;position:absolute;top:5px;inset-inline-start:5px;
+}
+.sync-btn.err .sync-dot{background:#b91c1c}
+@keyframes spinSync{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
 /* Main workspace */
 .workspace{
@@ -102,10 +110,29 @@ button,input{font:inherit;color:inherit}
   grid-template-columns:1fr 350px;
 }
 @media (max-width:960px){
-  .workspace{grid-template-columns:1fr;grid-template-rows:1fr 44vh}
+  .workspace{grid-template-columns:1fr;grid-template-rows:1fr 38vh}
   .sidebar{border-inline-start:0!important;border-top:1px solid var(--line)}
-  .toolbar{padding:6px 10px;gap:6px}
-  .search{width:140px}
+  .toolbar{
+    padding:6px 10px;gap:6px;flex-wrap:nowrap;
+    overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  }
+  .toolbar::-webkit-scrollbar{display:none}
+  .toolbar>*{flex:none}
+  .spacer{display:none}
+  .search{width:136px;height:32px}
+  .btn{height:32px;padding:0 9px;font-size:12px}
+  .seg button{height:26px;padding:0 9px;font-size:11.5px}
+  .legend-top{
+    top:10px;inset-inline-start:10px;padding:6px 8px;font-size:10.5px;
+    max-width:165px;max-height:46%;overflow-y:auto;
+  }
+  .hint-bar{display:none}
+  .zoom-pad{bottom:10px;inset-inline-end:10px}
+  .zoom-pad button{width:30px;height:30px;font-size:15px}
+  .sbody{padding:10px 12px 20px}
+  .stabs button{padding:6px 10px 8px;font-size:12.5px}
+  .sankey-mode{top:8px;inset-inline-start:8px}
+  .sankey-mode button{height:24px;padding:0 8px;font-size:10.5px}
 }
 
 /* Stage */
@@ -312,7 +339,15 @@ canvas#c3d{display:block;width:100%;height:100%}
   <button type="button" class="btn" id="spinBtn" aria-pressed="true">چرخش آرام</button>
   <button type="button" class="btn" id="resetBtn">نمای کامل</button>
   <span class="spacer"></span>
-  <button type="button" class="sync-btn" id="syncBtn" title="هر ۳۰ ثانیه خودکار به‌روز می‌شود؛ برای به‌روزرسانی فوری بزنید"><i aria-hidden="true"></i><span id="syncTxt">—</span></button>
+  <button type="button" class="sync-btn" id="syncBtn" title="هم‌گام‌سازی خودکار (هر ۳۰ ثانیه) — کلیک برای به‌روزرسانی فوری" aria-label="به‌روزرسانی خودکار">
+    <span class="sync-dot" aria-hidden="true"></span>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <path d="M3 3v5h5"/>
+      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+      <path d="M16 16h5v5"/>
+    </svg>
+  </button>
 </div>
 
 <div class="workspace" style="position:relative">
@@ -1113,8 +1148,11 @@ function renderSankey() {
   const rightItems = activeCoders.filter(cid => rightTotals[cid] > 0).map(cid => ({ key: 'c:' + cid, coderId: cid, label: CODER_NAMES[cid] || '', color: CODER_SHADES[cid]?.mid || '#475569', value: rightTotals[cid] }));
   if (!leftItems.length || !rightItems.length) { svg.innerHTML = `<text x="${sw / 2}" y="${sh / 2}" text-anchor="middle" fill="#8b919c" font-size="13">داده‌ای برای نمایش جریان وجود ندارد</text>`; return; }
 
-  const padTop = 62, padBottom = 36, barW = 18, leftX = 240, rightX = sw - 150;
-  const availH = Math.max(200, sh - padTop - padBottom), gapL = leftItems.length > 10 ? 7 : 12, gapR = 18;
+  const isNarrow = sw < 560;
+  const padTop = isNarrow ? 50 : 62, padBottom = isNarrow ? 22 : 36, barW = isNarrow ? 12 : 18;
+  const leftX = isNarrow ? Math.round(sw * 0.42) : 240;
+  const rightX = isNarrow ? sw - 92 : sw - 150;
+  const availH = Math.max(200, sh - padTop - padBottom), gapL = leftItems.length > 10 ? 6 : (isNarrow ? 8 : 12), gapR = isNarrow ? 12 : 18;
   const sumL = Math.max(1, leftItems.reduce((a, x) => a + x.value, 0)), sumR = Math.max(1, rightItems.reduce((a, x) => a + x.value, 0));
   const scale = Math.min((availH - gapL * Math.max(0, leftItems.length - 1)) / sumL, (availH - gapR * Math.max(0, rightItems.length - 1)) / sumR);
   const lPos = new Map(), rPos = new Map();
@@ -1255,7 +1293,38 @@ function renderLegend() {
 function renderSidebar() {
   const body = document.getElementById('sbody');
   if (!M) { body.innerHTML = ''; return; }
-  if (S.tab === 'detail' && S.selectedId !== null && M.idxById.has(S.selectedId)) {
+  if (S.tab === 'detail') {
+    if (S.selectedId === null || !M.idxById.has(S.selectedId)) {
+      const topCodes = M.nodes.slice().sort((a, b) => (b.uses - a.uses) || (b.post_count - a.post_count)).slice(0, 14);
+      body.innerHTML = `
+        <div class="intro-box" style="background:var(--subbar);border-color:var(--line);color:var(--muted)">
+          برای دیدن هم‌نظری‌ها و پست‌های یک کد، روی یکی از گره‌های نقشه یا یکی از کدهای پرتکرار زیر بزنید.
+        </div>
+        <div class="sec-title"><span>کدهای پرتکرار (${fa(topCodes.length)})</span><span class="pill">کلیک = نمایش جزئیات</span></div>
+        ${topCodes.map(nd => {
+          const i2 = M.idxById.get(nd.id);
+          const cid = M.nodeCluster[i2];
+          const cl = cid >= 0 ? M.clusters[cid] : null;
+          return `<div class="card" data-jump="${nd.id}">
+            <div class="card-top">
+              <span class="coder-tag">${esc(CODER_NAMES[nd.coder_id] || '')}</span>
+              <span class="pill">${fa(nd.uses)} هایلایت · ${fa(nd.post_count)} پست</span>
+            </div>
+            <div class="pair-line" style="font-weight:650">${cl ? `<span class="dot" style="background:${cl.color};flex:none"></span>` : ''}<span>${esc(nd.label)}</span></div>
+          </div>`;
+        }).join('')}`;
+      body.querySelectorAll('[data-jump]').forEach(el => {
+        el.onclick = () => {
+          S.selectedId = Number(el.dataset.jump);
+          S.activeCluster = null; S.activePair = null;
+          const i2 = M.idxById.get(S.selectedId);
+          if (i2 !== undefined) focusOnIndices([i2]);
+          renderLegend(); renderSidebar();
+          if (S.view === '2d') render2DGraph();
+        };
+      });
+      return;
+    }
     const idx = M.idxById.get(S.selectedId), nd = M.nodes[idx], cid = M.nodeCluster[idx], cl = cid >= 0 ? M.clusters[cid] : null;
     const matches = M.pairs.filter(p => p.i === idx || p.j === idx).map(p => ({ ...p, other: M.nodes[p.i === idx ? p.j : p.i] })).sort((a, b) => (b.spanCount - a.spanCount) || (b.sim - a.sim));
     body.innerHTML = `
@@ -1344,15 +1413,32 @@ document.getElementById('zIn').onclick = () => { if (S.view === '2d') { G2D.k = 
 document.getElementById('zOut').onclick = () => { if (S.view === '2d') { G2D.k = Math.max(0.35, G2D.k / 1.2); render2DGraph(); } else CAM.targetDist = Math.min(1450, CAM.targetDist + 120); };
 document.querySelectorAll('.stabs button').forEach(btn => { btn.onclick = () => { S.tab = btn.dataset.tab; syncTabs(); renderSidebar(); }; });
 
+/* ---- Touch pinch-to-zoom on 3D canvas ---- */
+let pinchDist = null;
+canvas.addEventListener('touchstart', ev => {
+  if (ev.touches.length === 2) {
+    pinchDist = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', ev => {
+  if (ev.touches.length === 2 && pinchDist !== null) {
+    ev.preventDefault();
+    const d = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
+    CAM.targetDist = Math.max(420, Math.min(1450, CAM.targetDist - (d - pinchDist) * 2.1));
+    pinchDist = d;
+  }
+}, { passive: false });
+canvas.addEventListener('touchend', () => { pinchDist = null; }, { passive: true });
+
 /* ---- Live data loading & 30s sync ---- */
 const sig = d => JSON.stringify([d.coders, d.codes, (d.highlights || []).map(h => [h.id, h.code_id, h.sample_id, h.paragraph_idx, h.start_offset, h.end_offset])]);
 function syncText(err) {
-  const btn = document.getElementById('syncBtn'), txt = document.getElementById('syncTxt');
+  const btn = document.getElementById('syncBtn');
   btn.classList.toggle('err', !!err);
-  if (err) { txt.textContent = 'عدم اتصال'; return; }
-  if (!lastAt) { txt.textContent = '—'; return; }
+  if (err) { btn.title = 'عدم اتصال — کلیک برای تلاش دوباره'; return; }
+  if (!lastAt) { btn.title = 'هم‌گام‌سازی خودکار (هر ۳۰ ثانیه)'; return; }
   const s = Math.round((Date.now() - lastAt) / 1000);
-  txt.textContent = s < 5 ? 'هم‌گام' : `${fa(s)} ث پیش`;
+  btn.title = s < 5 ? 'هم‌گام — کلیک برای به‌روزرسانی فوری' : `آخرین به‌روزرسانی: ${fa(s)} ثانیه پیش — کلیک برای به‌روزرسانی فوری`;
 }
 async function load() {
   overlay.style.display = 'grid';
@@ -1371,6 +1457,7 @@ async function load() {
 async function refresh(force) {
   if (!RAW || busy) return;
   busy = true;
+  document.getElementById('syncBtn').classList.add('spinning');
   try {
     const d = await api(`${API}/export`); lastAt = Date.now();
     const sg = sig(d);
@@ -1379,7 +1466,10 @@ async function refresh(force) {
   } catch (e) {
     if (e.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
     syncText(true);
-  } finally { busy = false; }
+  } finally {
+    busy = false;
+    document.getElementById('syncBtn').classList.remove('spinning');
+  }
 }
 document.getElementById('syncBtn').onclick = () => refresh(true);
 setInterval(() => { if (!document.hidden) refresh(false); }, 30000);
