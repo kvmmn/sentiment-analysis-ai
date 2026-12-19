@@ -1420,3 +1420,16 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Verification:** Playwright with mocked API: C01 passage 2 splits into 2 parts; `]` selects part 2, new code + tone `neutral` saved on exactly 150–197; earlier desk flow unchanged; server tests 13 pass.
 
+
+## 98. Stage tab «۵» Codebook («دفترچهٔ کد»), live from the Triangle's codes (2026-12-19)
+
+**Ask (Kawe):** a new top-level tab 5 for a tidy codebook in the paper's Appendix 1 format (Code | Description | Inclusion or/and Exclusion Criteria | Example*), after gathering all codes with an index and references; per-code page to add inclusion etc. The codes are exactly the «مثلث» (Triangle, coder 4) codes made or picked in the review desk, kept in sync, with editing and management. The code-space graph moves from tab 5 to 6. Sketch: design canvas page «دور ۶ · دفترچهٔ کد».
+
+**Built:**
+- `web/coding/server.js`: table `codebook_entries` (created on first request, Stage 4 only): one row per Triangle code (`code_id` = `coding_codes.id`), stable `ref_no` (shown C01, C02 …, given in order of first appearance, never reused), text fields `description`, `inclusion`, `exclusion`, `example`, `notes`. `GET /api/coding-80/codebook` adds rows for new Triangle codes and returns live + archived entries; `PATCH /api/coding-80/codebook/:codeId` saves only the fields sent. Merging a Triangle code fills the target's empty fields from the source and archives the source entry (`merged_into`); deleting archives it. Renaming to a label that exists returns 409 `label_taken`.
+- `web/coding/public/codebook.html` (`/code-80/codebook`): index list (C-number, code, what coders 1–3 coded on the same passages, uses/posts, tone bar from per-passage «لحن», status complete/partial/undefined), paper view (the Appendix 1 table with dashed empty cells), entry drawer (`#C07`) with autosaving fields, coders' overlapping labels, references with tone filter and links to the desk/compare, team notes, rename / merge / delete (only unused codes) / new code. Export: Word (.doc table), CSV, print. Live sync every 20 s without overwriting text being typed.
+- Shell (`web/shared/app-shell/app-shell.js` + sync) and Studio `AppNav.tsx`: tab ۵ «دفترچهٔ کد», «فضای کدها» now ۶.
+
+**Verification:** `web/coding` tests 19 pass, shell/swipe tests pass, Studio rebuilt. Playwright with a mocked API: list, entry, autosave (PATCH body), merge flow, paper view, phone width. Not yet run against Neon.
+
+**Open:** inclusion/exclusion are separate fields, joined as "Include: … / Exclude: …" in the paper table and Word export (to confirm with the team). Codebook text is not yet shown inside the review desk picker.

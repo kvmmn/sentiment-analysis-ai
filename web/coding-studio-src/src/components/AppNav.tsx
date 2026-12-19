@@ -13,7 +13,8 @@ const STAGES: { step: number; key: string; num: string; label: string; shortLabe
   { step: 2, key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
   { step: 3, key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/' },
   { step: 4, key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/' },
-  { step: 5, key: 'space', num: '۵', label: 'فضای کدها', shortLabel: 'فضا', href: '/code-80/space', experimental: true },
+  { step: 5, key: 'book', num: '۵', label: 'دفترچهٔ کد', shortLabel: 'دفترچه', href: '/code-80/codebook' },
+  { step: 6, key: 'space', num: '۶', label: 'فضای کدها', shortLabel: 'فضا', href: '/code-80/space', experimental: true },
 ];
 
 /** Brand mark: two opposing corner brackets (same geometry as assets/sentiment-ai-logo.png). */

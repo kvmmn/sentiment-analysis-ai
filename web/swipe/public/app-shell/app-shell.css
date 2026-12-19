@@ -156,7 +156,7 @@
   color: var(--shell-accent, var(--accent, #0f766e));
 }
 
-/* Experimental stage tab (5: فضای کدها) — minimal gray hairline hatch, intentionally non-green. */
+/* Experimental stage tab (6: فضای کدها) — minimal gray hairline hatch, intentionally non-green. */
 .stage-tab-exp {
   color: #4b5563;
   font-weight: 600;
