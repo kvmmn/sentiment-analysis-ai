@@ -1,7 +1,8 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { Code, Highlight } from '@/lib/types';
 import { colorVar, splitSentences } from '@/lib/text';
 import { assignLanes, buildRuns } from '@/lib/runs';
+import { sentimentOf } from '@/lib/sentiment';
 
 const MAX_LANES = 3;
 
@@ -90,6 +91,7 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
             const code = codeById.get(r.code_id);
             return (
               <Caption key={r.code_id} label={code?.label ?? '…'} color={colorVar(code?.color_idx).fg}
+                tone={sentimentOf(hls.find(h => h.id === r.hlIds[0])?.sentiment)}
                 onOpen={el => { if (r.hlIds[0] !== undefined) onHighlight(r.hlIds[0], el); }} />
             );
           })}
@@ -141,12 +143,15 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
 }
 
 // Code name shown once where a run starts; a tap opens that passage's codes for editing.
-function Caption({ label, color, onOpen }: { label: string; color: string; onOpen: (el: HTMLElement) => void }) {
+function Caption({ label, color, onOpen, tone }: { label: string; color: string; onOpen: (el: HTMLElement) => void; tone?: ReturnType<typeof sentimentOf> }) {
+  const open = (e: ReactMouseEvent<HTMLElement>) => { e.stopPropagation(); if (window.getSelection()?.isCollapsed !== false) onOpen(e.currentTarget); };
   return (
-    <span dir="auto" className="hl-cap-item" style={{ color }} title={label}
-      onClick={e => { e.stopPropagation(); if (window.getSelection()?.isCollapsed !== false) onOpen(e.currentTarget); }}>
-      {label}
-    </span>
+    <>
+      <span dir="auto" className="hl-cap-item" style={{ color }} title={label} onClick={open}>
+        {label}
+      </span>
+      {tone && <span className="tone-mark" style={{ color: tone.color }} title={`لحن: ${tone.fa}`} onClick={open}>{tone.glyph}</span>}
+    </>
   );
 }
 

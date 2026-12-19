@@ -28,6 +28,8 @@ import {
   uniqueSpansFromHighlights,
 } from '@/lib/segments';
 import { Paragraph } from './Paragraph';
+import { commonSentiment } from '@/lib/sentiment';
+import type { Sentiment } from '@/lib/types';
 import { CodePicker } from './CodePicker';
 import type { CodeRef } from '@/lib/useStudio';
 import { useToast } from './Toasts';
@@ -370,6 +372,17 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     && (draft.spans.length > 1 || draft.groupId || groupHlIds.length === 0),
   );
 
+  // Passage tone: shared by the passage's rows; before any code is saved it is held here and given to new rows.
+  const [pendingTone, setPendingTone] = useState<Sentiment | null>(null);
+  const draftKey = draft ? `${draft.groupId || 'new'}-${draft.spans.map(spanKey).join(';')}` : '';
+  useEffect(() => { setPendingTone(null); }, [draftKey]);
+  const groupRows = postHls.filter(h => groupHlIds.includes(h.id));
+  const tone: Sentiment | null = groupRows.length ? commonSentiment(groupRows) : pendingTone;
+  const onTone = (s: Sentiment | null) => {
+    setPendingTone(s);
+    if (groupRows.length) void studio.setSentiment(groupHlIds, s);
+  };
+
   const toggle = (ref: CodeRef, on: boolean) => {
     if (!draft || draft.collecting) return;
     const codeId = 'id' in ref ? ref.id : studio.findByLabel(ref.label)?.id;
@@ -390,6 +403,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
           end_offset: s.end,
           quote: s.quote,
           segment_group_id: groupId,
+          sentiment: tone,
         }));
       } else {
         const plan = planApplyCode(
@@ -398,7 +412,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
           codeId,
           postHls,
         );
-        rows = plan.toCreate.map(({ code_id: _c, ...rest }) => { void _c; return { ...rest, segment_group_id: groupId }; });
+        rows = plan.toCreate.map(({ code_id: _c, ...rest }) => { void _c; return { ...rest, segment_group_id: groupId, sentiment: tone }; });
       }
       if (!rows.length) return;
       void studio.addHighlights(rows, codeId === undefined ? ref : { id: codeId }).then(saved => {
@@ -454,6 +468,8 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       onRemoveSpan={removeSpanIdx}
       formatQuote={showQuote}
       team={team}
+      tone={tone}
+      onTone={onTone}
     />
   );
 

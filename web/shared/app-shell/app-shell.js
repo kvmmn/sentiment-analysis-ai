@@ -19,6 +19,8 @@
     { key: 'studio', label: 'استودیو' },
     { key: 'compare', label: 'مقایسه' },
     { key: 'codes', label: 'نقشهٔ کدها' },
+    // Consensus («مثلث») review desk exists only on Stage 4 (coding 80).
+    { key: 'review', label: 'جمع‌بندی', only: '/code-80' },
   ];
 
   /** Brand mark: two opposing corner brackets (same geometry as assets/sentiment-ai-logo.png). */
@@ -50,6 +52,7 @@
 
   function detectSub(pathname) {
     var p = String(pathname || '');
+    if (p.indexOf('/review') !== -1) return 'review';
     if (/\/codes\/?$/.test(p) || p.indexOf('/codes') !== -1) return 'codes';
     if (/\/compare\/?$/.test(p) || p.indexOf('/compare') !== -1) return 'compare';
     if (p.indexOf('/code') === 0) return 'studio';
@@ -86,7 +89,7 @@
   }
 
   function subHtml(base, activeSub) {
-    return SUB.map(function (s) {
+    return SUB.filter(function (s) { return !s.only || s.only === base; }).map(function (s) {
       var href = s.key === 'studio' ? base + '/' : base + '/' + s.key;
       var on = s.key === activeSub;
       return (

@@ -43,6 +43,9 @@ export interface Code {
   created_at?: string;
 }
 
+/** Passage tone («لحن»). NULL in the DB = not set. */
+export type Sentiment = 'positive' | 'negative' | 'neutral' | 'mixed';
+
 export interface Highlight {
   id: number;
   sample_id: string;
@@ -55,6 +58,8 @@ export interface Highlight {
   code_id: number;
   /** Shared id for one multi-segment coding act (same code on disjoint spans). Null for ordinary single-range rows. */
   segment_group_id: string | null;
+  /** Tone of this coded passage; null = not set. */
+  sentiment?: Sentiment | null;
   created_at?: string;
 }
 

@@ -205,3 +205,53 @@ test('experimental stage 5 code space page and hatched shell tab are wired clean
   assert.match(spaceHtml, /#1F5E5B/);
   assert.doesNotMatch(spaceHtml, /<header class="global-header">/);
 });
+
+test('passage tone («لحن»): parser accepts only the four values', async () => {
+  const { parseSentiment, SENTIMENTS } = await import('./server.js');
+  assert.deepEqual(SENTIMENTS, ['positive', 'negative', 'neutral', 'mixed']);
+  assert.equal(parseSentiment(undefined), undefined);
+  assert.equal(parseSentiment(null), null);
+  assert.equal(parseSentiment(''), null);
+  assert.equal(parseSentiment('Mixed'), 'mixed');
+  assert.equal(parseSentiment('happy'), false);
+  const serverSrc = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  assert.match(serverSrc, /coding_highlights_sentiment_chk/);
+  assert.match(serverSrc, /ADD COLUMN IF NOT EXISTS sentiment TEXT/);
+});
+
+test('highlight writes reject an invalid tone before touching the database', async () => {
+  await withServer(async base => {
+    for (const apiBase of ['/api/coding', '/api/coding-80']) {
+      const cookie = await loginCookie(base, apiBase);
+      const headers = { cookie, 'Content-Type': 'application/json' };
+      const post = await fetch(`${base}${apiBase}/highlights`, { method: 'POST', headers,
+        body: JSON.stringify({ coder_id: 1, sample_id: 'S01', quote: 'x y', code_id: 1, sentiment: 'happy' }) });
+      assert.equal(post.status, 400);
+      assert.deepEqual(await post.json(), { error: 'bad_sentiment' });
+      const bad = await fetch(`${base}${apiBase}/highlights/5`, { method: 'PATCH', headers, body: JSON.stringify({ coder_id: 1, sentiment: 'happy' }) });
+      assert.equal(bad.status, 400);
+      const empty = await fetch(`${base}${apiBase}/highlights/5`, { method: 'PATCH', headers, body: JSON.stringify({ coder_id: 1 }) });
+      assert.equal(empty.status, 400);
+      assert.deepEqual(await empty.json(), { error: 'bad_request' });
+    }
+  });
+});
+
+test('review desk («جمع‌بندی») is served on both bases and linked as a Stage-4 tool tab', async () => {
+  const reviewHtml = readFileSync(new URL('./public/review.html', import.meta.url), 'utf8');
+  assert.match(reviewHtml, /codingSubnav: "review"/);
+  assert.match(reviewHtml, /\/code\/coder-style\.js/);
+  assert.match(reviewHtml, /fonts\.css\?v=2/);
+  assert.match(reviewHtml, /const TRI = 4/);
+  assert.doesNotMatch(reviewHtml, /fonts\.googleapis|Vazirmatn/);
+  const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
+  assert.match(shellJs, /key: 'review', label: 'جمع‌بندی', only: '\/code-80'/);
+  await withServer(async base => {
+    for (const p of ['/code-80/review', '/code/review']) {
+      const res = await fetch(base + p);
+      assert.equal(res.status, 200, p);
+      assert.match(res.headers.get('cache-control') || '', /no-store/);
+      assert.match(await res.text(), /جمع‌بندی «مثلث»/);
+    }
+  });
+});

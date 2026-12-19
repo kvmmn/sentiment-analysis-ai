@@ -136,6 +136,9 @@ CREATE TABLE IF NOT EXISTS coding_highlights (
     quote TEXT NOT NULL,
     code_id BIGINT NOT NULL REFERENCES coding_codes(id) ON DELETE CASCADE,
     segment_group_id TEXT,
+    -- Passage tone («لحن»); NULL = not set. Same constraint the API adds to live DBs.
+    sentiment TEXT CONSTRAINT coding_highlights_sentiment_chk
+        CHECK (sentiment IS NULL OR sentiment IN ('positive', 'negative', 'neutral', 'mixed')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );

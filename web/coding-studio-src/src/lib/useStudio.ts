@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError, errorText, type Backend } from './backend';
-import type { Code, Highlight, NewHighlight, PostStatus, Workspace } from './types';
+import type { Code, Highlight, NewHighlight, PostStatus, Sentiment, Workspace } from './types';
 import { useToast } from '@/components/Toasts';
 
 export type CodeRef = { id: number } | { label: string };
@@ -183,6 +183,24 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
     } catch (e) { fail(e); }
   }
 
+  /** Set the tone («لحن») on every row of a passage. One undo restores each row's previous tone. */
+  async function setSentiment(ids: number[], sentiment: Sentiment | null) {
+    const rows = (wsRef.current?.highlights || []).filter(h => ids.includes(h.id) && h.id > 0);
+    if (!rows.length) return;
+    const before = new Map(rows.map(h => [h.id, h.sentiment ?? null]));
+    const apply = async (val: (id: number) => Sentiment | null) => {
+      setWs(w => ({ ...w, highlights: w.highlights.map(h => (before.has(h.id) ? { ...h, sentiment: val(h.id) } : h)) }));
+      for (const id of before.keys()) await track(backend.setHighlightSentiment(coderId, id, val(id)));
+    };
+    try {
+      await apply(() => sentiment);
+      pushUndo('لحن تغییر کرد', () => apply(id => before.get(id) ?? null));
+    } catch (e) {
+      setWs(w => ({ ...w, highlights: w.highlights.map(h => (before.has(h.id) ? { ...h, sentiment: before.get(h.id) ?? null } : h)) }));
+      fail(e);
+    }
+  }
+
   async function deleteHighlight(id: number) {
     try {
       const prev = await removeHighlightRaw(id);
@@ -338,7 +356,7 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
   return {
     coderId,
     ws, derived, loadError, reload: load, sync, undo,
-    addHighlight, addHighlights, changeHighlightCode, deleteHighlight, deleteHighlights,
+    addHighlight, addHighlights, changeHighlightCode, setSentiment, deleteHighlight, deleteHighlights,
     createCode, updateCode, mergeCode, deleteCode, findByLabel,
     createTheme, deleteTheme, setStatus, syncFromStage50,
   };
