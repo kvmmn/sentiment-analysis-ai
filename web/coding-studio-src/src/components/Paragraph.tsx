@@ -1,6 +1,11 @@
-import { memo, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Code, Highlight } from '@/lib/types';
 import { colorVar, splitSentences } from '@/lib/text';
+import { assignLanes, buildRuns } from '@/lib/runs';
+
+const MAX_LANES = 3;
+
+interface Bar { run: number; lane: number; top: number; height: number }
 
 interface Props {
   pIdx: number;
@@ -15,12 +20,54 @@ interface Props {
 }
 
 function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTags, onSentence, onHighlight }: Props) {
+  const pRef = useRef<HTMLParagraphElement>(null);
+  const [bars, setBars] = useState<Bar[]>([]);
+  const [more, setMore] = useState<{ top: number; n: number }[]>([]);
   const sentences = splitSentences(text);
   const cuts = new Set([0, text.length]);
   for (const s of sentences) { cuts.add(s.start); cuts.add(s.end); }
   for (const h of hls) { cuts.add(Math.max(0, h.start_offset)); cuts.add(Math.min(text.length, h.end_offset)); }
   for (const d of drafts) { cuts.add(Math.max(0, d.start)); cuts.add(Math.min(text.length, d.end)); }
+  const runs = useMemo(() => buildRuns(text, hls), [text, hls]);
+  for (const r of runs) { cuts.add(r.start); cuts.add(r.end); }
   const pts = [...cuts].filter(x => x >= 0 && x <= text.length).sort((a, b) => a - b);
+
+  // Measure each run's vertical extent and give it a lane in the start-side margin.
+  useLayoutEffect(() => {
+    const p = pRef.current;
+    if (!p) return;
+    const measure = () => {
+      const base = p.getBoundingClientRect().top;
+      const spans: { top: number; bottom: number }[] = runs.map(() => ({ top: Infinity, bottom: -Infinity }));
+      p.querySelectorAll<HTMLElement>('[data-runs]').forEach(el => {
+        const ids = (el.dataset.runs || '').split(' ').filter(Boolean).map(Number);
+        for (const rect of el.getClientRects()) {
+          for (const k of ids) {
+            const sp = spans[k];
+            if (!sp) continue;
+            sp.top = Math.min(sp.top, rect.top - base);
+            sp.bottom = Math.max(sp.bottom, rect.bottom - base);
+          }
+        }
+      });
+      const valid = spans.map((sp, k) => ({ ...sp, k })).filter(sp => Number.isFinite(sp.top));
+      const lanes = assignLanes(valid, MAX_LANES);
+      const next: Bar[] = [];
+      const over = new Map<number, number>();
+      valid.forEach((sp, i) => {
+        const top = Math.round(sp.top + 2), height = Math.max(6, Math.round(sp.bottom - sp.top - 4));
+        if (lanes[i] >= 0) next.push({ run: sp.k, lane: lanes[i], top, height });
+        else over.set(top, (over.get(top) ?? 0) + 1);
+      });
+      setBars(prev => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      const nm = [...over].map(([top, n]) => ({ top, n }));
+      setMore(prev => (JSON.stringify(prev) === JSON.stringify(nm) ? prev : nm));
+    };
+    measure();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
+    ro?.observe(p);
+    return () => ro?.disconnect();
+  }, [runs, showTags]);
 
   const out: ReactNode[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
@@ -33,39 +80,35 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
     const inDraft = drafts.some(d => d.start <= a && d.end >= b);
     const sent = sentences.find(s => s.start <= a && s.end >= b);
 
+    // One caption per run, at the point where a code starts (not after every sentence).
+    const starting = showTags ? runs.filter(r => r.start === a) : [];
+    if (starting.length) {
+      out.push(
+        <span key={`c${a}`} data-skip dir="auto" contentEditable={false} aria-hidden="true"
+          className={`hl-cap ${a === 0 ? 'hl-cap-block' : ''}`}>
+          {starting.map(r => {
+            const code = codeById.get(r.code_id);
+            return (
+              <Caption key={r.code_id} label={code?.label ?? '…'} color={colorVar(code?.color_idx).fg} />
+            );
+          })}
+        </span>,
+      );
+    }
+
     if (covering.length) {
       const top = covering[0];
       const col = colorVar(codeById.get(top.code_id)?.color_idx);
-      // one band per code in the underline, so a passage with several codes shows every colour
-      const fgs = [...new Set(covering.map(h => colorVar(codeById.get(h.code_id)?.color_idx).fg))];
-      const step = 100 / fgs.length;
-      const bands = fgs.map((f, k) => `${f} ${k * step}% ${(k + 1) * step}%`).join(', ');
       const active = covering.some(h => activeHlIds.has(h.id));
+      const inRuns = runs.map((r, k) => (r.start <= a && r.end >= b ? k : -1)).filter(k => k >= 0);
       out.push(
-        <span key={a} data-hl={top.id} title={covering.map(h => codeById.get(h.code_id)?.label).filter(Boolean).join(' · ')}
+        <span key={a} data-hl={top.id} data-runs={inRuns.join(' ')} title={covering.map(h => codeById.get(h.code_id)?.label).filter(Boolean).join(' · ')}
           className={`hl cursor-pointer ${active ? 'hl-active' : ''}`}
-          style={{ backgroundColor: col.bg, backgroundImage: `linear-gradient(to right, ${bands})`, backgroundSize: `100% ${fgs.length > 1 ? 3 : 2}px`, backgroundPosition: 'bottom', backgroundRepeat: 'no-repeat' }}
+          style={{ backgroundColor: col.bg }}
           onClick={e => { if (window.getSelection()?.isCollapsed !== false) onHighlight(top.id, e.currentTarget); }}>
           {chunk}
         </span>,
       );
-      const ending = covering.filter(h => h.end_offset === b);
-      if (showTags && ending.length) {
-        // Small superscript labels in each code's colour; one group per passage end.
-        out.push(
-          <sup key={`t${b}`} data-skip contentEditable={false} className="hl-tags">
-            {ending.map(h => {
-              const code = codeById.get(h.code_id);
-              return (
-                <button key={h.id} type="button" className="hl-tag" style={{ color: colorVar(code?.color_idx).fg }}
-                  onClick={e => onHighlight(h.id, e.currentTarget)} aria-label={`ویرایش کدهای این عبارت: ${code?.label ?? ''}`}>
-                  {code?.label ?? '…'}
-                </button>
-              );
-            })}
-          </sup>,
-        );
-      }
     } else if (inDraft) {
       out.push(<span key={a} className="hl-draft">{chunk}</span>);
     } else if (sent) {
@@ -79,7 +122,32 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
       out.push(chunk);
     }
   }
-  return <p data-pidx={pIdx} dir="auto" className="prose-p">{out}</p>;
+  return (
+    <p ref={pRef} data-pidx={pIdx} dir="auto" className="prose-p">
+      {bars.map(bar => {
+        const code = codeById.get(runs[bar.run]?.code_id ?? -1);
+        return (
+          <span key={`b${bar.run}`} data-skip aria-hidden="true" contentEditable={false} className="hl-bar"
+            style={{ top: bar.top, height: bar.height, insetInlineStart: bar.lane * 6, background: colorVar(code?.color_idx).fg }} />
+        );
+      })}
+      {more.map(m => (
+        <span key={`m${m.top}`} data-skip aria-hidden="true" contentEditable={false} className="hl-more" style={{ top: m.top }}>+{m.n.toLocaleString('fa-IR')}</span>
+      ))}
+      {out}
+    </p>
+  );
+}
+
+// Code name shown once where a run starts. Long names are cut short; a tap shows the whole name.
+function Caption({ label, color }: { label: string; color: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span dir="auto" className={`hl-cap-item ${open ? 'is-open' : ''}`} style={{ color }} title={label}
+      onClick={e => { e.stopPropagation(); setOpen(o => !o); }}>
+      {label}
+    </span>
+  );
 }
 
 export const Paragraph = memo(ParagraphImpl);

@@ -169,10 +169,14 @@ button:disabled { opacity: .45; cursor: default; }
 .hl { border-radius: 2px; padding: 1px 0; cursor: pointer; transition: opacity .15s; }
 .hl-active { outline: 1.5px solid var(--accent); outline-offset: 1px; }
 .hl-draft { background: var(--sunk); box-shadow: inset 0 -2px 0 var(--accent); border-radius: 2px; }
-.hl-tags { display: inline; margin-inline: 2px 1px; line-height: 0; font-size: 0; vertical-align: super; user-select: none; -webkit-user-select: none; }
-.hl-tag { font-family: var(--mono); font-size: 10px; font-weight: 500; line-height: 1; letter-spacing: -.01em; padding: 0 1px; cursor: pointer; opacity: .85; }
-.hl-tag + .hl-tag::before { content: "·"; color: var(--faint); padding-inline-end: 2px; }
-.hl-tag:hover { opacity: 1; text-decoration: underline; }
+.prose-p { position: relative; padding-inline-start: 22px; }
+.hl-bar { position: absolute; width: 3.5px; border-radius: 2px; pointer-events: none; opacity: .9; }
+.hl-more { position: absolute; inset-inline-start: 0; transform: translateY(-1.1em); font-family: var(--ui); font-size: 10px; line-height: 1; color: var(--faint); pointer-events: none; }
+.hl-cap { unicode-bidi: isolate; font-family: var(--ui); font-size: 11.5px; font-weight: 600; line-height: 1.2; margin-inline-end: 5px; user-select: none; -webkit-user-select: none; white-space: nowrap; }
+.hl-cap-block { display: block; text-align: match-parent; margin-bottom: 1px; }
+.hl-cap-item { display: inline-block; unicode-bidi: isolate; max-width: 14em; overflow: hidden; text-overflow: ellipsis; vertical-align: baseline; cursor: pointer; }
+.hl-cap-item.is-open { max-width: none; white-space: normal; }
+.hl-cap-item + .hl-cap-item { margin-inline-start: 7px; }
 .tag-chip { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 0 9px; border: 1px solid; border-radius: 999px; font-family: var(--mono); font-size: 11.5px; color: var(--ink); background: var(--card); }
 .tag-chip:hover { background: var(--sunk); }
 .tag-chip-on:hover { filter: brightness(.97); }
