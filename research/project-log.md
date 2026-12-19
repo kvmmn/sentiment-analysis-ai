@@ -1236,3 +1236,37 @@ On phones the studio hides the inline-label toggle so the bar fits.
 - `web/coding` `node --test server.test.js anon-seed.test.js` (11 pass): asserts the shared script is linked and served, no coder hue colours remain, and compare has no inline labels.
 - Visual check with Playwright at 390px and 1280px against demo data (Studio) and a mocked `/api/coding-80/export` (compare, code map).
 - Not yet checked against the real database. Kaveh reviews the Vercel preview before merge.
+
+## 88. Follow-up to 87: simpler coder marks, Triangle summarising on compare, picker width (2026-12-19)
+
+**Feedback (Kaveh, after PR #48 went live):**
+- The Studio code picker was narrower than its content, so codes and quotes were cut off and needed sideways scrolling.
+- The compare marks were still busy (shape + line per coder).
+- Kaveh wants to write «مثلث» (consensus) codes while looking at everyone's codes on the compare page, with «مثلث» shown in the app's standard green.
+- The progress green on the Studio home should match that standard green.
+- The coder cards on the Studio home should show each coder's mark so the eye learns it.
+
+**Changes:**
+- One mark per coder everywhere, with no shapes. The name itself carries the mark in chips, cards, tabs and the help popover.
+
+  | Coder | Mark |
+  | --- | --- |
+  | Morteza | solid dark underline |
+  | Iman | dashed underline |
+  | Kaveh | wavy light underline |
+  | «مثلث» | green tint (`#0f766e`, the app accent) behind the text |
+
+  `coder-style.js` now injects its own CSS. The Studio repeats the four `.cs-n*` rules for the home cards.
+- Compare (Stage 4 only): a «جمع‌بندی «مثلث»» toggle.
+  - When on, every sentence can be tapped. The sentence detail lists the other coders' codes as one-tap "+ label" suggestions, plus an input with «مثلث»'s existing codes.
+  - Adding a code uses the existing `POST /codes` and `POST /highlights` endpoints with coder 4. The highlight spans the whole sentence. Removing a code uses `DELETE /highlights/:id`.
+  - The page re-reads the export after each change.
+  - Active segment buttons and the toggle use the accent green.
+- Studio:
+  - The code picker is 360px wide. Its grid columns can shrink, so content no longer overflows. Multi-segment quotes wrap to two lines, and code chips and search results wrap instead of truncating.
+  - `--ok` is now the accent `#0f766e`.
+
+**Verification:**
+- Studio tests (31), typecheck and build pass. `web/coding` tests (11) pass.
+- Playwright at 390px and 1280px with a mocked `/api/coding-80` that accepts the Triangle writes: added a suggested code and a typed code, and both show green in text and ledger.
+- Not checked against the real database. Kaveh reviews the preview before merge.

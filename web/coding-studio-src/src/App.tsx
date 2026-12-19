@@ -192,7 +192,7 @@ function CoderPicker({ backend, onPick, onLogout, onUnauthorized }: { backend: B
                 className={`coder-card grid gap-2.5 rounded-[6px] border p-4 text-start transition ${cardColors}`}>
                 <span className="flex items-baseline justify-between gap-2">
                   <span className={`flex flex-wrap items-center gap-2 text-[17px] font-bold ${isTriangle ? 'text-[var(--accent)]' : ''}`}>
-                    <span>{c.name}</span>
+                    <span className={`cs-name cs-n${c.id}`}>{c.name}</span>
                     {isTriangle && <span className="rounded-full bg-[var(--accent)] px-2 py-0.5 text-[11px] font-medium text-white">توافقی</span>}
                     {c.id === last && <span className="text-[11.5px] font-normal text-[var(--muted)]">آخرین بار</span>}
                   </span>

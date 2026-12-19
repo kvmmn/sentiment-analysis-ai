@@ -211,7 +211,7 @@ function groups(codes) {
 
 function render() {
   const D = S.data; if (!D) return;
-  document.getElementById('tabs').innerHTML = D.coders.map(c => `<a class="tab" role="tab" href="#c=${c.id}" aria-current="${c.id === S.coder}" style="--cc:#181b20">${CS.shape(c.id)}${esc(c.name)}</a>`).join('');
+  document.getElementById('tabs').innerHTML = D.coders.map(c => `<a class="tab" role="tab" href="#c=${c.id}" aria-current="${c.id === S.coder}" style="--cc:#181b20">${CS.nameTag(c.id, esc(c.name))}</a>`).join('');
   const coder = D.coders.find(c => c.id === S.coder);
   if (!coder) { app.innerHTML = '<p class="empty">کدگذاری پیدا نشد.</p>'; return; }
   const all = D.codes.filter(c => c.coder_id === S.coder);
@@ -238,7 +238,7 @@ function render() {
     </article>`;
 
   app.innerHTML = `
-    <div class="head"><h2>${CS.shape(coder.id, 14)} نقشهٔ کدهای ${esc(coder.name)}</h2></div>
+    <div class="head"><h2>نقشهٔ کدهای ${CS.nameTag(coder.id, esc(coder.name))}</h2></div>
     <div class="stats">
       <span class="stat"><b>${fa(all.length)}</b> کد</span>
       <span class="stat"><b>${fa(nT)}</b> تم</span>
