@@ -191,7 +191,7 @@ canvas#c3d{display:block;width:100%;height:100%}
 }
 #sankeyWrap svg,#graph2dWrap svg{width:100%;height:100%;display:block}
 .sankey-mode{
-  position:absolute;top:12px;inset-inline-start:14px;z-index:5;
+  position:absolute;top:10px;left:12px;z-index:5;
   display:inline-flex;gap:2px;padding:3px;
   background:#f1efe9;border:1px solid var(--line);border-radius:9px;
 }
@@ -398,8 +398,8 @@ canvas#c3d{display:block;width:100%;height:100%}
   </div>
 
   <div class="seg" role="group" aria-label="دامنهٔ کدها" id="scopeBtns">
-    <button type="button" data-s="core" aria-pressed="true" title="کدهای با حداقل ۲ استفاده">پرتکرار</button>
-    <button type="button" data-s="all" aria-pressed="false" title="نمایش همهٔ کدها">همه</button>
+    <button type="button" data-s="all" aria-pressed="true" title="نمایش همهٔ کدها">همه</button>
+    <button type="button" data-s="core" aria-pressed="false" title="کدهای با حداقل ۲ استفاده">پرتکرار</button>
   </div>
 
   <span class="spacer"></span>
@@ -515,7 +515,7 @@ const S = {
   view: '3d',
   sankeyMode: 'clusters',
   colorMode: 'both',
-  scope: 'core',
+  scope: 'all',
   search: '',
   autoSpin: true,
   tab: 'insights',
@@ -1232,9 +1232,10 @@ function renderSankey() {
   if (!leftItems.length || !rightItems.length) { svg.style.height = '100%'; svg.setAttribute('viewBox', `0 0 ${sw} ${sh}`); svg.innerHTML = `<text x="${sw / 2}" y="${sh / 2}" text-anchor="middle" fill="#8b919c" font-size="13">داده‌ای برای نمایش جریان وجود ندارد</text>`; return; }
 
   const isNarrow = sw < 560;
-  const padTop = isNarrow ? 54 : 66, padBottom = 32, barW = isNarrow ? 12 : 16;
-  const leftX = isNarrow ? Math.round(sw * 0.48) : Math.max(225, Math.min(295, Math.round(sw * 0.34)));
-  const rightX = isNarrow ? sw - 82 : sw - 138;
+  const padTop = isNarrow ? 58 : 66, padBottom = 32, barW = isNarrow ? 12 : 16;
+  const leftX = isNarrow ? Math.round(sw * 0.44) : Math.max(225, Math.min(295, Math.round(sw * 0.34)));
+  const rightX = isNarrow ? sw - 96 : sw - 148;
+  svg.style.direction = 'ltr';
   const minRowL = S.sankeyMode === 'clusters' ? 30 : 22;
   const gapL = S.sankeyMode === 'clusters' ? 14 : 10;
   const gapR = 22;
@@ -1295,9 +1296,9 @@ function renderSankey() {
   }).join('');
   const rightEls = [...rPos.values()].map(it => `<g class="sankey-node" data-key="${it.key}" opacity="${!sankeyHover || sankeyHover === it.key ? 1 : 0.25}">
     <rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="${it.color}"/>
-    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 - 7).toFixed(1)}" text-anchor="start" dominant-baseline="middle" font-size="${isNarrow ? 12 : 13.5}" font-weight="700" fill="#181b20">${esc(it.label)}</text>
-    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 + 10).toFixed(1)}" text-anchor="start" dominant-baseline="middle" font-size="${isNarrow ? 9.5 : 10.5}" fill="#5f6672">${fa(it.value)} هایلایت</text></g>`).join('');
-  svg.innerHTML = `<defs>${defs.join('')}</defs><text x="${leftX}" y="38" text-anchor="end" font-size="11.5" font-weight="700" fill="#8b919c">${S.sankeyMode === 'clusters' ? 'حوزه‌های موضوعی' : 'کدهای پرکاربرد'}</text><text x="${rightX + barW}" y="38" text-anchor="start" font-size="11.5" font-weight="700" fill="#8b919c">کدگذارها</text>${ribbonEls.join('')}${leftEls}${rightEls}`;
+    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 - 7).toFixed(1)}" text-anchor="start" direction="ltr" dominant-baseline="middle" font-size="${isNarrow ? 12 : 13.5}" font-weight="700" fill="#181b20">${esc(it.label)}</text>
+    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 + 10).toFixed(1)}" text-anchor="start" direction="ltr" dominant-baseline="middle" font-size="${isNarrow ? 9.5 : 10.5}" fill="#5f6672">${fa(it.value)} هایلایت</text></g>`).join('');
+  svg.innerHTML = `<defs>${defs.join('')}</defs><text x="${leftX}" y="38" text-anchor="end" direction="ltr" font-size="11.5" font-weight="700" fill="#8b919c">${S.sankeyMode === 'clusters' ? 'حوزه‌های موضوعی' : 'کدهای پرکاربرد'}</text><text x="${rightX + barW}" y="38" text-anchor="end" direction="ltr" font-size="11.5" font-weight="700" fill="#8b919c">کدگذارها</text>${ribbonEls.join('')}${leftEls}${rightEls}`;
 
   svg.querySelectorAll('.sankey-node').forEach(el => {
     el.addEventListener('pointerenter', () => { sankeyHover = el.dataset.key; renderSankey(); });
