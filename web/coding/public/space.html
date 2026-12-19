@@ -1502,7 +1502,31 @@ function render2DGraph() {
   else if (selIdx !== undefined) { focusSet.add(selIdx); for (const e of M.edges) { if (e.i === selIdx) focusSet.add(e.j); if (e.j === selIdx) focusSet.add(e.i); } }
   else if (S.activeCluster !== null) M.nodeCluster.forEach((c, i) => { if (c === S.activeCluster) focusSet.add(i); });
 
-  const gDefs = [];
+  const gDefs = [
+    // Exact final 3D sculpted patterns mirrored for 2D Network SVG nodes!
+    // ایمان (2): 2 bold horizontal 0° dashed capsule bands
+    `<pattern id="g2Pat2" width="1" height="1" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox">
+      <line x1="-0.1" y1="0.33" x2="1.1" y2="0.33" stroke="rgba(0,0,0,0.28)" stroke-width="0.22" stroke-dasharray="0.32 0.24" stroke-linecap="round"/>
+      <line x1="-0.1" y1="0.31" x2="1.1" y2="0.31" stroke="#FFFDF9" stroke-opacity="0.94" stroke-width="0.17" stroke-dasharray="0.32 0.24" stroke-linecap="round"/>
+      <line x1="-0.1" y1="0.71" x2="1.1" y2="0.71" stroke="rgba(0,0,0,0.28)" stroke-width="0.22" stroke-dasharray="0.32 0.24" stroke-dashoffset="0.28" stroke-linecap="round"/>
+      <line x1="-0.1" y1="0.69" x2="1.1" y2="0.69" stroke="#FFFDF9" stroke-opacity="0.94" stroke-width="0.17" stroke-dasharray="0.32 0.24" stroke-dashoffset="0.28" stroke-linecap="round"/>
+    </pattern>`,
+    // کاوه (3): 3 steep -55° diagonal Murano-glass wave bands
+    `<pattern id="g2Pat3" width="1" height="1" patternContentUnits="objectBoundingBox">
+      <g transform="rotate(-55 0.5 0.5)">
+        <path d="M-0.3 0.20 Q0.0 0.05 0.3 0.20 T0.9 0.20 T1.5 0.20" fill="none" stroke="rgba(0,0,0,0.24)" stroke-width="0.16" stroke-linecap="round"/>
+        <path d="M-0.3 0.16 Q0.0 0.01 0.3 0.16 T0.9 0.16 T1.5 0.16" fill="none" stroke="#FFFDF9" stroke-opacity="0.92" stroke-width="0.10" stroke-linecap="round"/>
+        <path d="M-0.3 0.54 Q0.0 0.39 0.3 0.54 T0.9 0.54 T1.5 0.54" fill="none" stroke="rgba(0,0,0,0.24)" stroke-width="0.16" stroke-linecap="round"/>
+        <path d="M-0.3 0.50 Q0.0 0.35 0.3 0.50 T0.9 0.50 T1.5 0.50" fill="none" stroke="#FFFDF9" stroke-opacity="0.92" stroke-width="0.10" stroke-linecap="round"/>
+        <path d="M-0.3 0.88 Q0.0 0.73 0.3 0.88 T0.9 0.88 T1.5 0.88" fill="none" stroke="rgba(0,0,0,0.24)" stroke-width="0.16" stroke-linecap="round"/>
+        <path d="M-0.3 0.84 Q0.0 0.69 0.3 0.84 T0.9 0.84 T1.5 0.84" fill="none" stroke="#FFFDF9" stroke-opacity="0.92" stroke-width="0.10" stroke-linecap="round"/>
+      </g>
+    </pattern>`,
+    // مثلث (4): delicate architectural diamond lattice
+    `<pattern id="g2Pat4" width="0.34" height="0.34" patternContentUnits="objectBoundingBox">
+      <path d="M0 0.17 L0.17 0 L0.34 0.17 L0.17 0.34 Z" fill="none" stroke="#FFFDF9" stroke-opacity="0.72" stroke-width="0.045"/>
+    </pattern>`,
+  ];
   const edgeEls = M.edges.map((e, idx) => {
     const [x1, y1] = pts[e.i], [x2, y2] = pts[e.j];
     const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, curve = Math.min(26, len * 0.14);
@@ -1516,14 +1540,14 @@ function render2DGraph() {
   }).join('');
 
   const nodeEls = M.nodes.map((nd, i) => {
-    const [x, y] = pts[i], r = nodeRadius(nd) * 0.95;
+    const [x, y] = pts[i], r = nodeRadius(nd) * 1.05;
     const fill = S.colorMode === 'pattern' ? (CODER_SHADES[nd.coder_id]?.mid || '#64748b') : nodeColor(i);
     const op = !hasFocus || focusSet.has(i) ? 1 : 0.14;
-    const stroke = (S.colorMode === 'both' || S.colorMode === 'pattern') ? (nd.coder_id === 1 ? '#111317' : nd.coder_id === 2 ? '#374151' : nd.coder_id === 4 ? '#1F5E5B' : '#6b7280') : '#fff';
-    const dash = (S.colorMode === 'both' || S.colorMode === 'pattern') ? (nd.coder_id === 2 ? 'stroke-dasharray="4 2.5"' : nd.coder_id === 3 ? 'stroke-dasharray="1.8 2.2"' : '') : '';
+    const useTex = (S.colorMode === 'both' || S.colorMode === 'pattern') && (nd.coder_id === 2 || nd.coder_id === 3 || nd.coder_id === 4);
+    const texOverlay = useTex ? `<circle r="${r.toFixed(1)}" fill="url(#g2Pat${nd.coder_id})" pointer-events="none"/>` : '';
     const short = nd.label.length > 22 ? nd.label.slice(0, 21) + '…' : nd.label;
     return `<g class="g2d-node" data-id="${nd.id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})" opacity="${op}">
-      <circle r="${r.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${S.colorMode === 'cluster' ? 1.8 : 2.3}" ${dash}/>
+      <circle r="${r.toFixed(1)}" fill="${fill}" stroke="#ffffff" stroke-width="1.3"/>${texOverlay}
       <text y="${(r + 12).toFixed(1)}" text-anchor="middle" font-size="9.8" font-weight="${nd.uses >= 5 || selIdx === i ? 700 : 500}" fill="#181b20" style="paint-order:stroke fill;stroke:#FAF8F5;stroke-width:3px" direction="auto">${esc(short)}</text></g>`;
   }).join('');
   svg.innerHTML = `<defs>${gDefs.join('')}</defs><g id="g2dVp" transform="translate(${(sw / 2 + G2D.x).toFixed(1)},${(sh / 2 + G2D.y).toFixed(1)}) scale(${G2D.k.toFixed(3)})">${edgeEls}${nodeEls}</g>`;
