@@ -71,8 +71,8 @@ button,input{font:inherit;color:inherit}
   background:#fff;color:var(--ink);font-weight:650;
   box-shadow:0 1px 2px rgba(24,27,32,.1),0 0 0 1px rgba(24,27,32,.05);
 }
-.seg.views button[aria-pressed="true"],
-.seg.coders button[aria-pressed="true"]{color:var(--accent)}
+.seg.views button[aria-pressed="true"]{color:var(--accent)}
+.seg.coders button[aria-pressed="true"]{color:var(--ink)}
 .seg button .cs-mark{width:14px;transition:opacity .15s}
 .seg button[aria-pressed="false"] .cs-mark{opacity:.28}
 .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
@@ -210,21 +210,21 @@ canvas#c3d{display:block;width:100%;height:100%}
 /* Frameless, whisper-quiet legend tucked softly in the corner (never steals focus from the graph) */
 .legend-top{
   position:absolute;top:12px;inset-inline-start:14px;
-  display:flex;flex-direction:column;gap:3px;
+  display:flex;flex-direction:column;gap:2px;
   padding:2px 4px;border-radius:0;
   background:transparent;border:0;box-shadow:none;
-  font-size:10.8px;color:var(--muted);
-  max-width:178px;z-index:6;
+  font-size:10.5px;color:var(--muted);
+  max-width:205px;z-index:6;
   pointer-events:auto;
 }
-.legend-sub{font-size:9.5px;font-weight:700;color:var(--faint);padding:2px 4px 1px;letter-spacing:.01em}
+.legend-sub{font-size:9.5px;font-weight:700;color:var(--faint);padding:2px 4px 1px}
 .legend-sep{height:1px;background:rgba(24,27,32,.08);margin:4px 4px}
 .legend-row{
   display:flex;align-items:center;gap:6px;cursor:pointer;
   padding:2px 5px;border-radius:6px;transition:background .12s,opacity .15s;
   text-shadow:0 0 6px rgba(250,248,245,.95),0 0 3px rgba(250,248,245,.95);
 }
-.legend-row:hover{background:rgba(255,255,255,.72);color:var(--ink)}
+.legend-row:hover{background:rgba(255,255,255,.78);color:var(--ink)}
 .legend-row.dim{opacity:.28}
 .legend-row .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
@@ -494,16 +494,16 @@ const CODER_SHADES = {
 
 const STOP = new Set(['the','and','for','of','to','in','as','is','a','an','on','by','with','or','from','are','be','not','can','vs','more','than','into','must','its','own','has','via','that','this','در','به','از','و','که','این','با','برای','را','است','یا']);
 const TOPIC_DICT = [
-  [['judgment','judge','accountability','responsibility','ethical','human','قضاوت'], 'قضاوت انسانی و مسئولیت'],
-  [['prompt','language','word','communication','dialogue','پرامپت'], 'زبان و پرامپت به‌عنوان ابزار طراحی'],
-  [['education','pedagogy','student','learn','teach','school','curriculum','literacy','آموزش'], 'آموزش و سواد معماری'],
-  [['embodied','haptic','physical','sketch','hand','craft','material','body','screen','تجر'], 'دانش بدنی و مهارت دست‌ورزی'],
-  [['deskilling','erosion','loss','atrophy','rely','reliance','passive','lazy','illusion','تضعیف'], 'خطر تضعیف مهارت (Deskilling)'],
-  [['production','draft','drafter','repetitive','routine','automate','speed','efficiency','تولید'], 'گذار از تولید تکراری به تفکر'],
-  [['hybrid','conductor','director','amplify','amplifier','augment','direct','collaborat','همکاری'], 'همکاری انسان و AI (رهبری)'],
-  [['tool','workflow','build','bim','software','epistemic','shift','ساخت'], 'ابزارسازی و تحول روش کار'],
-  [['creative','creativity','sameness','generic','original','style','authorship','owner','خلاقیت'], 'خلاقیت، اصالت و مالکیت'],
-  [['pressure','adopt','market','client','fear','job','replace','فشار'], 'فشار بازار و ترس از جایگزینی'],
+  [['judgment','judge','accountability','responsibility','ethical','human','قضاوت'], 'Human Judgment & Responsibility'],
+  [['prompt','language','word','communication','dialogue','پرامپت'], 'Language & Prompting'],
+  [['education','pedagogy','student','learn','teach','school','curriculum','literacy','آموزش'], 'Education & Design Literacy'],
+  [['embodied','haptic','physical','sketch','hand','craft','material','body','screen','تجر'], 'Embodied Craft & Materiality'],
+  [['deskilling','erosion','loss','atrophy','rely','reliance','passive','lazy','illusion','تضعیف'], 'Deskilling & Skill Erosion'],
+  [['production','draft','drafter','repetitive','routine','automate','speed','efficiency','تولید'], 'Routine Production to Thinking'],
+  [['hybrid','conductor','director','amplify','amplifier','augment','direct','collaborat','همکاری'], 'Human–AI Collaboration'],
+  [['tool','workflow','build','bim','software','epistemic','shift','ساخت'], 'Toolmaking & Epistemic Shift'],
+  [['creative','creativity','sameness','generic','original','style','authorship','owner','خلاقیت'], 'Creativity & Authorship'],
+  [['pressure','adopt','market','client','fear','job','replace','فشار'], 'Market Pressure & Adoption'],
 ];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -734,7 +734,7 @@ function nameCluster(members, usedNames) {
     if (!usedNames.has(faName)) { usedNames.add(faName); return faName; }
   }
   const top = members.slice().sort((a, b) => b.uses - a.uses)[0];
-  return top ? top.label.slice(0, 28) : 'خوشه';
+  return top ? top.label.slice(0, 28) : 'Cluster';
 }
 
 /* ---- Build 3D semantic layout & communities ---- */
@@ -1361,9 +1361,9 @@ function renderLegend() {
     box.innerHTML = '<div class="legend-sub">طیف خاکستری + طرح دور کره = کدگذار</div>' + activeIds.map(c => `<div class="legend-row"><span class="dot" style="background:${CODER_SHADES[c]?.swatch || '#64748b'};border:1px solid ${CODER_SHADES[c]?.ring || '#475569'}"></span>${CoderStyle.mark(c)}<span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('');
     return;
   }
-  const clusterRows = '<div class="legend-sub">رنگ = حوزهٔ موضوعی</div>' + M.clusters.map(cl => `<div class="legend-row ${S.activeCluster !== null && S.activeCluster !== cl.id ? 'dim' : ''}" data-cl="${cl.id}"><span class="dot" style="background:${cl.color}"></span><span class="lbl">${esc(cl.name)}</span></div>`).join('');
+  const clusterRows = '<div class="legend-sub">رنگ = موضوع</div>' + M.clusters.map(cl => `<div class="legend-row ${S.activeCluster !== null && S.activeCluster !== cl.id ? 'dim' : ''}" data-cl="${cl.id}" title="${esc(cl.name)}"><span class="dot" style="background:${cl.color}"></span><span class="lbl" dir="auto">${esc(cl.name)}</span></div>`).join('');
   const patternRows = S.colorMode === 'both'
-    ? '<div class="legend-sep"></div><div class="legend-sub">طرح دور کره = چه کسی گفته</div>' + activeIds.map(c => `<div class="legend-row">${CoderStyle.mark(c)}<span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('')
+    ? '<div class="legend-sep"></div><div class="legend-sub">طرح = کدگذار</div>' + activeIds.map(c => `<div class="legend-row">${CoderStyle.mark(c)}<span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('')
     : '';
   box.innerHTML = clusterRows + patternRows;
   box.querySelectorAll('[data-cl]').forEach(el => {
@@ -1416,7 +1416,7 @@ function renderSidebar() {
     body.innerHTML = `
       <button type="button" class="back-btn" id="backInsights">← بازگشت به بینش‌ها</button>
       <div class="detail-head">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="coder-tag">${esc(CODER_NAMES[nd.coder_id] || '')}</span>${cl ? `<span class="pill" style="background:${rgba(cl.color, 0.14)};color:${cl.color};font-weight:650">${esc(cl.name)}</span>` : ''}</div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="coder-tag">${esc(CODER_NAMES[nd.coder_id] || '')}</span>${cl ? `<span class="pill" dir="auto" style="background:${rgba(cl.color, 0.14)};color:${cl.color};font-weight:650">${esc(cl.name)}</span>` : ''}</div>
         <div class="big">${esc(nd.label)}</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill">${fa(nd.uses)} هایلایت</span><span class="pill">${fa(nd.post_count)} پست</span></div>
       </div>
@@ -1448,7 +1448,7 @@ function renderSidebar() {
     }).join('') || `<div class="pill">هنوز هم‌پوشانی مستقیمی ثبت نشده است.</div>`}
     <div class="sec-title"><span>محورهای مشترک کشف‌شده (${fa(M.clusters.length)})</span><span class="pill">کلیک = تمرکز</span></div>
     ${M.clusters.map(cl => `<div class="card ${S.activeCluster === cl.id ? 'active' : ''}" data-cl="${cl.id}">
-      <div class="card-top"><span class="card-title"><span class="dot" style="background:${cl.color}"></span>${esc(cl.name)}</span><span class="pill">${fa(cl.members.length)} کد · ${fa(cl.coders)} نفر</span></div>
+      <div class="card-top"><span class="card-title"><span class="dot" style="background:${cl.color}"></span><span dir="auto">${esc(cl.name)}</span></span><span class="pill">${fa(cl.members.length)} کد · ${fa(cl.coders)} نفر</span></div>
       <div class="tags">${cl.members.slice().sort((a, b) => b.uses - a.uses).slice(0, 5).map(m => `<span class="tag">${esc(m.label)}</span>`).join('')}</div>
     </div>`).join('')}`;
 
