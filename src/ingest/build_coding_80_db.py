@@ -275,6 +275,18 @@ def ensure_segment_group_column(cur) -> None:
         WHERE segment_group_id IS NOT NULL
         """
     )
+    # Passage tone («لحن»), nullable; mirrors ensureSentimentColumn in web/coding/server.js.
+    cur.execute("ALTER TABLE coding_highlights ADD COLUMN IF NOT EXISTS sentiment TEXT")
+    cur.execute(
+        """
+        DO $$ BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'coding_highlights_sentiment_chk') THEN
+            ALTER TABLE coding_highlights ADD CONSTRAINT coding_highlights_sentiment_chk
+              CHECK (sentiment IS NULL OR sentiment IN ('positive', 'negative', 'neutral', 'mixed'));
+          END IF;
+        END $$
+        """
+    )
 
 
 def copy_stage50_full(src_cur, dst_cur) -> dict[str, int]:

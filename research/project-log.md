@@ -1390,3 +1390,12 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Ask (Kawe):** build sketch option B (passage-by-passage consensus desk for «مثلث») as a new tab with live DB access, keeping the post-list information of compare; and add a four-value sentiment to every coded passage (positive / negative / neutral / mixed) as a first-class DB field, set in Studio and in the desk.
 
 **Plan and decisions:** `docs/coding/review-desk-and-sentiment.md` (written first so the work can resume if interrupted). Tone = nullable `coding_highlights.sentiment` with a named CHECK constraint, added idempotently by the server in both coding DBs; NULL = not set (no backfill). Desk = `/code-80/review`, reads `/export`, writes only coder 4 rows through existing endpoints.
+
+**Built (same day):**
+- `web/coding/server.js`: `ensureSentimentColumn` (ADD COLUMN IF NOT EXISTS + named CHECK `coding_highlights_sentiment_chk`, only if missing), `parseSentiment`; `POST /highlights` takes `sentiment` (and updates it on an identical existing row); `PATCH /highlights/:id` takes `code_id` and/or `sentiment`; invalid tone → 400 before any DB access. Route `/code(-80)/review`. Fresh-build scripts `src/ingest/build_coding*_db.py` declare the same column.
+- Studio: `lib/sentiment.ts`, `ToneBar` in the code picker (one tone per passage, written to each of its rows, undoable), tone glyph after the code caption.
+- `web/coding/public/review.html`: passages = overlapping coder 1–3 highlights per paragraph, adjacent same-code pieces merged; options per coder and code (keys 1–9), all-codes search/new code (N), tone (Q W E R), no code (0, browser-local note), later (S), Enter = save + next open passage, bulk «تأیید همهٔ هم‌نظرها»; post list with coder counts, overlap and Triangle progress. Shell tab «جمع‌بندی» on `/code-80` only (app-shell + `AppNav.tsx`).
+
+**Verification:** `web/coding` tests 15 pass (new: tone parser, 400 on bad tone for POST/PATCH in both APIs, review route + tab); Studio `npm test` 34 pass, typecheck, build; app-shell tests 3 pass. Playwright with mocked API: desk keyboard flow (1 + W + Enter writes a coder-4 row with `negative`; N + new label; 0; auto-advance to next post), iPhone layout; Studio demo: tone saved on new row, changed afterwards, caption glyph. **Not yet run against Neon** (not reachable from the container): the column/constraint are created on the first request after deploy; the Vercel preview uses the real DBs.
+
+**Open:** tone not yet shown in compare / code map; «بی‌کد»/«بعداً» are per-browser notes, not DB data.

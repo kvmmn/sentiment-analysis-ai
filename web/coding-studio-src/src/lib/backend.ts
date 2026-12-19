@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import type { AnonAlias, AnonEntity, Code, Coder, ExtSource, Highlight, NewHighlight, Post, PostStatus, Theme, Workspace } from './types';
+import { normSentiment } from './sentiment';
+import type { Sentiment, AnonAlias, AnonEntity, Code, Coder, ExtSource, Highlight, NewHighlight, Post, PostStatus, Theme, Workspace } from './types';
 import { DEMO_CODERS, DEMO_POSTS, DEMO_EXT, DEMO_ANON_ENTITIES, DEMO_ANON_ALIASES, demoSeed } from './demoData';
 import { safeStorage } from './text';
 import { STAGE_CONFIG } from './stage';
@@ -28,6 +29,7 @@ export interface Backend {
   deleteTheme(coderId: number, id: number): Promise<void>;
   createHighlight(coderId: number, h: NewHighlight): Promise<Highlight>;
   updateHighlight(coderId: number, id: number, codeId: number): Promise<Highlight>;
+  setHighlightSentiment(coderId: number, id: number, sentiment: Sentiment | null): Promise<Highlight>;
   deleteHighlight(coderId: number, id: number): Promise<void>;
   putStatus(coderId: number, s: PostStatus): Promise<PostStatus>;
   syncCodebook?(coderId: number): Promise<{ added_themes: number; added_codes: number; themes: Theme[]; codes: Code[] }>;
@@ -45,6 +47,7 @@ export const normHl = (h: any): Highlight => ({
   start_offset: Number(h.start_offset ?? 0), end_offset: Number(h.end_offset ?? 0), quote: String(h.quote ?? ''),
   code_id: Number(h.code_id),
   segment_group_id: h.segment_group_id ? String(h.segment_group_id) : null,
+  sentiment: normSentiment(h.sentiment),
   created_at: h.created_at,
 });
 const normExt = (e: any): ExtSource => ({ ...e, id: Number(e.id), sample_id: String(e.sample_id), extracted_chars: nn(e.extracted_chars), http_status: nn(e.http_status) });
@@ -126,6 +129,7 @@ export function createRemoteBackend(): Backend {
     async deleteTheme(coderId, id) { await req(`${api}/themes/${id}?coder=${coderId}`, { method: 'DELETE' }); },
     async createHighlight(coderId, h) { const r = await req(`${api}/highlights`, { method: 'POST', body: body({ coder_id: coderId, ...h }) }); return normHl(r.highlight); },
     async updateHighlight(coderId, id, codeId) { const r = await req(`${api}/highlights/${id}`, { method: 'PATCH', body: body({ coder_id: coderId, code_id: codeId }) }); return normHl(r.highlight); },
+    async setHighlightSentiment(coderId, id, sentiment) { const r = await req(`${api}/highlights/${id}`, { method: 'PATCH', body: body({ coder_id: coderId, sentiment }) }); return normHl(r.highlight); },
     async deleteHighlight(coderId, id) { await req(`${api}/highlights/${id}?coder=${coderId}`, { method: 'DELETE' }); },
     async putStatus(coderId, s) { const r = await req(`${api}/post-status`, { method: 'PUT', body: body({ coder_id: coderId, ...s }) }); return normStatus(r.status); },
     async syncCodebook(coderId) {
@@ -237,6 +241,7 @@ export function createDemoBackend(): Backend {
         coder_id: coderId,
         code_id: String(h.code_id),
         segment_group_id: h.segment_group_id || null,
+        sentiment: h.sentiment ?? null,
         created_at: now(),
       };
       db.highlights.push(row); save();
@@ -246,6 +251,12 @@ export function createDemoBackend(): Backend {
       const h = db.highlights.find(x => x.coder_id === coderId && Number(x.id) === hid);
       if (!h) throw new ApiError('not_found', 404);
       h.code_id = String(codeId); save();
+      return wait(normHl(h));
+    },
+    async setHighlightSentiment(coderId, hid, sentiment) {
+      const h = db.highlights.find(x => x.coder_id === coderId && Number(x.id) === hid);
+      if (!h) throw new ApiError('not_found', 404);
+      h.sentiment = sentiment; save();
       return wait(normHl(h));
     },
     async deleteHighlight(coderId, hid) {

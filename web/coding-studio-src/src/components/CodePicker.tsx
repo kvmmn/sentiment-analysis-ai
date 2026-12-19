@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Code, Theme } from '@/lib/types';
+import type { Code, Sentiment, Theme } from '@/lib/types';
+import { SENTIMENTS } from '@/lib/sentiment';
 import { colorVar, fa } from '@/lib/text';
 import type { CodeRef } from '@/lib/useStudio';
 import type { DraftSpan } from '@/lib/segments';
@@ -24,6 +25,9 @@ interface Props {
   formatQuote?: (quote: string) => string;
   /** Triangle (consensus) only: every other coder's code labels, so any of them can be picked in one tap. */
   team?: { label: string; who: string }[];
+  /** Passage tone («لحن»): current shared value (null = not set) and setter. */
+  tone?: Sentiment | null;
+  onTone?: (s: Sentiment | null) => void;
 }
 
 const norm = (l: string) => l.trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ');
@@ -37,7 +41,7 @@ export function CodePicker({
   codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp, sheet = false,
   spans = [], collecting = false, canAddSpan = false, onStartCollect, onRemoveSpan,
   formatQuote = (q: string) => q,
-  team,
+  team, tone = null, onTone,
 }: Props) {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -172,6 +176,7 @@ export function CodePicker({
         {pinned.length > 0 && (
           <div className="flex flex-wrap items-center gap-1" aria-label="کدهای این عبارت">{pinned.map(c => chip(c, true))}</div>
         )}
+        {onTone && !collecting && <ToneBar value={tone} onChange={onTone} />}
         {!q && !collecting && recent.length > 0 && (
           <div className="flex flex-wrap items-center gap-1" aria-label="کدهای اخیر">
             {recent.map((c, i) => chip(c, false, i + 1))}
@@ -243,6 +248,22 @@ export function CodePicker({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Four-way tone control («لحن»). Tapping the current value clears it. */
+export function ToneBar({ value, onChange, compact = false }: { value: Sentiment | null; onChange: (s: Sentiment | null) => void; compact?: boolean }) {
+  return (
+    <div className={`tone-bar ${compact ? 'tone-compact' : ''}`} role="radiogroup" aria-label="لحن">
+      <span className="tone-h">لحن</span>
+      {SENTIMENTS.map(s => (
+        <button key={s.key} type="button" role="radio" aria-checked={value === s.key}
+          className={`tone-opt ${value === s.key ? 'is-on' : ''}`} style={{ ['--tone' as string]: s.color }}
+          onClick={() => onChange(value === s.key ? null : s.key)}>
+          <b aria-hidden="true">{s.glyph}</b> {s.fa}
+        </button>
+      ))}
     </div>
   );
 }
