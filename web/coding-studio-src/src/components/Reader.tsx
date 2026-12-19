@@ -249,7 +249,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     const vh = vv?.height ?? window.innerHeight;
     const vTop = vv?.offsetTop ?? 0;
     const vLeft = vv?.offsetLeft ?? 0;
-    const width = Math.min(300, vw - 16);
+    const width = Math.min(360, vw - 16);
     const left = Math.max(vLeft + 8, Math.min(vLeft + vw - width - 8, a.left + a.width / 2 - width / 2));
     const roomAbove = a.top - vTop;
     const roomBelow = vTop + vh - a.bottom;
@@ -398,7 +398,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
         ref={pop}
         role="dialog"
         aria-label="انتخاب کد"
-        className="pop code-pop fixed z-[60] w-[300px] max-w-[calc(100vw-16px)] overflow-y-auto"
+        className="pop code-pop fixed z-[60] w-[360px] max-w-[calc(100vw-16px)] overflow-y-auto overflow-x-hidden"
         style={{ top: popPos.top, bottom: popPos.bottom, left: popPos.left, maxHeight: popPos.maxHeight }}
       >
         {picker}

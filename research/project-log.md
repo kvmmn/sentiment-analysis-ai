@@ -1197,7 +1197,107 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Verification:** `npm --prefix web/coding test` (coder 4 rejected on `/api/coding`, accepted on `/api/coding-80`, refused by `sync-codebook`; coder 5 rejected); studio typecheck/build as available on this machine.
 
-## 87. Iman's Coding 80 Google Sheet moved into Coding Studio (2026-12-19)
+## 87. Code-label display redesign: margin lanes in Studio, sentence ledger in compare (2026-12-19)
+
+**Problem (Morteza's feedback, UX #1):** in the Studio and the compare page, a code label was drawn after every highlighted line or sentence. When many lines in a row carry codes, especially on mobile, the labels cover most of the post and the text is hard to read.
+
+**Decision (Kaveh with Morteza, 2026-12-19):** change only how codes are displayed. Stored highlights, offsets, data and workflow stay the same. Sketches were reviewed in four rounds before implementation. Kaveh asked that coders be told apart by shape, line pattern and lightness instead of hue, and that on-page explanation be kept to a single help icon.
+
+**Changes:**
+- Studio (`web/coding-studio-src`):
+  - New `src/lib/runs.ts` (with tests) merges adjacent highlights of the same code into display-only "runs" when only whitespace or punctuation separates them. It also assigns margin lanes from the measured line extents.
+  - `Paragraph.tsx` draws one bar per run in the start-side margin (at most 3 lanes, extras shown as "+n"). It shows the code name once, where the run starts. Long names are truncated and expand on tap.
+  - The per-sentence superscript labels and the coloured underline were removed. Text keeps a light tint. The L key and the tag button toggle the names; bars always show.
+  - Bars and captions use `data-skip`, so `offsetIn` is unchanged.
+  - `web/coding/public/index.html` was rebuilt.
+- New `web/coding/public/coder-style.js` is shared by compare and the code map. Each coder has a shape and a line, with no hue:
+
+  | Coder | Shape | Line | Colour |
+  | --- | --- | --- | --- |
+  | Morteza | filled circle | solid | `#181b20` |
+  | Iman | square with centre dot | double | `#3f4653` |
+  | Kaveh | hollow diamond | wavy | `#6b7280` |
+  | مثلث | hatched triangle | diagonal hatch behind the text | — |
+- Compare page (`compare.html`):
+  - The sentence is the unit of comparison. A highlight belongs to a sentence when it covers at least half of the sentence, or when at least half of the highlight lies inside it.
+  - Text shows each coder's line pattern under exactly the highlighted words, plus a small sentence number.
+  - Under each paragraph, a collapsible ledger lists each coded sentence. Each row has every visible coder's codes (one per line) and an agreement badge, computed among coders 1–3 on normalized labels (trim, lowercase, Arabic ي/ك → Persian ی/ک):
+    - ✓ هم‌نظر: same set
+    - ◐ بخشی مشترک: some shared
+    - ≠ متفاوت: none shared
+    - ○ فقط یک نفر: only one coder
+  - Tapping a sentence or ledger row opens its detail: in the side panel on desktop, or a bottom sheet at ≤1150px. On Stage 4 the detail links to the Studio for «مثلث» on that post.
+  - Removed: the inline labels, their L toggle, the passage table and the colour legend. The legend now lives in a "?" popover.
+  - Unchanged: the همه/مشترک/تک‌نفره modes, Jaccard overlap, memos and live sync.
+- Code map (`codes.html`): coder tabs use the shapes instead of colours.
+
+**Verification:**
+- Studio `npm test` (31 pass, including 7 new run/lane tests), `npm run typecheck` and `npm run build` all pass.
+- `web/coding` `node --test server.test.js anon-seed.test.js` (11 pass): asserts the shared script is linked and served, no coder hue colours remain, and compare has no inline labels.
+- Visual check with Playwright at 390px and 1280px against demo data (Studio) and a mocked `/api/coding-80/export` (compare, code map).
+- Not yet checked against the real database. Kaveh reviews the Vercel preview before merge.
+
+## 88. Follow-up to 87: simpler coder marks, Triangle summarising on compare, picker width (2026-12-19)
+
+**Feedback (Kaveh, after PR #48 went live):**
+- The Studio code picker was narrower than its content, so codes and quotes were cut off and needed sideways scrolling.
+- The compare marks were still busy (shape + line per coder).
+- Kaveh wants to write «مثلث» (consensus) codes while looking at everyone's codes on the compare page, with «مثلث» shown in the app's standard green.
+- The progress green on the Studio home should match that standard green.
+- The coder cards on the Studio home should show each coder's mark so the eye learns it.
+
+**Changes:**
+- One mark per coder everywhere, with no shapes. The name itself carries the mark in chips, cards, tabs and the help popover.
+
+  | Coder | Mark |
+  | --- | --- |
+  | Morteza | solid dark underline |
+  | Iman | dashed underline |
+  | Kaveh | wavy light underline |
+  | «مثلث» | green tint (`#0f766e`, the app accent) behind the text |
+
+  `coder-style.js` now injects its own CSS. The Studio repeats the four `.cs-n*` rules for the home cards.
+- Compare (Stage 4 only): a «جمع‌بندی «مثلث»» toggle.
+  - When on, every sentence can be tapped. The sentence detail lists the other coders' codes as one-tap "+ label" suggestions, plus an input with «مثلث»'s existing codes.
+  - Adding a code uses the existing `POST /codes` and `POST /highlights` endpoints with coder 4. The highlight spans the whole sentence. Removing a code uses `DELETE /highlights/:id`.
+  - The page re-reads the export after each change.
+  - Active segment buttons and the toggle use the accent green.
+- Studio:
+  - The code picker is 360px wide. Its grid columns can shrink, so content no longer overflows. Multi-segment quotes wrap to two lines, and code chips and search results wrap instead of truncating.
+  - `--ok` is now the accent `#0f766e`.
+
+**Verification:**
+- Studio tests (31), typecheck and build pass. `web/coding` tests (11) pass.
+- Playwright at 390px and 1280px with a mocked `/api/coding-80` that accepts the Triangle writes: added a suggested code and a typed code, and both show green in text and ledger.
+- Not checked against the real database. Kaveh reviews the preview before merge.
+
+## 89. Compare ledger: one entry per run of back-to-back sentences (2026-12-19)
+
+**Problem (Kaveh):** some coders, Morteza in particular, give the same code to each sentence of a passage separately, for example four sentences in a row. The compare ledger then repeated that code under every sentence.
+
+**Change (display only; the database still stores each piece as its own highlight):**
+- In `compare.html`, a coder's code on back-to-back sentences is one run.
+- The ledger shows a run once, at the sentence where it starts. It adds "N تکه" when the run is made of several stored highlights, and "جمله a–b" when it spans several sentences.
+- A later row does not repeat a run that started above it.
+- Back-to-back sentences with exactly the same coders and codes merge into one ledger row, numbered "a–b".
+- The sentence detail panel shows the same piece count and range.
+- Agreement badges are still computed per sentence.
+
+**Verification:** `web/coding` tests pass (11). Playwright at 390px and 1280px with mocked data. The mocked case was Morteza coding four sentences separately and Iman coding them as one highlight. It shows one row "۱–۴" with "۴ تکه · جمله ۱–۴" for Morteza and "جمله ۱–۴" for Iman.
+
+**Same PR, toolbar polish (Kaveh: "cleaner, more graphic toolbar buttons"; then check everything once):**
+- Compare and code map toolbars now use one style:
+  - Coder toggles, mode filter and code-map tabs are segmented groups (a sunken track with a white active pill). Each coder pill shows its mark swatch and name; an off coder's swatch fades; «مثلث» active is green.
+  - The «جمع‌بندی «مثلث»» toggle is a green button with an icon.
+  - The sync status is a small text with a green dot.
+  - Active filters use the accent green instead of black.
+- Full check with Playwright at 1280px and 390px, with no page errors:
+  - compare: modes, coder toggles, Triangle add and remove, help popover
+  - code map: coder tabs
+  - Studio: home cards and the code picker
+- Tests: Studio (31) and `web/coding` (11) pass.
+
+## 90. Iman's Coding 80 Google Sheet moved into Coding Studio (2026-12-19)
 
 **Request (Kaveh, 2026-12-19):** Iman did his Stage-4 coding in the Google Sheet `saintiment_coding_80_2026-12-09` (tab `Iman`) instead of the Studio. Move it into his coder in `/code-80`, exactly as he wrote it, without changing his wording. Kaveh chose a full replace of Iman's Stage-4 data, with backups kept inside Neon. After Kaveh noticed 32 posts were empty, he asked to fix the sheet and document everything.
 
