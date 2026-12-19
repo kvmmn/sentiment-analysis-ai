@@ -316,28 +316,28 @@ canvas#c3d{display:block;width:100%;height:100%}
 
 <div class="toolbar">
   <div class="seg views" role="group" aria-label="نوع نمایش" id="viewBtns">
-    <button type="button" data-v="3d" aria-pressed="true">سه‌بعدی</button>
-    <button type="button" data-v="sankey" aria-pressed="false">جریان (Sankey)</button>
-    <button type="button" data-v="2d" aria-pressed="false">گراف دوبعدی</button>
+    <button type="button" data-v="3d" aria-pressed="true" title="فضای سه‌بعدی قابل چرخش">سه‌بعدی</button>
+    <button type="button" data-v="sankey" aria-pressed="false" title="نمودار جریان بین موضوعات و کدگذارها">جریان</button>
+    <button type="button" data-v="2d" aria-pressed="false" title="گراف شبکه‌ای دوبعدی">شبکه</button>
   </div>
 
   <div class="seg coders" role="group" aria-label="کدگذارها" id="coderBtns"></div>
 
   <div class="seg" role="group" aria-label="نحوهٔ نمایش رنگ و طرح" id="colorBtns">
-    <button type="button" data-m="both" aria-pressed="true">رنگ + طرح کدگذار</button>
-    <button type="button" data-m="cluster" aria-pressed="false">خوشهٔ موضوعی</button>
-    <button type="button" data-m="pattern" aria-pressed="false">طرح کدگذار</button>
+    <button type="button" data-m="both" aria-pressed="true" title="رنگ حوزهٔ موضوعی + طرح حلقهٔ کدگذار">ترکیبی</button>
+    <button type="button" data-m="cluster" aria-pressed="false" title="فقط رنگ حوزه‌های موضوعی">موضوعی</button>
+    <button type="button" data-m="pattern" aria-pressed="false" title="طیف خاکستری و الگوی هر کدگذار">کدگذار</button>
   </div>
 
-  <div class="seg" role="group" aria-label="تعداد کدها" id="scopeBtns">
-    <button type="button" data-s="core" aria-pressed="true">کدهای پرکاربرد</button>
-    <button type="button" data-s="all" aria-pressed="false">همهٔ کدها</button>
+  <div class="seg" role="group" aria-label="دامنهٔ کدها" id="scopeBtns">
+    <button type="button" data-s="core" aria-pressed="true" title="کدهای با حداقل ۲ استفاده">پرتکرار</button>
+    <button type="button" data-s="all" aria-pressed="false" title="نمایش همهٔ کدها">همه</button>
   </div>
 
-  <input type="search" class="search" id="searchInput" placeholder="جست‌وجوی کد..." aria-label="جست‌وجوی کد">
+  <input type="search" class="search" id="searchInput" placeholder="جست‌وجو…" aria-label="جست‌وجوی کد">
 
-  <button type="button" class="btn" id="spinBtn" aria-pressed="true">چرخش آرام</button>
-  <button type="button" class="btn" id="resetBtn">نمای کامل</button>
+  <button type="button" class="btn" id="spinBtn" aria-pressed="true" title="چرخش آرام خودکار">چرخش</button>
+  <button type="button" class="btn" id="resetBtn" title="بازگشت به نمای اولیه">بازنشانی</button>
   <span class="spacer"></span>
   <button type="button" class="sync-btn" id="syncBtn" title="هم‌گام‌سازی خودکار (هر ۳۰ ثانیه) — کلیک برای به‌روزرسانی فوری" aria-label="به‌روزرسانی خودکار">
     <span class="sync-dot" aria-hidden="true"></span>
@@ -357,8 +357,8 @@ canvas#c3d{display:block;width:100%;height:100%}
     <canvas id="c3d"></canvas>
     <div id="sankeyWrap">
       <div class="sankey-mode" id="sankeyModeBtns">
-        <button type="button" data-sk="clusters" aria-pressed="true">خوشه‌ها → کدگذارها</button>
-        <button type="button" data-sk="codes" aria-pressed="false">کدهای مهم → کدگذارها</button>
+        <button type="button" data-sk="clusters" aria-pressed="true" title="جریان حوزه‌های موضوعی به کدگذارها">حوزه‌ها</button>
+        <button type="button" data-sk="codes" aria-pressed="false" title="جریان کدهای پرتکرار به کدگذارها">کدها</button>
       </div>
       <svg id="sankeySvg" role="img" aria-label="نمودار جریان بین موضوعات و کدگذارها"></svg>
     </div>
@@ -376,8 +376,8 @@ canvas#c3d{display:block;width:100%;height:100%}
 
   <aside class="sidebar">
     <div class="stabs" role="tablist">
-      <button type="button" role="tab" data-tab="insights" aria-selected="true">خلاصه و بینش‌ها</button>
-      <button type="button" role="tab" data-tab="detail" aria-selected="false">جزئیات کد</button>
+      <button type="button" role="tab" data-tab="insights" aria-selected="true">بینش‌ها</button>
+      <button type="button" role="tab" data-tab="detail" aria-selected="false">جزئیات</button>
     </div>
     <div class="sbody" id="sbody"></div>
   </aside>
@@ -1328,7 +1328,7 @@ function renderSidebar() {
     const idx = M.idxById.get(S.selectedId), nd = M.nodes[idx], cid = M.nodeCluster[idx], cl = cid >= 0 ? M.clusters[cid] : null;
     const matches = M.pairs.filter(p => p.i === idx || p.j === idx).map(p => ({ ...p, other: M.nodes[p.i === idx ? p.j : p.i] })).sort((a, b) => (b.spanCount - a.spanCount) || (b.sim - a.sim));
     body.innerHTML = `
-      <button type="button" class="back-btn" id="backInsights">← بازگشت به خلاصه و بینش‌ها</button>
+      <button type="button" class="back-btn" id="backInsights">← بازگشت به بینش‌ها</button>
       <div class="detail-head">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="coder-tag">${esc(CODER_NAMES[nd.coder_id] || '')}</span>${cl ? `<span class="pill" style="background:${rgba(cl.color, 0.14)};color:${cl.color};font-weight:650">${esc(cl.name)}</span>` : ''}</div>
         <div class="big">${esc(nd.label)}</div>
