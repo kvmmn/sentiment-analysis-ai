@@ -1384,3 +1384,9 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Compare (`web/coding/public/compare.html`), «جمع‌بندی مثلث» on:** besides tapping a sentence, any passage can be selected (mouse drag/double/triple click, or touch + «کد «مثلث» برای این تکه» button); it is highlighted and the Triangle box codes exactly that passage (multi-paragraph → one `segment_group_id`). The coder-4-only datalist is replaced by a filterable list of all codes from all coders plus «+ کد تازه».
 
 **Verification:** Studio `npm test` (31), typecheck, build; `web/coding` tests (12). Playwright (desktop + iPhone 13 emulation) on demo data and a mocked compare API: triple-click, cross-paragraph drag, caption click, touch button, Triangle list filter/apply/new code. Not yet checked against the real database (preview uses it).
+
+## 95. Review desk («جمع‌بندی») and passage tone («لحن») — started (2026-12-19)
+
+**Ask (Kawe):** build sketch option B (passage-by-passage consensus desk for «مثلث») as a new tab with live DB access, keeping the post-list information of compare; and add a four-value sentiment to every coded passage (positive / negative / neutral / mixed) as a first-class DB field, set in Studio and in the desk.
+
+**Plan and decisions:** `docs/coding/review-desk-and-sentiment.md` (written first so the work can resume if interrupted). Tone = nullable `coding_highlights.sentiment` with a named CHECK constraint, added idempotently by the server in both coding DBs; NULL = not set (no backfill). Desk = `/code-80/review`, reads `/export`, writes only coder 4 rows through existing endpoints.
