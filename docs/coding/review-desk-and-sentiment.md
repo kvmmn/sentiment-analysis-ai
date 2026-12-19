@@ -95,6 +95,24 @@ Safety:
   another coder's rows.
 - Every write is followed by a fresh export, so two laptops in the same session stay in sync.
 
+## 3a. Post relevance («ربط»)
+
+Kawe, 2026-12-19: "in review, let us mark whether a post is relevant at all; some are of no
+use to us." A post-level call, separate from passage codes.
+
+- **Data:** `coding_post_status.relevance TEXT NULL`, named CHECK
+  `coding_post_status_relevance_chk` (`relevant` | `not_relevant`). NULL = not decided. Stored per
+  coder, so it fits the existing status row; the review desk writes it as the Triangle (coder 4).
+  The API adds the column + constraint idempotently (`ensureRelevanceColumn`, like tone); the
+  ingest builders create it for new DBs. Audited by the existing `coding_events` trigger.
+- **API:** `PUT {api}/post-relevance` `{coder_id, sample_id, relevance}` (null clears). Only this
+  column is touched; `is_coded`, `link_reviewed`, `coder_notes` of an existing row are kept.
+  400 `bad_relevance` for other values, 404 for unknown posts. Workspace + export include it.
+- **UI (review desk):** bar under the post meta: «این پست به پژوهش ربط دارد؟ ✓ مرتبط / ✕ نامرتبط»
+  (key `X`; tapping the current choice clears it). «نامرتبط» moves on to the next open post; that
+  post is struck through in the list, skipped by "next open", and opens as a plain readable post
+  with «برگرداندن به مرتبط». Triangle codes already on it are kept and the card says so.
+
 ## 4. Checks
 
 - `web/coding`: unit tests for the sentiment validation and routes (`server.test.js`).

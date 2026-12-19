@@ -115,6 +115,31 @@ export function parseSentiment(raw) {
   const v = String(raw).trim().toLowerCase();
   return SENTIMENTS.includes(v) ? v : false;
 }
+// Post relevance («ربط»): a coder's judgement that a whole post is (not) relevant to the study.
+// Stored per coder on coding_post_status; NULL = not decided yet.
+export const RELEVANCE = ['relevant', 'not_relevant'];
+export function parseRelevance(raw) {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === '') return null;
+  const v = String(raw).trim().toLowerCase();
+  return RELEVANCE.includes(v) ? v : false;
+}
+const ensuredRelevance = new Set();
+async function ensureRelevanceColumn(sql, dbKey) {
+  if (ensuredRelevance.has(dbKey)) return;
+  await sql`ALTER TABLE coding_post_status ADD COLUMN IF NOT EXISTS relevance TEXT`;
+  const has = await sql`
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'coding_post_status_relevance_chk'
+      AND conrelid = 'coding_post_status'::regclass`;
+  if (!has.length) {
+    await sql`
+      ALTER TABLE coding_post_status
+      ADD CONSTRAINT coding_post_status_relevance_chk
+      CHECK (relevance IS NULL OR relevance IN ('relevant', 'not_relevant'))`;
+  }
+  ensuredRelevance.add(dbKey);
+}
 const ensuredSentiment = new Set();
 async function ensureSentimentColumn(sql, dbKey) {
   if (ensuredSentiment.has(dbKey)) return;
@@ -196,6 +221,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
     const sql = getSql();
     await ensureSegmentGroupColumn(sql, dbName);
     await ensureSentimentColumn(sql, dbName);
+    await ensureRelevanceColumn(sql, dbName);
     await ensureAnonSchema(sql, dbName);
     return sql;
   };
@@ -278,7 +304,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
           WHERE coder_id = ${coderId}
           ORDER BY sample_id, source, paragraph_idx, start_offset, id`,
         sql`
-          SELECT sample_id, is_coded, link_reviewed, coder_notes, updated_at
+          SELECT sample_id, is_coded, link_reviewed, coder_notes, relevance, updated_at
           FROM coding_post_status
           WHERE coder_id = ${coderId}`,
         sql`
@@ -587,6 +613,30 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
               coder_notes = EXCLUDED.coder_notes,
               updated_at = now()
         RETURNING sample_id, is_coded, link_reviewed, coder_notes, updated_at`;
+      res.json({ ok: true, status: rows[0] });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // Only touches `relevance`; is_coded / link_reviewed / coder_notes of an existing row are kept.
+  router.put('/post-relevance', requireSession, async (req, res, next) => {
+    const coderId = parseCoderId(req.body?.coder_id);
+    const sampleId = String(req.body?.sample_id || '').trim();
+    const relevance = parseRelevance(req.body?.relevance);
+    if (!coderId || !sampleId || relevance === undefined) return res.status(400).json({ error: 'bad_request' });
+    if (relevance === false) return res.status(400).json({ error: 'bad_relevance' });
+    try {
+      const sql = await readySql();
+      const post = await sql`SELECT 1 FROM coding_posts WHERE sample_id = ${sampleId}`;
+      if (!post.length) return res.status(404).json({ error: 'not_found' });
+      const rows = await sql`
+        INSERT INTO coding_post_status (coder_id, sample_id, relevance)
+        VALUES (${coderId}, ${sampleId}, ${relevance})
+        ON CONFLICT (coder_id, sample_id) DO UPDATE
+          SET relevance = EXCLUDED.relevance,
+              updated_at = now()
+        RETURNING sample_id, is_coded, link_reviewed, coder_notes, relevance, updated_at`;
       res.json({ ok: true, status: rows[0] });
     } catch (e) {
       next(e);
