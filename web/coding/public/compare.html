@@ -44,7 +44,8 @@ button,input{font:inherit;color:inherit}
 .sid{font-family:var(--font-mono,ui-monospace,monospace);font-size:12.5px;font-weight:500;font-variant-numeric:tabular-nums;min-width:30px}
 .bars{display:flex;gap:3px;flex:1;justify-content:flex-end}
 .n{display:inline-flex;align-items:center;gap:3px;font-size:11px;min-width:28px;color:var(--ink);font-variant-numeric:tabular-nums}
-.n.z{color:#c5c5c5}.n.z .cs-shape{opacity:.3}
+.n.z{color:#c5c5c5}.n.z .cs-mark{opacity:.3}
+.n .cs-mark{width:12px}
 .ov{font-size:11px;color:var(--muted);min-width:32px;text-align:end;font-variant-numeric:tabular-nums}
 .reader{overflow:auto;padding:22px 30px 80px}
 .wrap{max-width:860px;margin:0 auto}
@@ -56,15 +57,10 @@ button,input{font:inherit;color:inherit}
 .text p:last-child{margin-bottom:0}
 .sn{cursor:pointer;border-radius:3px}
 .sn:hover{background:#00000008}
-.sn.sel{background:#0f766e12;box-shadow:0 0 0 1.5px var(--accent)}
-.s{padding-bottom:17px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.sn.sel{box-shadow:0 0 0 1.5px var(--accent)}
+.s{padding-bottom:14px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .sno{font:500 10px/1 var(--font-mono,ui-monospace,monospace);color:var(--faint);vertical-align:super;margin-inline-end:2px;user-select:none}
 .dim{opacity:.28}
-.cs-shape{display:inline-block;vertical-align:-1px;flex:none}
-.cs-line{display:inline-block;width:22px;height:8px;vertical-align:middle;flex:none}
-.cs-badge{display:inline-block;font-size:11px;line-height:18px;padding:0 7px;border-radius:9px;white-space:nowrap;background:var(--sunk);color:var(--muted)}
-.cs-badge b{font-weight:700}
-.cs-agree{background:#e7f3ef;color:#0f5a4f}.cs-partial{background:#eef0f4;color:#3f4653}.cs-differ{background:#fbeee8;color:#9a3412}
 .ledger{margin:4px 0 18px;border:1px solid var(--line);border-radius:8px;background:var(--bg);direction:rtl;text-align:right;font:13px/1.6 var(--font-ui,system-ui,sans-serif);color:var(--ink)}
 .ledger:last-child{margin-bottom:0}
 .ledger summary{cursor:pointer;padding:5px 10px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap;list-style:none}
@@ -77,10 +73,25 @@ button,input{font:inherit;color:inherit}
 .lrow .no{font:500 11px/20px var(--font-mono,ui-monospace,monospace);color:var(--faint)}
 .lcod{display:grid;gap:2px}
 .lc{display:flex;gap:6px;align-items:baseline;min-width:0}
-.lc .cs-shape,.lc .cs-line{align-self:center}
+.lc .cs-mark{align-self:center}
 .lc .labs{display:grid;min-width:0}
 .lc .lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr;text-align:right;unicode-bidi:plaintext}
 .help-wrap{position:relative}
+.tri-btn{height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);background:var(--panel);font-size:12.5px;font-weight:650;cursor:pointer}
+.tri-btn[aria-pressed=true]{background:var(--accent);color:#fff}
+.seg button[aria-pressed=true]{background:var(--accent)}
+.tri-box{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:8px}
+.tri-h{font-weight:650;font-size:12.5px;color:var(--accent)}
+.tri-row{display:flex;flex-wrap:wrap;gap:5px}
+.tri-chip{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 9px;border-radius:5px;background:rgba(15,118,110,.13);color:var(--accent);font-size:12.5px;direction:ltr}
+.tri-chip button{border:0;background:none;color:inherit;cursor:pointer;font-size:14px;line-height:1;padding:0 4px;opacity:.7}
+.tri-sug{border:1px dashed var(--accent-line);background:var(--panel);color:var(--ink);border-radius:5px;padding:2px 9px;font-size:12.5px;cursor:pointer;direction:ltr}
+.tri-sug:hover{border-color:var(--accent);color:var(--accent)}
+.tri-form{display:flex;gap:6px}
+.tri-form input{flex:1;min-width:0;border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:13px;background:var(--bg);direction:ltr;text-align:left}
+.tri-form button{border:0;border-radius:6px;padding:6px 12px;background:var(--accent);color:#fff;cursor:pointer;font-size:12.5px}
+.tri-err{color:#c92a2a;font-size:12px;min-height:0}
+.tri-on .sn{cursor:copy}
 .help-btn{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;font-size:13px;color:var(--muted);line-height:1}
 .help-pop{position:absolute;top:32px;inset-inline-end:0;z-index:50;width:260px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px #0000001f;padding:10px 12px;font-size:12.5px;display:grid;gap:6px}
 .help-pop[hidden]{display:none}
@@ -150,6 +161,7 @@ kbd{font:11px var(--font-mono,ui-monospace,monospace);border:1px solid var(--lin
     <button type="button" data-mode="single" aria-pressed="false" title="فقط عبارت‌هایی که فقط یک نفر کد گذاشته">تک‌نفره</button>
   </div>
   <button type="button" class="chip" id="syncBtn" title="داده‌ها مستقیم از پایگاه داده خوانده می‌شود؛ هر ۳۰ ثانیه و هر بار که به این زبانه برمی‌گردید خودکار به‌روز می‌شود">⟳ <span id="syncTxt">—</span></button>
+  <button type="button" class="tri-btn" id="triBtn" aria-pressed="false" hidden>جمع‌بندی «مثلث»</button>
   <span class="help-wrap"><button type="button" class="help-btn" id="helpBtn" aria-expanded="false" aria-controls="helpPop" title="راهنما">?</button>
     <div class="help-pop" id="helpPop" hidden></div></span>
 </div>
@@ -176,7 +188,7 @@ document.getElementById('pageTitle').textContent = `مقایسه · ${STAGE_LABE
 const CS = window.CoderStyle;  // coder shapes and line patterns (no colours); 4 = مثلث (team consensus, Stage 4 only)
 const app = document.getElementById('app');
 // The consensus coder starts hidden so "همه" and overlap keep meaning the three individual coders; its chip turns it on.
-const S = { data:null, sid:null, on:new Set([1,2,3]), mode:'all', sel:null, pq:'', closed:new Set() };
+const S = { data:null, sid:null, on:new Set([1,2,3]), mode:'all', sel:null, pq:'', closed:new Set(), tri:false };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 const num = v => v == null ? null : Number(v);
@@ -187,7 +199,8 @@ const name = id => D().coders.find(c => c.id === id)?.name || ('کدگذار ' +
 const codeOf = h => D().codes.get(h.code_id);
 const themeOf = c => (c && c.theme_id && D().themes.get(c.theme_id)) || '';
 const tag = (h, withTheme) => { const c = codeOf(h); return `<span class="tag">${esc(c?.label || '؟')}</span>${withTheme && themeOf(c) ? `<span class="th">${esc(themeOf(c))}</span>` : ''}`; };
-const mark = id => CS.shape(id) + CS.line(id);
+const mark = id => CS.mark(id, name(id));
+const who = id => CS.nameTag(id, esc(name(id)));
 
 async function api(path, opts) {
   const r = await fetch(path, { credentials:'same-origin', headers:{'Content-Type':'application/json'}, ...opts });
@@ -337,9 +350,9 @@ function renderText(p) {
       const a = pts[i], b = pts[i + 1];
       const st = sents[pi].find(s => s.start <= a && s.end >= b);
       if (open && open !== st) { html += '</span>'; open = null; }
-      if (st && !open && st.no) {
+      if (st && !open && (st.no || S.tri)) {
         const sel = S.sel && S.sel.pi === pi && S.sel.si === st.si;
-        html += `<span class="sn${visibleByMode(st) ? '' : ' dim'}${sel ? ' sel' : ''}" data-pi="${pi}" data-si="${st.si}"><span class="sno">${st.no.toLocaleString('fa-IR')}</span>`;
+        html += `<span class="sn${!st.no || visibleByMode(st) ? '' : ' dim'}${sel ? ' sel' : ''}" data-pi="${pi}" data-si="${st.si}">${st.no ? `<span class="sno">${st.no.toLocaleString('fa-IR')}</span>` : ''}`;
         open = st;
       }
       const cover = mine.filter(h => h.start_offset <= a && h.end_offset >= b);
@@ -367,24 +380,73 @@ function ledger(p, pi) {
 function loose(p) {
   const out = (D().byPost.get(p.sample_id) || []).filter(h => S.on.has(h.coder_id) && !anchored(p).includes(h));
   if (!out.length) return '';
-  return `<h2>بیرون از متن پست</h2><div class="box">${ids().filter(c => out.some(h => h.coder_id === c)).map(c => `<div class="hit"><div class="who">${mark(c)} ${esc(name(c))}</div>${out.filter(h => h.coder_id === c).map(h => tag(h, true) + `<div class="q">“${esc(h.quote)}”</div>`).join('')}</div>`).join('')}</div>`;
+  return `<h2>بیرون از متن پست</h2><div class="box">${ids().filter(c => out.some(h => h.coder_id === c)).map(c => `<div class="hit"><div class="who">${who(c)}</div>${out.filter(h => h.coder_id === c).map(h => tag(h, true) + `<div class="q">“${esc(h.quote)}”</div>`).join('')}</div>`).join('')}</div>`;
 }
 
 function selBox(p) {
   if (!S.sel) return '<div class="box empty">روی یک جمله بزنید.</div>';
   const st = sentencesOf(p)[S.sel.pi]?.[S.sel.si];
   if (!st) return '<div class="box empty">—</div>';
-  const edit = IS_80 ? `<a class="edit4" href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">ویرایش کد «مثلث» برای این جمله ←</a>` : '';
-  return `<div class="box"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b>جملهٔ ${st.no.toLocaleString('fa-IR')}</b>${CS.badge(st.ag)}</div><div class="stxt">${esc(st.text)}</div>` +
-    [...st.byCoder.entries()].map(([c, hs]) => `<div class="hit"><div class="who">${mark(c)} ${esc(name(c))}</div>${hs.map(h => tag(h, true)).join('')}</div>`).join('') + edit + '</div>';
+  const edit = IS_80 && !S.tri ? `<a class="edit4" href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">ویرایش کد «مثلث» در استودیو ←</a>` : '';
+  const people = [...st.byCoder.entries()].filter(([c]) => !(S.tri && c === 4));
+  return `<div class="box"><div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b>${st.no ? 'جملهٔ ' + st.no.toLocaleString('fa-IR') : 'جمله'}</b>${CS.badge(st.ag)}</div><div class="stxt">${esc(st.text)}</div>` +
+    people.map(([c, hs]) => `<div class="hit"><div class="who">${who(c)}</div>${hs.map(h => tag(h, true)).join('')}</div>`).join('') + (S.tri ? triBox(st) : '') + edit + '</div>';
 }
+
+// Triangle (consensus) coding right on the compare page: the code is applied to the whole sentence.
+function triBox(st) {
+  const mine = st.byCoder.get(4) || [];
+  const have = new Set(mine.map(h => norm(codeOf(h)?.label)));
+  const sugg = new Map();
+  for (const [c, hs] of st.byCoder) if (c !== 4) for (const h of hs) { const l = codeOf(h)?.label; if (l && !have.has(norm(l)) && !sugg.has(norm(l))) sugg.set(norm(l), l); }
+  const known = [...D().codes.values()].filter(c => c.coder_id === 4).map(c => c.label).sort((a, b) => a.localeCompare(b));
+  return `<div class="tri-box"><div class="tri-h">${CS.nameTag(4, 'کد «مثلث»')} برای این جمله</div>
+    ${mine.length ? `<div class="tri-row">${mine.map(h => `<span class="tri-chip">${esc(codeOf(h)?.label || '؟')}<button type="button" data-tri-del="${h.id}" aria-label="برداشتن">×</button></span>`).join('')}</div>` : ''}
+    ${sugg.size ? `<div class="tri-row">${[...sugg.values()].map(l => `<button type="button" class="tri-sug" data-tri-add="${esc(l)}">+ ${esc(l)}</button>`).join('')}</div>` : ''}
+    <form class="tri-form"><input name="label" list="triCodes" placeholder="کد تازه یا از کدهای مثلث…" autocomplete="off"><button type="submit">افزودن</button></form>
+    <datalist id="triCodes">${known.map(l => `<option value="${esc(l)}">`).join('')}</datalist>
+    <div class="tri-err" role="status"></div></div>`;
+}
+
+async function triAct(fn, el) {
+  const box = el.closest('.tri-box'), err = box?.querySelector('.tri-err');
+  box?.querySelectorAll('button,input').forEach(x => x.disabled = true);
+  try { await fn(); await refresh(true); }
+  catch (e) {
+    if (e.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
+    if (err) err.textContent = 'ذخیره نشد؛ دوباره تلاش کنید.';
+    box?.querySelectorAll('button,input').forEach(x => x.disabled = false);
+  }
+}
+async function triAdd(label) {
+  const p = D().posts.find(x => x.sample_id === S.sid);
+  const st = p && S.sel && sentencesOf(p)[S.sel.pi]?.[S.sel.si];
+  label = String(label || '').trim();
+  if (!st || !label) return;
+  let code = [...D().codes.values()].find(c => c.coder_id === 4 && norm(c.label) === norm(label));
+  if (!code) code = (await api(`${API}/codes`, { method:'POST', body:JSON.stringify({ coder_id:4, label }) })).code;
+  await api(`${API}/highlights`, { method:'POST', body:JSON.stringify({
+    coder_id:4, sample_id:p.sample_id, source:'post', paragraph_idx:st.pi,
+    start_offset:st.start, end_offset:st.end, quote:st.text, code_id:Number(code.id) }) });
+}
+document.addEventListener('click', e => {
+  const add = e.target.closest('[data-tri-add]'), del = e.target.closest('[data-tri-del]');
+  if (add) triAct(() => triAdd(add.dataset.triAdd), add);
+  if (del) triAct(() => api(`${API}/highlights/${del.dataset.triDel}?coder=4`, { method:'DELETE' }), del);
+});
+document.addEventListener('submit', e => {
+  const f = e.target.closest('.tri-form'); if (!f) return;
+  e.preventDefault();
+  const v = f.elements.label.value;
+  if (v.trim()) triAct(() => triAdd(v), f);
+});
 
 function renderSide(p) {
   const s = p._stats;
   const pr = (a, b) => { const v = s.pairs[a + '-' + b]; return `<span>${esc(name(a))} · ${esc(name(b))}</span><span class="meter"><i style="width:${v == null ? 0 : Math.round(v * 100)}%"></i></span><span>${pct(v)}</span>`; };
   const memos = D().coders.filter(c => S.on.has(c.id)).map(c => {
     const st = D().status.get(c.id + '|' + p.sample_id);
-    return `<div class="memo"><header>${CS.shape(c.id)} ${esc(c.name)}<span class="cnt">${s.counts[c.id]} هایلایت${st?.is_coded ? ' · کدگذاری‌شده' : ''}</span></header>${st?.coder_notes ? `<pre>${esc(st.coder_notes)}</pre>` : '<pre style="color:var(--faint)">بدون یادداشت</pre>'}</div>`;
+    return `<div class="memo"><header>${CS.nameTag(c.id, esc(c.name))}<span class="cnt">${s.counts[c.id]} هایلایت${st?.is_coded ? ' · کدگذاری‌شده' : ''}</span></header>${st?.coder_notes ? `<pre>${esc(st.coder_notes)}</pre>` : '<pre style="color:var(--faint)">بدون یادداشت</pre>'}</div>`;
   }).join('');
   return `<div id="selWrap"><h2>جملهٔ انتخاب‌شده</h2><div id="selBox">${selBox(p)}</div></div>
     <h2>هم‌پوشانی متن هایلایت‌شده <small>Jaccard</small></h2><div class="stat">${pr(1,2)}${pr(1,3)}${pr(2,3)}</div>
@@ -393,14 +455,14 @@ function renderSide(p) {
 
 function renderHelp() {
   const pop = document.getElementById('helpPop');
-  pop.innerHTML = D().coders.map(c => `<div class="r">${mark(c.id)}<span>${esc(c.name)}</span></div>`).join('') + '<hr>' +
+  pop.innerHTML = D().coders.map(c => `<div class="r">${CS.nameTag(c.id, esc(c.name))}</div>`).join('') + '<hr>' +
     ['agree', 'partial', 'differ', 'one'].map(k => `<div class="r">${CS.badge(k)}</div>`).join('') +
     '<hr><div class="r" style="color:var(--muted)"><kbd>↑</kbd> <kbd>↓</kbd> پست قبلی و بعدی</div>';
 }
 
 function renderChips() {
   const el = document.getElementById('coderChips');
-  el.innerHTML = D().coders.map(c => `<span class="chip" role="button" tabindex="0" data-c="${c.id}" aria-pressed="${S.on.has(c.id)}">${CS.shape(c.id)}${esc(c.name)}</span>`).join('');
+  el.innerHTML = D().coders.map(c => `<span class="chip" role="button" tabindex="0" data-c="${c.id}" aria-pressed="${S.on.has(c.id)}">${CS.nameTag(c.id, esc(c.name))}</span>`).join('');
   el.querySelectorAll('.chip').forEach(ch => ch.onclick = ch.onkeydown = e => {
     if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
     e.preventDefault(); const id = Number(ch.dataset.c); S.on.has(id) ? S.on.delete(id) : S.on.add(id); S.sel = null; render();
@@ -421,10 +483,10 @@ function render(keepScroll) {
     const s = x._stats, vals = Object.values(s.pairs).filter(v => v != null);
     const avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
     return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}"><span class="sid">${esc(x.sample_id)}</span>
-      <span class="bars">${ids().map(c => `<span class="n${s.counts[c] ? '' : ' z'}" title="${esc(name(c))}: ${s.counts[c]} هایلایت">${CS.shape(c, 9)}${s.counts[c] || '·'}</span>`).join('')}</span>
+      <span class="bars">${ids().map(c => `<span class="n${s.counts[c] ? '' : ' z'}" title="${esc(name(c))}: ${s.counts[c]} هایلایت">${CS.mark(c)}${s.counts[c] || '·'}</span>`).join('')}</span>
       <span class="ov" title="میانگین هم‌پوشانی">${avg == null ? '' : pct(avg)}</span></button>`;
   }).join('') || '<p class="empty" style="padding:12px">پستی پیدا نشد.</p>';
-  app.innerHTML = `<div class="layout">
+  app.innerHTML = `<div class="layout${S.tri ? ' tri-on' : ''}">
     <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${D().posts.length.toLocaleString('fa-IR')})</span><span class="ov">هم‌پوشانی</span></div><div class="psearch"><input type="search" id="pq" placeholder="جست‌وجو (${IS_80 ? 'C12' : 'S12'})…" value="${esc(S.pq)}"></div><div class="plist">${list}</div></aside>
     <main class="reader" id="reader"><div class="wrap">${p ? `
       <div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}</div>
@@ -478,6 +540,13 @@ function goto(sid) { S.sid = sid; S.sel = null; history.replaceState(null, '', '
 document.querySelectorAll('.seg button[data-mode]').forEach(b => b.onclick = () => {
   S.mode = b.dataset.mode; document.querySelectorAll('.seg button[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b)); render(true);
 });
+const triBtn = document.getElementById('triBtn');
+triBtn.hidden = !IS_80;
+triBtn.onclick = () => {
+  S.tri = !S.tri; triBtn.setAttribute('aria-pressed', String(S.tri));
+  if (S.tri) S.on.add(4);
+  render(true);
+};
 const helpBtn = document.getElementById('helpBtn'), helpPop = document.getElementById('helpPop');
 helpBtn.onclick = e => { e.stopPropagation(); helpPop.hidden = !helpPop.hidden; helpBtn.setAttribute('aria-expanded', String(!helpPop.hidden)); };
 document.addEventListener('click', e => { if (!helpPop.hidden && !e.target.closest('.help-wrap')) { helpPop.hidden = true; helpBtn.setAttribute('aria-expanded', 'false'); } });

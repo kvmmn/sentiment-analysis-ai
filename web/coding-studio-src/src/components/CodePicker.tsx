@@ -97,7 +97,7 @@ export function CodePicker({
         dir="ltr" className={`tag-chip ${on ? 'tag-chip-on' : ''}`}
         style={on ? { background: col.bg, color: col.fg, borderColor: 'transparent' } : { borderColor: 'var(--line)' }}>
         {!on && <i className="h-1.5 w-1.5 rounded-full" style={{ background: col.fg }} />}
-        <span className="max-w-[130px] truncate">{c.label}</span>
+        <span className="min-w-0 whitespace-normal break-words py-0.5 leading-snug">{c.label}</span>
         {on ? <span aria-hidden="true" className="opacity-60">×</span> : n ? <kbd className="kbd-mini">{fa(n)}</kbd> : null}
       </button>
     );
@@ -131,11 +131,11 @@ export function CodePicker({
                 : null}
           </div>
           {spans.length > 0 && (
-            <ul className="mt-1 grid gap-0.5">
+            <ul className="mt-1 grid grid-cols-[minmax(0,1fr)] gap-0.5">
               {spans.map((s, i) => (
                 <li key={`${s.pIdx}-${s.start}-${s.end}`} className="flex items-start gap-1 text-[11.5px]">
                   <span className="mt-0.5 font-mono text-[10px] text-[var(--faint)]">¶{fa(s.pIdx + 1)}</span>
-                  <span className="ltr min-w-0 flex-1 truncate text-[var(--ink)]" dir="auto">“{formatQuote(s.quote)}”</span>
+                  <span className="ltr line-clamp-2 min-w-0 flex-1 break-words text-[var(--ink)]" dir="auto">“{formatQuote(s.quote)}”</span>
                   {onRemoveSpan && spans.length > 1 && (
                     <button type="button" className="px-1 text-[var(--faint)] hover:text-[var(--danger)]" aria-label="حذف این قطعه از گروه"
                       onClick={() => onRemoveSpan(i)}>×</button>
@@ -187,7 +187,7 @@ export function CodePicker({
                   ) : (
                     <>
                       <i className="h-2 w-2 flex-none rounded-full" style={{ background: colorVar(r.code.color_idx).fg }} />
-                      <span className="ltr min-w-0 flex-1 truncate font-mono" dir="ltr">{r.code.label}</span>
+                      <span className="ltr min-w-0 flex-1 break-words font-mono" dir="ltr">{r.code.label}</span>
                       {r.code.theme_id != null && themeById.get(r.code.theme_id) && (
                         <span className="max-w-[80px] truncate rounded-[3px] bg-[var(--paper)] px-1.5 text-[10px] text-[var(--muted)]">{themeById.get(r.code.theme_id)}</span>
                       )}
