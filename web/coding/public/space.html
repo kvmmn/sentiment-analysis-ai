@@ -184,7 +184,7 @@ button,input{font:inherit;color:inherit}
 }
 .stage.grabbing{cursor:grabbing}
 canvas#c3d{display:block;width:100%;height:100%}
-#sankeyWrap{position:absolute;inset:0;display:none;overflow:hidden;background:#FAF8F5}
+#sankeyWrap{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;background:#FAF8F5;-webkit-overflow-scrolling:touch}
 #graph2dWrap{
   position:absolute;inset:0;display:none;overflow:hidden;
   background:radial-gradient(circle at 1px 1px,rgba(45,42,38,.055) 1px,transparent 0) 0 0/28px 28px,#FAF8F5;
@@ -1218,9 +1218,10 @@ function renderSankey() {
       for (const cid of activeCoders) if (byC[cid]) rawLinks.push({ from: 'cl:' + cl.id, to: 'c:' + cid, value: byC[cid], color: cl.color, label: cl.name, coderId: cid });
     });
   } else {
+    const maxCh = sw < 560 ? 22 : 34;
     M.nodes.slice().sort((a, b) => b.uses - a.uses).slice(0, 18).forEach(nd => {
       const idx = M.idxById.get(nd.id), cid = M.nodeCluster[idx], col = cid >= 0 ? M.clusters[cid].color : '#94a3b8';
-      leftItems.push({ key: 'nd:' + nd.id, label: nd.label.length > 34 ? nd.label.slice(0, 33) + '…' : nd.label, color: col, value: nd.uses, nodeId: nd.id });
+      leftItems.push({ key: 'nd:' + nd.id, label: nd.label.length > maxCh ? nd.label.slice(0, maxCh - 1) + '…' : nd.label, color: col, value: nd.uses, nodeId: nd.id });
       rawLinks.push({ from: 'nd:' + nd.id, to: 'c:' + nd.coder_id, value: nd.uses, color: col, label: nd.label, coderId: nd.coder_id });
     });
   }
@@ -1228,28 +1229,56 @@ function renderSankey() {
   for (const cid of activeCoders) rightTotals[cid] = 0;
   for (const lk of rawLinks) rightTotals[lk.coderId] = (rightTotals[lk.coderId] || 0) + lk.value;
   const rightItems = activeCoders.filter(cid => rightTotals[cid] > 0).map(cid => ({ key: 'c:' + cid, coderId: cid, label: CODER_NAMES[cid] || '', color: CODER_SHADES[cid]?.mid || '#475569', value: rightTotals[cid] }));
-  if (!leftItems.length || !rightItems.length) { svg.innerHTML = `<text x="${sw / 2}" y="${sh / 2}" text-anchor="middle" fill="#8b919c" font-size="13">داده‌ای برای نمایش جریان وجود ندارد</text>`; return; }
+  if (!leftItems.length || !rightItems.length) { svg.style.height = '100%'; svg.setAttribute('viewBox', `0 0 ${sw} ${sh}`); svg.innerHTML = `<text x="${sw / 2}" y="${sh / 2}" text-anchor="middle" fill="#8b919c" font-size="13">داده‌ای برای نمایش جریان وجود ندارد</text>`; return; }
 
   const isNarrow = sw < 560;
-  const padTop = isNarrow ? 50 : 62, padBottom = isNarrow ? 22 : 36, barW = isNarrow ? 12 : 18;
-  const leftX = isNarrow ? Math.round(sw * 0.42) : 240;
-  const rightX = isNarrow ? sw - 92 : sw - 150;
-  const availH = Math.max(200, sh - padTop - padBottom), gapL = leftItems.length > 10 ? 6 : (isNarrow ? 8 : 12), gapR = isNarrow ? 12 : 18;
+  const padTop = isNarrow ? 54 : 66, padBottom = 32, barW = isNarrow ? 12 : 16;
+  const leftX = isNarrow ? Math.round(sw * 0.48) : Math.max(225, Math.min(295, Math.round(sw * 0.34)));
+  const rightX = isNarrow ? sw - 82 : sw - 138;
+  const minRowL = S.sankeyMode === 'clusters' ? 30 : 22;
+  const gapL = S.sankeyMode === 'clusters' ? 14 : 10;
+  const gapR = 22;
   const sumL = Math.max(1, leftItems.reduce((a, x) => a + x.value, 0)), sumR = Math.max(1, rightItems.reduce((a, x) => a + x.value, 0));
-  const scale = Math.min((availH - gapL * Math.max(0, leftItems.length - 1)) / sumL, (availH - gapR * Math.max(0, rightItems.length - 1)) / sumR);
+
+  // Ensure every single label has clean vertical room — expand SVG height & scroll if needed (zero collisions!)
+  const minNeededH = padTop + padBottom + leftItems.length * minRowL + Math.max(0, leftItems.length - 1) * gapL;
+  const drawH = Math.max(sh, minNeededH);
+  svg.setAttribute('viewBox', `0 0 ${sw} ${drawH}`);
+  svg.style.height = drawH > sh ? `${drawH}px` : '100%';
+
+  const availH = Math.max(220, drawH - padTop - padBottom);
+  const rawScale = Math.min((availH - gapL * Math.max(0, leftItems.length - 1)) / sumL, (availH - gapR * Math.max(0, rightItems.length - 1)) / sumR);
+  // Compute left heights with guaranteed floor minRowL, then normalize right heights proportionally
+  const lHeights = leftItems.map(it => Math.max(minRowL, it.value * rawScale));
+  const totalLH = lHeights.reduce((a, b) => a + b, 0) + gapL * Math.max(0, leftItems.length - 1);
+  const rHeights = rightItems.map(it => Math.max(40, (it.value / sumR) * Math.max(140, totalLH - gapR * Math.max(0, rightItems.length - 1))));
+  const totalRH = rHeights.reduce((a, b) => a + b, 0) + gapR * Math.max(0, rightItems.length - 1);
+  const maxBlockH = Math.max(totalLH, totalRH);
+  const finalH = Math.max(sh, padTop + padBottom + maxBlockH);
+  if (finalH > drawH) {
+    svg.setAttribute('viewBox', `0 0 ${sw} ${finalH}`);
+    svg.style.height = `${finalH}px`;
+  }
   const lPos = new Map(), rPos = new Map();
-  let y = padTop + (availH - (sumL * scale + gapL * Math.max(0, leftItems.length - 1))) / 2;
-  for (const it of leftItems) { const h = Math.max(10, it.value * scale); lPos.set(it.key, { ...it, x: leftX, y, h, offset: 0 }); y += h + gapL; }
-  y = padTop + (availH - (sumR * scale + gapR * Math.max(0, rightItems.length - 1))) / 2;
-  for (const it of rightItems) { const h = Math.max(24, it.value * scale); rPos.set(it.key, { ...it, x: rightX, y, h, offset: 0 }); y += h + gapR; }
+  let y = padTop + (Math.max(availH, maxBlockH) - totalLH) / 2;
+  leftItems.forEach((it, idx) => { const h = lHeights[idx]; lPos.set(it.key, { ...it, x: leftX, y, h, offset: 0 }); y += h + gapL; });
+  y = padTop + (Math.max(availH, maxBlockH) - totalRH) / 2;
+  rightItems.forEach((it, idx) => { const h = rHeights[idx]; rPos.set(it.key, { ...it, x: rightX, y, h, offset: 0 }); y += h + gapR; });
+
+  // Flow totals per item so stacked ribbons fill each bar cleanly
+  const lSum = {}, rSum = {};
+  for (const lk of rawLinks) { lSum[lk.from] = (lSum[lk.from] || 0) + lk.value; rSum[lk.to] = (rSum[lk.to] || 0) + lk.value; }
 
   const sortedLinks = rawLinks.slice().sort((a, b) => (lPos.get(a.from).y - lPos.get(b.from).y) || (rPos.get(a.to).y - rPos.get(b.to).y));
   const defs = [], ribbonEls = [];
   sortedLinks.forEach((lk, idx) => {
     const L = lPos.get(lk.from), R = rPos.get(lk.to);
     if (!L || !R) return;
-    const th = Math.max(2, lk.value * scale), y1 = L.y + L.offset + th / 2, y2 = R.y + R.offset + th / 2;
-    L.offset += Math.min(th, L.h - L.offset); R.offset += Math.min(th, R.h - R.offset);
+    const hL = (lk.value / (lSum[lk.from] || 1)) * L.h;
+    const hR = (lk.value / (rSum[lk.to] || 1)) * R.h;
+    const th = Math.max(2, Math.min(hL, hR) * 0.92);
+    const y1 = L.y + L.offset + hL / 2, y2 = R.y + R.offset + hR / 2;
+    L.offset += hL; R.offset += hR;
     const gid = `skg_${idx}`;
     defs.push(`<linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${lk.color}" stop-opacity="0.64"/><stop offset="55%" stop-color="${lk.color}" stop-opacity="0.40"/><stop offset="100%" stop-color="${lk.color}" stop-opacity="0.22"/></linearGradient>`);
     const x1 = leftX + barW, x2 = rightX, cx = (x1 + x2) / 2;
@@ -1257,14 +1286,17 @@ function renderSankey() {
     ribbonEls.push(`<path class="sankey-ribbon" data-lbl="${esc(lk.label)}" data-coder="${esc(CODER_NAMES[lk.coderId] || '')}" data-val="${lk.value}" d="M${x1},${y1.toFixed(1)} C${cx},${y1.toFixed(1)} ${cx},${y2.toFixed(1)} ${x2},${y2.toFixed(1)}" fill="none" stroke="url(#${gid})" stroke-width="${th.toFixed(1)}" opacity="${op}"/>`);
   });
 
-  const leftEls = [...lPos.values()].map(it => `<g class="sankey-node" data-key="${it.key}" data-cl="${it.clusterId ?? ''}" data-nd="${it.nodeId ?? ''}" opacity="${!sankeyHover || sankeyHover === it.key ? 1 : 0.25}">
+  const leftEls = [...lPos.values()].map(it => {
+    const lblText = isNarrow && it.label.length > 22 ? it.label.slice(0, 21) + '…' : it.label;
+    return `<g class="sankey-node" data-key="${it.key}" data-cl="${it.clusterId ?? ''}" data-nd="${it.nodeId ?? ''}" opacity="${!sankeyHover || sankeyHover === it.key ? 1 : 0.25}">
     <rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="${it.color}"/>
-    <text x="${it.x - 10}" y="${(it.y + it.h / 2).toFixed(1)}" text-anchor="end" dominant-baseline="middle" font-size="${S.sankeyMode === 'clusters' ? 12 : 10.8}" font-weight="${S.sankeyMode === 'clusters' ? 700 : 500}" fill="#181b20" direction="auto">${esc(it.label)}</text>
-    <text x="${it.x + barW / 2}" y="${(it.y + it.h / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="700" fill="#fff" style="${it.h < 14 ? 'display:none' : ''}">${fa(it.value)}</text></g>`).join('');
+    <text x="${it.x - 10}" y="${(it.y + it.h / 2).toFixed(1)}" text-anchor="end" dominant-baseline="middle" font-size="${isNarrow ? 10 : (S.sankeyMode === 'clusters' ? 11.5 : 10.5)}" font-weight="${S.sankeyMode === 'clusters' ? 650 : 500}" fill="#181b20" direction="ltr">${esc(lblText)}</text>
+    <text x="${it.x + barW / 2}" y="${(it.y + it.h / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#fff" style="${it.h < 18 || isNarrow ? 'display:none' : ''}">${fa(it.value)}</text></g>`;
+  }).join('');
   const rightEls = [...rPos.values()].map(it => `<g class="sankey-node" data-key="${it.key}" opacity="${!sankeyHover || sankeyHover === it.key ? 1 : 0.25}">
     <rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="${it.color}"/>
-    <text x="${it.x + barW + 12}" y="${(it.y + it.h / 2 - 7).toFixed(1)}" text-anchor="start" dominant-baseline="middle" font-size="13.5" font-weight="700" fill="#181b20">${esc(it.label)}</text>
-    <text x="${it.x + barW + 12}" y="${(it.y + it.h / 2 + 10).toFixed(1)}" text-anchor="start" dominant-baseline="middle" font-size="11" fill="#5f6672">${fa(it.value)} هایلایت</text></g>`).join('');
+    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 - 7).toFixed(1)}" text-anchor="start" dominant-baseline="middle" font-size="${isNarrow ? 12 : 13.5}" font-weight="700" fill="#181b20">${esc(it.label)}</text>
+    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 + 10).toFixed(1)}" text-anchor="start" dominant-baseline="middle" font-size="${isNarrow ? 9.5 : 10.5}" fill="#5f6672">${fa(it.value)} هایلایت</text></g>`).join('');
   svg.innerHTML = `<defs>${defs.join('')}</defs><text x="${leftX}" y="38" text-anchor="end" font-size="11.5" font-weight="700" fill="#8b919c">${S.sankeyMode === 'clusters' ? 'حوزه‌های موضوعی' : 'کدهای پرکاربرد'}</text><text x="${rightX + barW}" y="38" text-anchor="start" font-size="11.5" font-weight="700" fill="#8b919c">کدگذارها</text>${ribbonEls.join('')}${leftEls}${rightEls}`;
 
   svg.querySelectorAll('.sankey-node').forEach(el => {
@@ -1355,17 +1387,9 @@ document.getElementById('graph2dSvg').addEventListener('wheel', ev => { ev.preve
 /* ---- Legend & Sidebar ---- */
 function renderLegend() {
   const box = document.getElementById('legendBox');
-  if (!M || !RAW) { box.innerHTML = ''; return; }
-  const activeIds = RAW.coders.map(c => c.id).filter(c => S.coders.has(c) && RAW.nodes.some(n => n.coder_id === c));
-  if (S.colorMode === 'pattern') {
-    box.innerHTML = '<div class="legend-sub">طیف خاکستری + طرح دور کره = کدگذار</div>' + activeIds.map(c => `<div class="legend-row"><span class="dot" style="background:${CODER_SHADES[c]?.swatch || '#64748b'};border:1px solid ${CODER_SHADES[c]?.ring || '#475569'}"></span>${CoderStyle.mark(c)}<span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('');
-    return;
-  }
+  if (!M || !RAW || S.colorMode === 'pattern') { box.innerHTML = ''; return; }
   const clusterRows = '<div class="legend-sub">رنگ = موضوع</div>' + M.clusters.map(cl => `<div class="legend-row ${S.activeCluster !== null && S.activeCluster !== cl.id ? 'dim' : ''}" data-cl="${cl.id}" title="${esc(cl.name)}"><span class="dot" style="background:${cl.color}"></span><span class="lbl" dir="auto">${esc(cl.name)}</span></div>`).join('');
-  const patternRows = S.colorMode === 'both'
-    ? '<div class="legend-sep"></div><div class="legend-sub">طرح = کدگذار</div>' + activeIds.map(c => `<div class="legend-row">${CoderStyle.mark(c)}<span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('')
-    : '';
-  box.innerHTML = clusterRows + patternRows;
+  box.innerHTML = clusterRows;
   box.querySelectorAll('[data-cl]').forEach(el => {
     el.onclick = () => {
       const id = Number(el.dataset.cl);
