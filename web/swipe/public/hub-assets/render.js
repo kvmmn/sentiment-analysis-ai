@@ -1,6 +1,6 @@
 /**
  * Saintiment shared status-hub renderer.
- * Consumes docs/hub/status.json (canonical) so GitHub Pages and the Vercel /hub tab stay aligned.
+ * Consumes docs/hub/status.json (canonical) for the Vercel /hub tab (docs/index.html is a local preview).
  * UI chrome is Persian (RTL); numbers, identifiers, paths, and query filenames stay Latin/LTR.
  */
 (function (global) {
@@ -37,7 +37,7 @@
     const surfaceNote =
       surface === 'vercel'
         ? 'محتوای این هاب از docs/hub/status.json می‌آید. تنها آدرس عمومی پروژه saintiment.vercel.app است.'
-        : 'این نسخهٔ قدیمی است. آدرس اصلی هاب: https://saintiment.vercel.app/hub';
+        : 'این پیش‌نمایش محلی است. آدرس اصلی هاب: https://saintiment.vercel.app/hub';
 
     const stageCards = (data.stages || [])
       .map(

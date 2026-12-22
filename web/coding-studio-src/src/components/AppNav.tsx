@@ -4,14 +4,17 @@ import { STAGE_CONFIG } from '@/lib/stage';
 // Stage-aware URLs for the active coding stage (/code or /code-80).
 export const COMPARE_URL = `${STAGE_CONFIG.basePath}/compare`;
 export const CODES_URL = `${STAGE_CONFIG.basePath}/codes`;
+export const REVIEW_URL = `${STAGE_CONFIG.basePath}/review`;
 
 const HUB = { key: 'hub', href: '/hub', label: 'هاب وضعیت' };
 
-const STAGES: { step: number; key: string; num: string; label: string; shortLabel: string; count?: string; href: string }[] = [
+const STAGES: { step: number; key: string; num: string; label: string; shortLabel: string; count?: string; href: string; experimental?: boolean }[] = [
   { step: 1, key: 'swipe', num: '۱', label: 'غربالگری', shortLabel: 'غربال', count: '۱٬۸۵۸', href: '/swipe' },
   { step: 2, key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
   { step: 3, key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/' },
   { step: 4, key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/' },
+  { step: 5, key: 'book', num: '۵', label: 'دفترچهٔ کد', shortLabel: 'دفترچه', href: '/code-80/codebook' },
+  { step: 6, key: 'space', num: '۶', label: 'فضای کدها', shortLabel: 'فضا', href: '/code-80/space', experimental: true },
 ];
 
 /** Brand mark: two opposing corner brackets (same geometry as assets/sentiment-ai-logo.png). */
@@ -72,9 +75,9 @@ export function AppNav({ className = '' }: { className?: string }) {
               ref={on ? activeRef : undefined}
               href={st.href}
               data-nav={st.key}
-              title={st.label}
+              title={st.experimental ? `${st.label} (آزمایشی)` : st.label}
               aria-current={on ? 'page' : undefined}
-              className={`stage-tab ${on ? 'stage-tab-on on' : ''}`}
+              className={`stage-tab ${st.experimental ? 'stage-tab-exp' : ''} ${on ? 'stage-tab-on on' : ''}`}
             >
               <span className="stage-num">{st.num}</span>{' '}
               <span className="stage-label">
@@ -90,7 +93,7 @@ export function AppNav({ className = '' }: { className?: string }) {
   );
 }
 
-export function StageSubNav({ active, coderId, post, className = '' }: { active: 'studio' | 'compare' | 'codes'; coderId?: number | null; post?: string | null; className?: string }) {
+export function StageSubNav({ active, coderId, post, className = '' }: { active: 'studio' | 'compare' | 'codes' | 'review'; coderId?: number | null; post?: string | null; className?: string }) {
   const base = STAGE_CONFIG.basePath;
   const studioHref = coderId ? `${base}/#coder-${coderId}${post ? `/${encodeURIComponent(post)}` : ''}` : `${base}/`;
   const compareHref = post ? `${COMPARE_URL}#${encodeURIComponent(post)}` : COMPARE_URL;
@@ -100,6 +103,7 @@ export function StageSubNav({ active, coderId, post, className = '' }: { active:
       <a href={studioHref} aria-current={active === 'studio' ? 'page' : undefined} className={`sub-tab ${active === 'studio' ? 'sub-tab-on' : ''}`}>استودیو</a>{' '}
       <a href={compareHref} aria-current={active === 'compare' ? 'page' : undefined} className={`sub-tab ${active === 'compare' ? 'sub-tab-on' : ''}`}>مقایسه</a>{' '}
       <a href={codesHref} aria-current={active === 'codes' ? 'page' : undefined} className={`sub-tab ${active === 'codes' ? 'sub-tab-on' : ''}`}>نقشهٔ کدها</a>
+      {STAGE_CONFIG.basePath === '/code-80' && <>{' '}<a href={post ? `${REVIEW_URL}#${encodeURIComponent(post)}` : REVIEW_URL} className="sub-tab">جمع‌بندی</a></>}
     </nav>
   );
 }

@@ -1,7 +1,8 @@
-import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import type { Code, Highlight } from '@/lib/types';
 import { colorVar, splitSentences } from '@/lib/text';
 import { assignLanes, buildRuns } from '@/lib/runs';
+import { sentimentOf } from '@/lib/sentiment';
 
 const MAX_LANES = 3;
 
@@ -84,12 +85,14 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
     const starting = showTags ? runs.filter(r => r.start === a) : [];
     if (starting.length) {
       out.push(
-        <span key={`c${a}`} data-skip dir="auto" contentEditable={false} aria-hidden="true"
+        <span key={`c${a}`} data-skip dir="auto" aria-hidden="true"
           className={`hl-cap ${a === 0 ? 'hl-cap-block' : ''}`}>
           {starting.map(r => {
             const code = codeById.get(r.code_id);
             return (
-              <Caption key={r.code_id} label={code?.label ?? '…'} color={colorVar(code?.color_idx).fg} />
+              <Caption key={r.code_id} label={code?.label ?? '…'} color={colorVar(code?.color_idx).fg}
+                tone={sentimentOf(hls.find(h => h.id === r.hlIds[0])?.sentiment)}
+                onOpen={el => { if (r.hlIds[0] !== undefined) onHighlight(r.hlIds[0], el); }} />
             );
           })}
         </span>,
@@ -127,26 +130,28 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
       {bars.map(bar => {
         const code = codeById.get(runs[bar.run]?.code_id ?? -1);
         return (
-          <span key={`b${bar.run}`} data-skip aria-hidden="true" contentEditable={false} className="hl-bar"
+          <span key={`b${bar.run}`} data-skip aria-hidden="true" className="hl-bar"
             style={{ top: bar.top, height: bar.height, insetInlineStart: bar.lane * 6, background: colorVar(code?.color_idx).fg }} />
         );
       })}
       {more.map(m => (
-        <span key={`m${m.top}`} data-skip aria-hidden="true" contentEditable={false} className="hl-more" style={{ top: m.top }}>+{m.n.toLocaleString('fa-IR')}</span>
+        <span key={`m${m.top}`} data-skip aria-hidden="true" className="hl-more" style={{ top: m.top }}>+{m.n.toLocaleString('fa-IR')}</span>
       ))}
       {out}
     </p>
   );
 }
 
-// Code name shown once where a run starts. Long names are cut short; a tap shows the whole name.
-function Caption({ label, color }: { label: string; color: string }) {
-  const [open, setOpen] = useState(false);
+// Code name shown once where a run starts; a tap opens that passage's codes for editing.
+function Caption({ label, color, onOpen, tone }: { label: string; color: string; onOpen: (el: HTMLElement) => void; tone?: ReturnType<typeof sentimentOf> }) {
+  const open = (e: ReactMouseEvent<HTMLElement>) => { e.stopPropagation(); if (window.getSelection()?.isCollapsed !== false) onOpen(e.currentTarget); };
   return (
-    <span dir="auto" className={`hl-cap-item ${open ? 'is-open' : ''}`} style={{ color }} title={label}
-      onClick={e => { e.stopPropagation(); setOpen(o => !o); }}>
-      {label}
-    </span>
+    <>
+      <span dir="auto" className="hl-cap-item" style={{ color }} title={label} onClick={open}>
+        {label}
+      </span>
+      {tone && <span className="tone-mark" style={{ color: tone.color }} title={`لحن: ${tone.fa}`} onClick={open}>{tone.glyph}</span>}
+    </>
   );
 }
 

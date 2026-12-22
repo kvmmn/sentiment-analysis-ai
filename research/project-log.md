@@ -1351,7 +1351,90 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Open questions for when it resumes:** whether «مثلث» is shown by default (it is off by default on compare); whether Stage 3 codes are included; whether a code's size follows its number of uses.
 
-## 93. One public address: saintiment.vercel.app (2026-12-19)
+## 93. Experimental stage tab «۵» live: Code Space (3D, Sankey, 2D) (2026-12-19)
+
+**Decision (Kaveh, 2026-12-19):** after iterating on offline prototypes in `_local/work/2026-12-19-code-space-prototype/` (kept out of git), Kaveh approved shipping experimental stage tab «۵» (**فضای کدها**) directly to `main`.
+
+**Changes:**
+- **Shared app shell (`web/shared/app-shell/app-shell.js`, `app-shell.css`):** added experimental stage tab `5` (`key: 'space'`, `href: '/code-80/space'`, `stage-tab-exp`) styled with a minimal gray hairline diagonal hatch (non-green) to signal its experimental status. `detectActive` checks `/code-80/space` and `/code/space` before `/code-80`, so the page renders without coding sub-navigation. Synced via `node web/shared/app-shell/sync.mjs`.
+- **Studio nav (`web/coding-studio-src/src/components/AppNav.tsx`):** mirrored the hatched stage `5` tab and rebuilt `web/coding/public/index.html`.
+- **Server (`web/coding/server.js`):** added `${base}/space` (`space.html`) and 301 redirect from `${base}/space.html` for both `/code` and `/code-80`.
+- **Page (`web/coding/public/space.html`):** live-connected to `${API}/export` (no hardcoded post text, quotes, or private data; auth prompt on 401; 30-second live sync). Features:
+  - Three views: **سه‌بعدی** (rotatable 3D orbit canvas with cluster islands, floating pill labels, and blueprint polar rings), **جریان (Sankey)** (left-to-right silk gradient flow: clusters→coders or top codes→coders), and **گراف دوبعدی** (curved gradient-edge 2D network with pan/zoom).
+  - Three display modes: **رنگ + طرح کدگذار** (default — cluster color + coder pattern ring from `coder-style.js`), **خوشهٔ موضوعی** (cluster colors), and **طرح کدگذار** (monochrome coder shade gradient + ring pattern).
+  - Unified Milanese architectural / Pantone material-board palette (`#2D5D5A`, `#C07A5B`, `#415A77`, `#7C5C68`, `#6B7E62`, `#C4A265`, `#9E8E7E`, `#565A5E`) across all three views on warm travertine paper (`#FAF8F5`).
+  - Dynamic coder toggles (including «مثلث» once coder 4 has codes), search, core/all filter, and a plain-Persian **خلاصه و بینش‌ها** sidebar with top direct span overlaps and discovered clusters.
+- **Tests & Hub:** added route and asset assertions to `web/coding/server.test.js`; updated `docs/hub/status.json` and `web/swipe/public/hub-assets/status.json`.
+
+**Verification:** `npm --prefix web/coding test` and `npm --prefix web/coding-studio-src run build` passed. Not yet manually clicked through against the live Vercel production DB.
+
+**Same-day final polish (Kaveh, 2026-12-19):** upgraded `space.html` with sculpted internal coder textures unified across **all three views** (`سه‌بعدی` Canvas spheres, `شبکه` 2D SVG nodes, and `جریان` Sankey SVG ribbons and coder bars): Morteza pure solid, Iman 2 bold `0°` horizontal pill dashes, Kaveh 3 steep `-55°` Murano-glass diagonal waves, Triangle diamond lattice. Refined the Pantone/Milanese palette (`#1F5E5B`, `#C86D51`, `#3E5C8A`, `#8A5A7B`, `#5F7F52`, `#CFA14A`, `#4D7C8A`, `#6B6560`), added live miniature sphere swatches with a minimize toggle on the legend, English inferred cluster names, a slim single-line iconic toolbar (view order `سه‌بعدی` · `شبکه` · `جریان`, default scope `همه`, logout removed, sync icon moved beside `؟`), fixed LTR SVG text alignment on Sankey, distinct `جزئیات` empty state, and a mobile bottom-sheet drawer. Removed unused ring helper; verified all shared `app-shell` and `hub` `status.json` copies are identical.
+
+## 94. Faster coding: smoother text selection and an all-codes list for «مثلث» (2026-12-19)
+
+**Why:** Kawe reported the team was blocked: selecting text to code had become hard (especially on phones), editing an existing code was awkward, and the Triangle (coder 4, consensus) could not pick from the codes everyone had already written.
+
+**Studio (`web/coding-studio-src`):**
+- Selection is turned into one passage per paragraph it touches. A triple-click (or a drag to the line end) that grazes the next paragraph is clamped instead of showing «انتخاب را داخل یک پاراگراف نگه دارید»; a real multi-paragraph drag becomes a multi-segment draft. Edges snap to whole words.
+- A single click on a sentence/passage now waits ~240 ms so a double/triple click (word/paragraph selection) is not hijacked by the sentence picker.
+- Touch: the old 650 ms auto-capture (which grabbed the selection while people were still dragging the handles) is replaced by a floating «کد بزن» button under the selection.
+- Clicking a code name in the text (the run caption) opens that passage's codes for editing.
+- Coder 4 only: the picker shows one searchable list of every code label (own codes + every coder's, with who used it) and «+ کد تازه». Individual coders stay blind to each other.
+
+**Compare (`web/coding/public/compare.html`), «جمع‌بندی مثلث» on:** besides tapping a sentence, any passage can be selected (mouse drag/double/triple click, or touch + «کد «مثلث» برای این تکه» button); it is highlighted and the Triangle box codes exactly that passage (multi-paragraph → one `segment_group_id`). The coder-4-only datalist is replaced by a filterable list of all codes from all coders plus «+ کد تازه».
+
+**Verification:** Studio `npm test` (31), typecheck, build; `web/coding` tests (12). Playwright (desktop + iPhone 13 emulation) on demo data and a mocked compare API: triple-click, cross-paragraph drag, caption click, touch button, Triangle list filter/apply/new code. Not yet checked against the real database (preview uses it).
+
+## 95. Review desk («جمع‌بندی») and passage tone («لحن») — started (2026-12-19)
+
+**Ask (Kawe):** build sketch option B (passage-by-passage consensus desk for «مثلث») as a new tab with live DB access, keeping the post-list information of compare; and add a four-value sentiment to every coded passage (positive / negative / neutral / mixed) as a first-class DB field, set in Studio and in the desk.
+
+**Plan and decisions:** `docs/coding/review-desk-and-sentiment.md` (written first so the work can resume if interrupted). Tone = nullable `coding_highlights.sentiment` with a named CHECK constraint, added idempotently by the server in both coding DBs; NULL = not set (no backfill). Desk = `/code-80/review`, reads `/export`, writes only coder 4 rows through existing endpoints.
+
+**Built (same day):**
+- `web/coding/server.js`: `ensureSentimentColumn` (ADD COLUMN IF NOT EXISTS + named CHECK `coding_highlights_sentiment_chk`, only if missing), `parseSentiment`; `POST /highlights` takes `sentiment` (and updates it on an identical existing row); `PATCH /highlights/:id` takes `code_id` and/or `sentiment`; invalid tone → 400 before any DB access. Route `/code(-80)/review`. Fresh-build scripts `src/ingest/build_coding*_db.py` declare the same column.
+- Studio: `lib/sentiment.ts`, `ToneBar` in the code picker (one tone per passage, written to each of its rows, undoable), tone glyph after the code caption.
+- `web/coding/public/review.html`: passages = overlapping coder 1–3 highlights per paragraph, adjacent same-code pieces merged; options per coder and code (keys 1–9), all-codes search/new code (N), tone (Q W E R), no code (0, browser-local note), later (S), Enter = save + next open passage, bulk «تأیید همهٔ هم‌نظرها»; post list with coder counts, overlap and Triangle progress. Shell tab «جمع‌بندی» on `/code-80` only (app-shell + `AppNav.tsx`).
+
+**Verification:** `web/coding` tests 15 pass (new: tone parser, 400 on bad tone for POST/PATCH in both APIs, review route + tab); Studio `npm test` 34 pass, typecheck, build; app-shell tests 3 pass. Playwright with mocked API: desk keyboard flow (1 + W + Enter writes a coder-4 row with `negative`; N + new label; 0; auto-advance to next post), iPhone layout; Studio demo: tone saved on new row, changed afterwards, caption glyph. **Not yet run against Neon** (not reachable from the container): the column/constraint are created on the first request after deploy; the Vercel preview uses the real DBs.
+
+**Follow-up (same PR):** Kawe asked to keep the whole post visible behind the passage. The desk now shows the full post masked (faded), the passage in focus centred and highlighted; other passages clickable; the separate «متن کامل پست» box is gone.
+
+**Open:** tone not yet shown in compare / code map; «بی‌کد»/«بعداً» are per-browser notes, not DB data.
+
+## 96. Post relevance («ربط») in the review desk (2026-12-19)
+
+**Ask (Kawe):** add a way, during review, to mark whether a post is relevant at all; some posts are of no use to the study.
+
+**Built:** nullable `coding_post_status.relevance` with named CHECK (`relevant`/`not_relevant`), created idempotently by the API and by the ingest builders; new `PUT /post-relevance` that only touches that column. Review desk: «مرتبط / نامرتبط» bar per post (key X), irrelevant posts struck through in the list, skipped when moving to the next open post, Triangle codes on them kept. Spec: `docs/coding/review-desk-and-sentiment.md` §3a.
+
+**Verification:** `web/coding` tests 16 pass (new: relevance parser, schema guard, 400s on both APIs). Playwright with mocked API: X marks C03 and moves to C01; list shows ✕; restore sets `relevant`; earlier desk flow unchanged. Not yet run against Neon.
+
+**Open:** relevance not yet shown in Studio / compare.
+
+## 97. Review desk: code each part of a passage on its own (2026-12-19)
+
+**Ask (Kawe):** the desk groups a passage and codes it in one go, but parts of it may need different codes; let each part be coded independently, easily, from the codes on show or a new one, plus tone and irrelevance.
+
+**Built (`web/coding/public/review.html` only, no schema change):** parts = passage split at sentence ends and coders' highlight edges; parts card + clickable parts in the text, keys `[`/`]`; save goes on the selected range(s); desk stays and moves to the next uncoded part; «بی‌کد» renamed «بی‌ربط» and works per part. Spec §3b.
+
+**Verification:** Playwright with mocked API: C01 passage 2 splits into 2 parts; `]` selects part 2, new code + tone `neutral` saved on exactly 150–197; earlier desk flow unchanged; server tests 13 pass.
+
+
+## 98. Stage tab «۵» Codebook («دفترچهٔ کد»), live from the Triangle's codes (2026-12-19)
+
+**Ask (Kawe):** a new top-level tab 5 for a tidy codebook in the paper's Appendix 1 format (Code | Description | Inclusion or/and Exclusion Criteria | Example*), after gathering all codes with an index and references; per-code page to add inclusion etc. The codes are exactly the «مثلث» (Triangle, coder 4) codes made or picked in the review desk, kept in sync, with editing and management. The code-space graph moves from tab 5 to 6. Sketch: design canvas page «دور ۶ · دفترچهٔ کد».
+
+**Built:**
+- `web/coding/server.js`: table `codebook_entries` (created on first request, Stage 4 only): one row per Triangle code (`code_id` = `coding_codes.id`), stable `ref_no` (shown C01, C02 …, given in order of first appearance, never reused), text fields `description`, `inclusion`, `exclusion`, `example`, `notes`. `GET /api/coding-80/codebook` adds rows for new Triangle codes and returns live + archived entries; `PATCH /api/coding-80/codebook/:codeId` saves only the fields sent. Merging a Triangle code fills the target's empty fields from the source and archives the source entry (`merged_into`); deleting archives it. Renaming to a label that exists returns 409 `label_taken`.
+- `web/coding/public/codebook.html` (`/code-80/codebook`): index list (C-number, code, what coders 1–3 coded on the same passages, uses/posts, tone bar from per-passage «لحن», status complete/partial/undefined), paper view (the Appendix 1 table with dashed empty cells), entry drawer (`#C07`) with autosaving fields, coders' overlapping labels, references with tone filter and links to the desk/compare, team notes, rename / merge / delete (only unused codes) / new code. Export: Word (.doc table), CSV, print. Live sync every 20 s without overwriting text being typed.
+- Shell (`web/shared/app-shell/app-shell.js` + sync) and Studio `AppNav.tsx`: tab ۵ «دفترچهٔ کد», «فضای کدها» now ۶.
+
+**Verification:** `web/coding` tests 19 pass, shell/swipe tests pass, Studio rebuilt. Playwright with a mocked API: list, entry, autosave (PATCH body), merge flow, paper view, phone width. Not yet run against Neon.
+
+**Open:** inclusion/exclusion are separate fields, joined as "Include: … / Exclude: …" in the paper table and Word export (to confirm with the team). Codebook text is not yet shown inside the review desk picker.
+
+## 99. One public address: saintiment.vercel.app (2026-12-19)
 
 **Request (Kaveh):** the project should be reachable from one link only, `https://saintiment.vercel.app/`. Remove the other addresses so nothing else stays public by accident.
 
@@ -1359,6 +1442,10 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Changes:**
 - Vercel project `sentiment-analysis-ai` (team `kercel274`): domain `sentiment-analysis-ai.vercel.app` removed; `saintiment.vercel.app` is the only project domain. The generated `*-kercel274.vercel.app` URLs cannot be removed; they stay behind Vercel Authentication. The 15 other projects in the team are unrelated and untouched.
-- GitHub: Pages turned off; repository "About" website set to `https://saintiment.vercel.app/`.
+- GitHub: Pages to be turned off (see the check below); repository "About" website set to `https://saintiment.vercel.app/`.
 - Hub (`docs/hub/status.json`, `render.js`): GitHub Pages surface and its button removed. The two Pages-only pages the hub linked (team meeting guide 2026-09-25, Apify summary 2026-10-18) are now served from `/archive/` on the same host, with self-hosted Estedad instead of Google Fonts.
 - README, `docs/hub/README.md`, `docs/project-map.md`: describe saintiment.vercel.app as the only public address.
+
+**Check before merge (2026-12-22):** `saintiment.vercel.app` answers and `sentiment-analysis-ai.vercel.app` returns 404. GitHub Pages is **not** off yet: the Pages API reports it as built from `main` `/docs`, and the site still returns 200. Turn it off after this change is deployed, so the archive links do not break in between.
+
+**Fixed while merging `main`:** this entry renumbered from 93 to 99; two links in the served Apify summary that opened HTML source on GitHub now open `/swipe`; a link to a file that is not in the repository was removed; leftover GitHub Pages wording removed from the hub sources.

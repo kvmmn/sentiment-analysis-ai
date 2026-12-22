@@ -110,7 +110,7 @@ Family totals from `queries.raw_hits_count` and distinct `post_query_hits.post_i
 
 1,618 posts matched one query code and 240 matched more than one. For each single Q ID, the distinct-post count equalled `raw_hits_count`. Thirty-seven queries are at the cap of 50; eleven are below it (Q07 13, Q08 11, Q10 34, Q11 14, Q12 10, Q20 47, Q23 30, Q24 37, Q36 32, Q37 38, Q40 42). The full Q-ID table is in the [query index](research/keywords/README.md#hit-counts).
 
-The current [status hub](docs/index.html) uses the Neon family raw-hit figures above. The archived 18 October summary ([docs/archive/2026-10-18-three-layer-apify-summary.html](docs/archive/2026-10-18-three-layer-apify-summary.html)) still prints older family raw-hit cells (686, 732, 540, 200); do not use those. That archived page also links to `docs/layer2-query-decision-2026-10-16.html`, which is **not in this repository**. TODO: the 16 October note, if the team still has it.
+The current [status hub](https://saintiment.vercel.app/hub) uses the Neon family raw-hit figures above. The archived 18 October summary ([docs/archive/2026-10-18-three-layer-apify-summary.html](docs/archive/2026-10-18-three-layer-apify-summary.html)) still prints older family raw-hit cells (686, 732, 540, 200); do not use those. That archived page also links to `docs/layer2-query-decision-2026-10-16.html`, which is **not in this repository**. TODO: the 16 October note, if the team still has it.
 
 ### Earlier executed list: 105 sub-queries (7 October 2026)
 

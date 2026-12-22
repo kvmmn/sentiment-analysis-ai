@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جمع‌بندی «مثلث» · Saintiment</title>
+<link rel="preload" href="/code/fonts/estedad-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/code/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/code/fonts/fonts.css?v=2">
+<link rel="stylesheet" href="/code/app-shell/app-shell.css">
+<script src="/code/coder-style.js"></script>
+<style>
+:root{
+  --bg:#f7f6f2;--panel:#fff;--subbar:#faf9f6;--sunk:#f1efe9;--line:#e5e2da;--ink:#181b20;--muted:#5f6672;--faint:#8b919c;
+  --accent:#0f766e;--accent-soft:#edf6f5;--accent-line:#b8ded9;--danger:#be2e2e;--nav-h:52px;color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:14px/1.65 var(--font-ui,system-ui,sans-serif)}
+button,input{font:inherit;color:inherit}
+kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);background:var(--sunk);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px}
+.work-bar{position:sticky;top:var(--shell-stack-h,calc(var(--nav-h) + 40px));z-index:30;min-height:44px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 20px;background:var(--subbar);border-bottom:1px solid var(--line)}
+.work-bar h1{font-size:14px;margin:0;white-space:nowrap}
+.spacer{flex:1}
+.sync-btn{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:999px;background:none;color:var(--faint);font-size:11.5px;cursor:pointer;font-variant-numeric:tabular-nums}
+.sync-btn:hover{background:var(--sunk);color:var(--muted)}
+.sync-btn i{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px #0f766e22}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--muted);align-items:center;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;height:calc(100vh - var(--shell-chrome-h, 136px))}
+.posts{border-left:1px solid var(--line);overflow:auto;background:var(--panel)}
+.posts .head{position:sticky;top:0;background:var(--panel);display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted);z-index:2}
+.posts .psearch{position:sticky;top:33px;background:var(--panel);padding:6px 10px;border-bottom:1px solid var(--line);z-index:2}
+.posts .psearch input{width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;background:var(--bg)}
+.plist button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;width:100%;border:0;border-bottom:1px solid var(--sunk);background:none;padding:7px 12px;text-align:start;cursor:pointer}
+.plist button:hover{background:var(--sunk)}
+.plist button[aria-current=true]{background:var(--accent-soft);box-shadow:inset -3px 0 0 var(--accent)}
+.sid{font-family:var(--font-mono,ui-monospace,monospace);font-size:12.5px;font-weight:500;min-width:30px}
+.bars{display:flex;gap:3px;justify-content:flex-end}
+.n{display:inline-flex;align-items:center;gap:3px;font-size:11px;min-width:28px;font-variant-numeric:tabular-nums}
+.n.z{color:#c5c5c5}.n.z .cs-mark{opacity:.3}.n .cs-mark{width:12px}
+.prog{grid-column:1/-1;display:flex;align-items:center;gap:6px;margin-top:4px;font-size:10.5px;color:var(--faint)}
+.prog .pb{flex:1;height:4px;border-radius:9px;background:var(--sunk);overflow:hidden}
+.prog .pb i{display:block;height:100%;background:var(--accent)}
+.prog.done{color:var(--accent);font-weight:600}
+.plist button.is-out .sid,.plist button.is-out .bars{opacity:.45}
+.plist button.is-out .sid{text-decoration:line-through}
+.prog.out{color:#9a3b3b;font-weight:600}
+/* post relevance («ربط») — a post-level call made once, before passages */
+.rel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px}
+.rel .q{font-size:12.5px;color:var(--muted);margin-inline-end:4px}
+.rel button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.rel button:hover{border-color:var(--faint)}
+.rel button.yes[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.rel button.no[aria-pressed=true]{background:#9a3b3b;border-color:#9a3b3b;color:#fff}
+.rel button[aria-pressed=true] kbd{background:#ffffff22;color:#fff;border-color:#ffffff55}
+.rel .who{font-size:11.5px;color:var(--faint)}
+.outcard{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-color:#e6c9c9;background:#fbf5f5}
+.outcard b{color:#9a3b3b}
+
+.main{overflow:auto;padding:18px 28px 80px}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.meta{color:var(--muted);font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.meta b{color:var(--ink);font-size:15px}
+.meta a{color:var(--accent)}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.top b{font-size:15px}
+.bigbar{flex:1;min-width:120px;height:6px;border-radius:9px;background:#ebe8e1;overflow:hidden}
+.bigbar i{display:block;height:100%;background:var(--accent)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.ptext{direction:ltr;text-align:left;padding:18px 26px;font:17px/2.5 var(--font-read,Georgia,serif);color:#24282e;white-space:pre-wrap}
+.ptext .s{padding-bottom:14px}
+.ptext .cur{box-shadow:0 0 0 2px var(--accent);border-radius:3px}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ocol{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ocol h3{margin:0;font-size:12.5px;display:flex;align-items:center;gap:6px}
+.ocol .none{font-size:12px;color:var(--faint);padding:10px 12px;border:1px dashed var(--line);border-radius:10px}
+.opt{display:flex;flex-direction:column;gap:4px;text-align:start;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 12px;cursor:pointer;min-width:0}
+.opt:hover{border-color:var(--accent-line)}
+.opt[aria-pressed=true]{border:2px solid var(--accent);background:var(--accent-soft);padding:9px 11px}
+.opt .l{display:flex;align-items:flex-start;gap:8px}
+.opt .lab{flex:1;min-width:0;direction:ltr;text-align:left;font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
+.opt .sub{font-size:11px;color:var(--faint)}
+.opt .tm{font-family:var(--font-mono,ui-monospace,monospace);font-weight:700}
+.decide{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.newbox{position:relative;flex:1;min-width:220px}
+.newbox input{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 12px 8px 40px;background:var(--bg);font-size:13px}
+.newbox kbd{position:absolute;left:10px;top:9px}
+.sugg{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.10);max-height:240px;overflow:auto;padding:3px}
+.sugg button{display:flex;gap:8px;align-items:center;width:100%;border:0;background:none;text-align:left;direction:ltr;padding:6px 9px;border-radius:6px;cursor:pointer;font-size:12.5px}
+.sugg button b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.sugg button small{flex:none;direction:rtl;color:var(--faint);font-size:10.5px}
+.sugg button.on,.sugg button:hover{background:var(--sunk)}
+.sugg .nw b{color:var(--accent)}
+.chosen{display:flex;flex-wrap:wrap;gap:6px}
+.chip4{display:inline-flex;align-items:center;gap:6px;padding:3px 5px 3px 10px;border-radius:7px;background:rgba(15,118,110,.13);color:var(--accent);font-size:12.5px;direction:ltr}
+.chip4 button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 4px;opacity:.7}
+.chip4.saved{background:var(--accent);color:#fff}
+.tone{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
+.tone .h{font-size:12px;color:var(--muted);margin-inline-end:2px}
+.tone button{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
+.tone button b{font-family:var(--font-mono,ui-monospace,monospace);color:var(--t)}
+.tone button[aria-checked=true]{background:var(--t);border-color:var(--t);color:#fff}
+.tone button[aria-checked=true] b{color:#fff}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 13px;cursor:pointer;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
+.btn.ok{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ok kbd{background:#ffffff22;color:#fff;border-color:#ffffff55}
+.btn:disabled{opacity:.5;cursor:default}
+.hint{font-size:12px;color:var(--muted);line-height:1.8}
+.err{color:#c92a2a;font-size:12.5px;min-height:1em}
+.side{border-right:1px solid var(--line);background:var(--subbar);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:7px}
+.side h2{font-size:13px;margin:0 0 2px}
+.pz{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:var(--panel);border:1px solid #ece9e2;font-size:12px;cursor:pointer;text-align:start;width:100%}
+.pz[aria-current=true]{border:1.5px solid var(--accent)}
+.pz .d{width:9px;height:9px;border-radius:50%;flex:none;background:#d9d5cc}
+.pz.is-done .d{background:var(--accent)}
+.pz.is-none .d{background:#fff;border:1.5px solid var(--faint)}
+.pz .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pz .st{color:var(--faint);font-size:11px;white-space:nowrap}
+details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:10px 16px}
+/* whole post stays visible behind the passage under review: masked, focus in plain sight */
+.postv{position:relative;padding:0}
+.postv .ptext{max-height:min(46vh,420px);overflow:auto;padding:40px 26px 26px;color:#c4c7cd;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%)}
+.postv.is-open .ptext{max-height:none;-webkit-mask-image:none;mask-image:none}
+.postv.is-out .ptext{color:#5f646c;padding-top:22px}
+.postv .near{color:#80858e}
+.postv .pzm{cursor:pointer;border-bottom:1px dotted #d2d4d8;border-radius:2px}
+.postv .pzm:hover{color:#80858e;background:var(--sunk)}
+.postv .pzm.dn{border-bottom-color:rgba(15,118,110,.45)}
+.postv .focus{color:#1d2126;background:rgba(15,118,110,.075);box-shadow:0 0 0 5px rgba(15,118,110,.075);border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.postv .part{cursor:pointer;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.postv .part:hover{background:rgba(15,118,110,.10)}
+.postv .part.is-sel{background:rgba(15,118,110,.20);box-shadow:0 0 0 2px var(--accent)}
+.postv .focus.has-sel .part:not(.is-sel){color:#6b7078}
+.parts{display:flex;flex-direction:column;gap:5px;padding:10px 12px}
+.parts .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:0 2px 2px}
+.parts .ph b{color:var(--ink)}
+.prt{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;text-align:start;border:1px solid #ece9e2;background:var(--panel);border-radius:9px;padding:7px 10px;cursor:pointer;font-size:12.5px}
+.prt:hover{border-color:var(--accent-line)}
+.prt[aria-pressed=true]{border:2px solid var(--accent);background:var(--accent-soft);padding:6px 9px}
+.prt .bx{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--faint);display:grid;place-items:center;font-size:11px;color:#fff}
+.prt[aria-pressed=true] .bx{background:var(--accent);border-color:var(--accent)}
+.prt .no{font-family:var(--font-mono,ui-monospace,monospace);color:var(--faint);font-size:11.5px}
+.prt .tx{direction:ltr;text-align:left;color:#2b3036;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-family:var(--font-read,Georgia,serif);font-size:13.5px;line-height:1.55}
+.prt .who{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:11px;color:var(--muted)}
+.prt .who .c4{direction:ltr;background:var(--accent);color:#fff;border-radius:6px;padding:1px 7px;font-size:11px}
+.prt .who .nn{color:#9a3b3b}
+.prt.is-done .no{color:var(--accent)}
+.opt.far{opacity:.5}
+.opt.far:hover{opacity:1}
+.postv .tog{position:absolute;top:8px;inset-inline-end:10px;z-index:2;font-size:11.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}
+.postv .tog:hover{color:var(--ink)}
+.center{display:grid;place-items:center;height:calc(100vh - var(--shell-chrome-h, 136px))}
+.login{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px;width:320px;display:grid;gap:10px}
+.login input{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.login button{border:0;border-radius:6px;padding:8px 12px;background:var(--ink);color:#fff;cursor:pointer}
+.empty{color:var(--muted)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:9px;padding:8px 14px;font-size:13px;z-index:90;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast[hidden]{display:none}
+@media (max-width:1150px){.layout{grid-template-columns:200px minmax(0,1fr);height:auto}.side{grid-column:1/-1;border-right:0;border-top:1px solid var(--line)}}
+@media (max-width:820px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .posts{max-height:none;overflow:visible;border-left:0;border-bottom:1px solid var(--line)}
+  .posts .psearch{position:static;border-bottom:0}
+  .posts .plist{display:flex;overflow-x:auto;gap:6px;padding:4px 10px 10px}
+  .plist button{width:auto;flex:none;border:1px solid var(--line);border-radius:10px;min-width:150px;padding:6px 10px}
+  .plist .bars .n:last-child{display:none}
+  .posts .head{display:none}
+  .opts{grid-template-columns:minmax(0,1fr)}
+  .main{padding:12px 12px 60px}
+  .ptext{padding:14px;font-size:16px}
+  kbd{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app-shell-root"></div>
+<div class="work-bar">
+  <h1>جمع‌بندی «مثلث»</h1>
+  <div class="legend" id="legend"></div>
+  <span class="spacer"></span>
+  <button type="button" class="sync-btn" id="syncBtn" title="هر ۳۰ ثانیه خودکار به‌روز می‌شود؛ برای به‌روزرسانی فوری بزنید"><i aria-hidden="true"></i><span id="syncTxt">—</span></button>
+</div>
+<div id="app"><div class="center empty">در حال بارگذاری…</div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/code/app-shell/app-shell.js"></script>
+<script>
+SaintimentShell.mount("#app-shell-root", SaintimentShell.autoOptions({
+  codingSubnav: "review",
+  logout: location.pathname.startsWith("/code-80") ? "/api/coding-80/logout" : "/api/coding/logout",
+  onLoggedOut: function () { location.assign(location.pathname.startsWith("/code-80") ? "/code-80/" : "/code/"); }
+}));
+</script>
+<script>
+(() => {
+// Consensus («مثلث», coder 4) review desk: walk each post passage by passage, see what coders 1–3 used,
+// pick one or more of their codes or write a new one, set the tone, Enter = save and go to the next passage.
+// Reads /export (all coders); writes only coder-4 rows through the normal API. Spec: docs/coding/review-desk-and-sentiment.md
+const IS_80 = location.pathname.startsWith('/code-80');
+const BASE = IS_80 ? '/code-80' : '/code';
+const API = IS_80 ? '/api/coding-80' : '/api/coding';
+const TRI = 4, PEOPLE = [1, 2, 3];
+const CS = window.CoderStyle;
+const app = document.getElementById('app');
+const TONES = [
+  { key:'positive', fa:'مثبت', g:'+', c:'#0f766e', k:'KeyQ', kl:'Q' },
+  { key:'negative', fa:'منفی', g:'−', c:'#be2e2e', k:'KeyW', kl:'W' },
+  { key:'neutral', fa:'خنثی', g:'○', c:'#5f6672', k:'KeyE', kl:'E' },
+  { key:'mixed', fa:'دوسویه', g:'±', c:'#b45309', k:'KeyR', kl:'R' },
+];
+const toneOf = k => TONES.find(t => t.key === k) || null;
+const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], tone:null, pq:'', saving:false, open:false, parts:new Set() };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+const num = v => v == null ? null : Number(v);
+const faN = n => Number(n).toLocaleString('fa-IR');
+const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
+const D = () => S.data;
+const name = id => D().coders.find(c => c.id === id)?.name || ('کدگذار ' + id);
+const codeOf = h => D().codes.get(h.code_id);
+const norm = l => String(l || '').trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ');
+const GAP = /^[\s.,;:!?…\-–—"'«»()[\]{}،؛؟٪\u200c\u200f\u200e]*$/;
+
+// "Later" and "no code" are working notes of this browser, not research data.
+const NOTE_KEY = `saintiment_review_notes_${IS_80 ? 80 : 50}`;
+const notes = (() => { try { return JSON.parse(localStorage.getItem(NOTE_KEY) || '{}'); } catch { return {}; } })();
+const saveNotes = () => { try { localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); } catch {} };
+
+let toastT;
+function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+
+async function api(path, opts) {
+  const r = await fetch(path, { credentials:'same-origin', headers:{'Content-Type':'application/json'}, ...opts });
+  if (r.status === 401) { const e = new Error('unauthorized'); e.status = 401; throw e; }
+  if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) { const e = new Error('HTTP ' + r.status); e.status = r.status; throw e; }
+  return r.json();
+}
+function showLogin(msg) {
+  app.innerHTML = `<div class="center"><form class="login" id="lf"><b>ورود تیم</b>
+    <input type="password" id="pw" placeholder="رمز تیم" autocomplete="current-password" required>
+    <button type="submit">ورود</button><div class="err" id="le">${esc(msg || '')}</div></form></div>`;
+  document.getElementById('lf').onsubmit = async e => {
+    e.preventDefault();
+    try { await api(`${API}/login`, { method:'POST', body:JSON.stringify({ password:document.getElementById('pw').value }) }); load(); }
+    catch (err) { document.getElementById('le').textContent = err.status === 401 ? 'رمز اشتباه است.' : 'خطا در اتصال: ' + err.message; }
+  };
+}
+
+// ---------- data
+let lastSig = '', lastAt = 0, busy = false;
+const sig = d => JSON.stringify([d.posts.length, d.codes, d.highlights, (d.post_status || []).map(r => [r.coder_id, r.sample_id, r.relevance || null])]);
+function syncText(err) {
+  const el = document.getElementById('syncTxt'); if (!el) return;
+  if (err) { el.textContent = 'به‌روزرسانی نشد'; el.style.color = '#c92a2a'; return; }
+  el.style.color = '';
+  el.textContent = 'به‌روز ' + new Date(lastAt).toLocaleTimeString('fa-IR', { hour:'2-digit', minute:'2-digit' });
+}
+function prepare(d) {
+  const coders = d.coders.map(c => ({ id:num(c.id), name:c.name }));
+  const codes = new Map(d.codes.map(c => [num(c.id), { ...c, id:num(c.id), coder_id:num(c.coder_id) }]));
+  const byPost = new Map();
+  for (const r of d.highlights) {
+    const h = { ...r, id:num(r.id), coder_id:num(r.coder_id), code_id:num(r.code_id), paragraph_idx:num(r.paragraph_idx), start_offset:num(r.start_offset), end_offset:num(r.end_offset), sentiment:r.sentiment || null };
+    if (!byPost.has(h.sample_id)) byPost.set(h.sample_id, []);
+    byPost.get(h.sample_id).push(h);
+  }
+  const rel = new Map((d.post_status || []).filter(r => num(r.coder_id) === TRI && r.relevance).map(r => [r.sample_id, r.relevance]));
+  S.data = { coders, codes, posts:d.posts, byPost, rel };
+  for (const p of d.posts) { p._P = paras(p.post_text); p._pz = null; }
+  for (const p of d.posts) { p._stats = stats(p); }
+}
+const relOf = p => D().rel.get(p.sample_id) || null;
+const isOut = p => relOf(p) === 'not_relevant';
+// a post still needs the Triangle when it is not marked irrelevant and has open passages
+const needsWork = p => !isOut(p) && p._stats.total && p._stats.done < p._stats.total;
+const anchored = p => (D().byPost.get(p.sample_id) || []).filter(h => h.source === 'post' && h.paragraph_idx >= 0 && h.paragraph_idx < p._P.length && h.end_offset > h.start_offset);
+
+function stats(p) {
+  const sets = {}; for (const c of PEOPLE) sets[c] = new Set();
+  for (const h of anchored(p)) if (sets[h.coder_id]) for (let i = h.start_offset; i < h.end_offset; i++) sets[h.coder_id].add(h.paragraph_idx + ':' + i);
+  const pair = (a, b) => { const A = sets[a], B = sets[b]; if (!A.size || !B.size) return null; let x = 0; for (const k of A) if (B.has(k)) x++; return x / (A.size + B.size - x); };
+  const all = D().byPost.get(p.sample_id) || [];
+  const counts = {}; for (const c of [...PEOPLE, TRI]) counts[c] = all.filter(h => h.coder_id === c).length;
+  const vals = [pair(1,2), pair(1,3), pair(2,3)].filter(v => v != null);
+  const pz = passages(p);
+  return { counts, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null, total: pz.length, done: pz.filter(z => z.state !== 'open').length };
+}
+
+// ---------- passages: overlapping highlights of coders 1–3 in one paragraph form one passage;
+// neighbours joined only by spaces/punctuation are merged when they share a coder's code (a run).
+function passages(p) {
+  if (p._pz) return p._pz;
+  const hs = anchored(p);
+  const out = [];
+  p._P.forEach((t, pi) => {
+    const mine = hs.filter(h => h.paragraph_idx === pi && PEOPLE.includes(h.coder_id)).sort((a, b) => a.start_offset - b.start_offset || b.end_offset - a.end_offset);
+    const groups = [];
+    for (const h of mine) {
+      const g = groups[groups.length - 1];
+      if (g && h.start_offset < g.end) { g.hls.push(h); g.end = Math.max(g.end, h.end_offset); }
+      else groups.push({ pi, start:h.start_offset, end:Math.min(h.end_offset, t.length), hls:[h] });
+    }
+    const keys = g => new Set(g.hls.map(h => h.coder_id + '|' + norm(codeOf(h)?.label)));
+    const merged = [];
+    for (const g of groups) {
+      const prev = merged[merged.length - 1];
+      if (prev && GAP.test(t.slice(prev.end, g.start)) && [...keys(g)].some(k => keys(prev).has(k))) {
+        prev.hls.push(...g.hls); prev.end = Math.max(prev.end, g.end);
+      } else merged.push(g);
+    }
+    out.push(...merged);
+  });
+  const tri = hs.filter(h => h.coder_id === TRI);
+  out.forEach((z, i) => {
+    z.i = i;
+    z.key = `${p.sample_id}|${z.pi}|${z.start}|${z.end}`;
+    z.text = p._P[z.pi].slice(z.start, z.end);
+    z.tri = tri.filter(h => h.paragraph_idx === z.pi && h.start_offset < z.end && h.end_offset > z.start);
+    // options: one per coder and code label
+    const opts = new Map();
+    for (const h of z.hls) {
+      const lab = codeOf(h)?.label || '؟';
+      const k = h.coder_id + '|' + norm(lab);
+      if (!opts.has(k)) opts.set(k, { c:h.coder_id, label:lab, n:norm(lab), hls:[] });
+      opts.get(k).hls.push(h);
+    }
+    z.opts = [...opts.values()].sort((a, b) => a.c - b.c || a.label.localeCompare(b.label));
+    z.opts.forEach((o, j) => { o.j = j; o.start = Math.min(...o.hls.map(h => h.start_offset)); o.end = Math.max(...o.hls.map(h => h.end_offset)); });
+    z.ag = agreement(z);
+    z.state = z.tri.length ? 'done' : notes[z.key] === 'none' ? 'none' : 'open';
+    if (z.state === 'open') { const ps = partsOf(p, z); if (ps.length > 1 && ps.every(r => r.state === 'none')) z.state = 'none'; }
+  });
+  p._pz = out;
+  return out;
+}
+// ---------- parts: a passage split at sentence ends and at the edges of coders' highlights,
+// so the Triangle can code each part on its own (Kawe 2026-12-19).
+function partsOf(p, z) {
+  if (z._parts) return z._parts;
+  const t = p._P[z.pi];
+  const cuts = new Set([z.start, z.end]);
+  for (const h of z.hls) for (const x of [h.start_offset, h.end_offset]) if (x > z.start && x < z.end) cuts.add(x);
+  for (let i = z.start + 1; i < z.end; i++) if (/[.!?…]/.test(t[i - 1]) && /\s/.test(t[i])) cuts.add(i);
+  const pts = [...cuts].sort((a, b) => a - b);
+  let raw = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    let a = pts[i], b = pts[i + 1];
+    while (a < b && /\s/.test(t[a])) a++;
+    while (b > a && /\s/.test(t[b - 1])) b--;
+    if (b > a && !GAP.test(t.slice(a, b))) raw.push({ a, b });
+  }
+  // fold crumbs (a word or two) into the neighbour before them
+  const out = [];
+  for (const r of raw) {
+    const prev = out[out.length - 1];
+    if (prev && (r.b - r.a < 14 || prev.b - prev.a < 14)) prev.b = r.b; else out.push({ ...r });
+  }
+  out.forEach((r, k) => {
+    r.k = k; r.text = t.slice(r.a, r.b);
+    r.key = `${z.key}#${r.a}-${r.b}`;
+    r.coders = [...new Set(z.hls.filter(h => h.start_offset < r.b && h.end_offset > r.a).map(h => h.coder_id))].sort();
+    r.tri = z.tri.filter(h => h.start_offset < r.b && h.end_offset > r.a);
+    r.state = r.tri.length ? 'done' : notes[r.key] === 'none' || notes[z.key] === 'none' ? 'none' : 'open';
+  });
+  return (z._parts = out);
+}
+// selected parts → contiguous ranges to save on
+function targetRanges(p, z) {
+  const ps = partsOf(p, z), sel = [...S.parts].filter(k => ps[k]).sort((a, b) => a - b);
+  const out = [];
+  for (const k of sel) {
+    const last = out[out.length - 1];
+    if (last && last.k === k - 1) { last.end = ps[k].b; last.k = k; } else out.push({ start:ps[k].a, end:ps[k].b, k });
+  }
+  return out;
+}
+function agreement(z) {
+  const by = new Map();
+  for (const o of z.opts) { if (!by.has(o.c)) by.set(o.c, new Set()); by.get(o.c).add(o.n); }
+  const people = [...by.keys()];
+  if (people.length < 2) return 'one';
+  const sets = [...by.values()];
+  if (sets.every(s => s.size === sets[0].size && [...s].every(v => sets[0].has(v)))) return 'agree';
+  const inter = [...sets[0]].filter(v => sets.every(s => s.has(v)));
+  return inter.length || sets.some((s, i) => sets.some((t, j) => i !== j && [...s].some(v => t.has(v)))) ? 'partial' : 'differ';
+}
+const AG = { agree:['✓','هم‌نظر'], partial:['◐','بخشی مشترک'], differ:['≠','متفاوت'], one:['○','یک نفر'] };
+
+// ---------- load / refresh
+async function load() {
+  app.innerHTML = '<div class="center empty">در حال بارگذاری…</div>';
+  try {
+    const d = await api(`${API}/export`);
+    lastSig = sig(d); lastAt = Date.now(); prepare(d);
+    const [h, hz] = decodeURIComponent(location.hash.slice(1)).split('/');
+    S.sid = D().posts.some(p => p.sample_id === h) ? h : firstOpenPost();
+    const pz = passages(cur());
+    S.pz = hz != null && pz[Number(hz) - 1] ? Number(hz) - 1 : Math.max(0, pz.findIndex(z => z.state === 'open'));
+    resetDecision(); render(); syncText();
+  } catch (e) {
+    if (e.status === 401) return showLogin();
+    app.innerHTML = `<div class="center"><div class="login"><b>داده‌ها بارگذاری نشد</b><div class="err">${esc(e.message)}</div><button class="btn" id="rt">تلاش دوباره</button></div></div>`;
+    document.getElementById('rt').onclick = load;
+  }
+}
+async function refresh(force) {
+  if (!D() || busy) return;
+  busy = true;
+  try {
+    const d = await api(`${API}/export`);
+    lastAt = Date.now();
+    const sg = sig(d);
+    if (force || sg !== lastSig) {
+      const keepKey = curZ()?.key;
+      lastSig = sg; prepare(d);
+      if (!D().posts.some(p => p.sample_id === S.sid)) S.sid = D().posts[0]?.sample_id;
+      const pz = passages(cur());
+      const at = pz.findIndex(z => z.key === keepKey);
+      if (at >= 0) S.pz = at; else S.pz = Math.min(S.pz, Math.max(0, pz.length - 1));
+      render();
+    }
+    syncText();
+  } catch (e) {
+    if (e.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
+    syncText(true);
+  } finally { busy = false; }
+}
+setInterval(() => { if (document.visibilityState === 'visible' && !S.saving && !document.activeElement?.closest?.('.newbox')) refresh(); }, 30000);
+window.addEventListener('focus', () => { if (Date.now() - lastAt > 5000) refresh(); });
+document.getElementById('syncBtn').onclick = () => refresh(true);
+
+const cur = () => D().posts.find(p => p.sample_id === S.sid);
+const curZ = () => cur() && passages(cur())[S.pz];
+function firstOpenPost() {
+  const p = D().posts.find(needsWork);
+  return (p || D().posts[0])?.sample_id;
+}
+function resetDecision() { S.pick = new Set(); S.labels = []; S.tone = null; S.parts = new Set(); }
+
+// ---------- render
+function legend() {
+  document.getElementById('legend').innerHTML = D() ? [...PEOPLE, TRI].map(c => `<span>${CS.mark(c)} ${esc(c === TRI ? 'مثلث' : name(c))}</span>`).join(' ') : '';
+}
+function render() {
+  if (!D()) return;
+  legend();
+  const p = cur();
+  location.hash ? history.replaceState(null, '', `#${encodeURIComponent(S.sid)}/${S.pz + 1}`) : history.replaceState(null, '', `#${encodeURIComponent(S.sid)}/${S.pz + 1}`);
+  const q = S.pq.trim().toLowerCase();
+  const shown = q ? D().posts.filter(x => x.sample_id.toLowerCase().includes(q) || (x.post_text || '').toLowerCase().includes(q)) : D().posts;
+  const list = shown.map(x => {
+    const s = x._stats;
+    const done = s.total && s.done >= s.total;
+    const out = isOut(x);
+    return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}"${out ? ' class="is-out" title="نامرتبط (مثلث)"' : ''}>
+      <span class="sid">${esc(x.sample_id)}</span>
+      <span class="bars">${PEOPLE.map(c => `<span class="n${s.counts[c] ? '' : ' z'}" title="${esc(name(c))}: ${s.counts[c]} هایلایت">${CS.mark(c)}${s.counts[c] || '·'}</span>`).join('')}<span class="n" title="میانگین هم‌پوشانی" style="color:var(--muted)">${pct(s.avg)}</span></span>
+      ${out ? '<span class="prog out">✕ نامرتبط</span>' : `<span class="prog${done ? ' done' : ''}"><span class="pb"><i style="width:${s.total ? Math.round(100 * s.done / s.total) : 0}%"></i></span>${s.total ? (done ? '✓ ' : '') + faN(s.done) + '/' + faN(s.total) : 'بی‌کد'}${relOf(x) === 'relevant' ? ' · مرتبط' : ''}</span>`}
+    </button>`;
+  }).join('') || '<p class="empty" style="padding:12px">پستی پیدا نشد.</p>';
+  app.innerHTML = `<div class="layout">
+    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${faN(D().posts.length)})</span><span>مثلث</span></div>
+      <div class="psearch"><input type="search" id="pq" placeholder="جست‌وجو (${IS_80 ? 'E12' : 'S12'})…" value="${esc(S.pq)}"></div><div class="plist">${list}</div></aside>
+    <main class="main" id="main"><div class="wrap">${p ? desk(p) : '<p class="empty">پستی نیست.</p>'}</div></main>
+    <aside class="side" aria-label="تکه‌های این پست">${p ? side(p) : ''}</aside></div>`;
+  wire();
+}
+
+function markText(p, pi, from, to, hl) {
+  // Text of paragraph pi between from..to with coder marks; [hl.start,hl.end) outlined.
+  const t = p._P[pi];
+  const hs = anchored(p).filter(h => h.paragraph_idx === pi);
+  const cuts = new Set([from, to]);
+  for (const h of hs) { if (h.start_offset > from && h.start_offset < to) cuts.add(h.start_offset); if (h.end_offset > from && h.end_offset < to) cuts.add(h.end_offset); }
+  if (hl) { for (const x of [hl.start, hl.end]) if (x > from && x < to) cuts.add(x); }
+  const pts = [...cuts].sort((a, b) => a - b);
+  let html = '';
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    const cov = [...new Set(hs.filter(h => h.start_offset <= a && h.end_offset >= b).map(h => h.coder_id))];
+    let s = esc(t.slice(a, b));
+    if (cov.length) s = `<span class="s" style="${CS.textStyle(cov)}">${s}</span>`;
+    if (hl && a >= hl.start && b <= hl.end) s = `<span class="cur">${s}</span>`;
+    html += s;
+  }
+  return html;
+}
+function fadeRun(p, pi, from, to, pz) {
+  // Background text of the post: other passages stay findable (dotted, clickable), no coder colours.
+  const t = p._P[pi];
+  let out = '', pos = from;
+  for (const y of pz.filter(y => y.pi === pi && y.end > from && y.start < to).sort((a, b) => a.start - b.start)) {
+    const a = Math.max(y.start, pos), b = Math.min(y.end, to);
+    if (b <= a) continue;
+    if (a > pos) out += esc(t.slice(pos, a));
+    out += `<span class="pzm${y.state === 'done' ? ' dn' : ''}" data-pz="${y.i}" title="تکهٔ ${faN(y.i + 1)}">${esc(t.slice(a, b))}</span>`;
+    pos = b;
+  }
+  return out + esc(t.slice(pos, to));
+}
+function postView(p, pz, z) {
+  // Whole post, masked; the sentence around the passage a little stronger; the passage itself in full.
+  return p._P.map((t, pi) => {
+    if (!z || pi !== z.pi) return fadeRun(p, pi, 0, t.length, pz);
+    const before = t.slice(0, z.start), after = t.slice(z.end);
+    const bi = Math.max(before.lastIndexOf('. '), before.lastIndexOf('? '), before.lastIndexOf('! '), before.lastIndexOf('\n'));
+    const from = bi >= 0 ? bi + 2 : 0;
+    const m = after.search(/[.!?\n](\s|$)/);
+    const to = m >= 0 ? z.end + m + 1 : t.length;
+    return fadeRun(p, pi, 0, from, pz) +
+      `<span class="near">${esc(t.slice(from, z.start))}</span><span class="focus${S.parts.size ? ' has-sel' : ''}" id="focus">${focusText(p, z)}</span><span class="near">${esc(t.slice(z.end, to))}</span>` +
+      fadeRun(p, pi, to, t.length, pz);
+  }).join('\n\n');
+}
+function focusText(p, z) {
+  const ps = partsOf(p, z);
+  if (ps.length < 2) return markText(p, z.pi, z.start, z.end, null);
+  let html = '', pos = z.start;
+  for (const r of ps) {
+    if (r.a > pos) html += markText(p, z.pi, pos, r.a, null);
+    html += `<span class="part${S.parts.has(r.k) ? ' is-sel' : ''}" data-part="${r.k}" title="بخش ${faN(r.k + 1)}">${markText(p, z.pi, r.a, r.b, null)}</span>`;
+    pos = r.b;
+  }
+  if (z.end > pos) html += markText(p, z.pi, pos, z.end, null);
+  return html;
+}
+function partsCard(p, z) {
+  const ps = partsOf(p, z);
+  if (ps.length < 2) return '';
+  const sel = [...S.parts].sort((a, b) => a - b);
+  const target = sel.length ? 'بخش ' + sel.map(k => faN(k + 1)).join('، ') : 'کل تکه';
+  return `<div class="card parts" aria-label="بخش‌های این تکه">
+    <div class="ph"><span>کد روی:</span> <b>${target}</b>
+      ${sel.length ? '<button type="button" class="btn" data-allparts style="padding:3px 10px">کل تکه</button>' : ''}
+      <span class="hint">هر بخش را جدا انتخاب کنید (کلیک روی متن یا اینجا، کلیدهای <kbd>[</kbd> <kbd>]</kbd>)؛ چند بخش هم با هم می‌شود.</span></div>
+    ${ps.map(r => `<button type="button" class="prt${r.state === 'done' ? ' is-done' : ''}" data-part="${r.k}" aria-pressed="${S.parts.has(r.k)}">
+      <span class="bx">${S.parts.has(r.k) ? '✓' : ''}</span><span class="no">${faN(r.k + 1)}</span>
+      <span class="tx">${esc(r.text)}</span>
+      <span class="who">${r.coders.map(c => `<span title="${esc(name(c))}">${CS.mark(c)}</span>`).join('')}${r.tri.length ? r.tri.map(h => `<span class="c4">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ' ' + toneOf(h.sentiment)?.g : ''}</span>`).join('') : r.state === 'none' ? '<span class="nn">بی‌ربط</span>' : ''}</span>
+    </button>`).join('')}
+  </div>`;
+}
+function toneBar(val, attr) {
+  return `<span class="tone" role="radiogroup" aria-label="لحن"><span class="h">لحن</span>${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${t.key}" style="--t:${t.c}" title="${t.fa} (${t.kl})"><b aria-hidden="true">${t.g}</b> ${t.fa} <kbd>${t.kl}</kbd></button>`).join('')}</span>`;
+}
+
+function desk(p) {
+  const pz = passages(p);
+  const s = p._stats;
+  const meta = `<div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}<a href="${BASE}/compare#${encodeURIComponent(p.sample_id)}">مقایسه</a><a href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">استودیوی مثلث</a></div>`;
+  const rv = relOf(p);
+  const relBar = `<div class="card rel" role="group" aria-label="ربط پست به پژوهش"><span class="q">این پست به پژوهش ربط دارد؟</span>
+    <button type="button" class="yes" data-rel="relevant" aria-pressed="${rv === 'relevant'}">✓ مرتبط</button>
+    <button type="button" class="no" data-rel="not_relevant" aria-pressed="${rv === 'not_relevant'}" title="کل پست کنار گذاشته می‌شود (کلید X)">✕ نامرتبط <kbd>X</kbd></button>
+    <span class="who">${rv ? 'تصمیم مثلث · برای همه دیده می‌شود' : 'هنوز تصمیم گرفته نشده'}</span></div>`;
+  const full = `<div class="card postv${S.open ? ' is-open' : ''}"><button type="button" class="tog" data-openpost>${S.open ? 'جمع کردن' : 'همهٔ پست'}</button><div class="ptext" dir="ltr" id="postv">${postView(p, pz, pz.length && rv !== 'not_relevant' ? pz[S.pz] : null)}</div></div>`;
+  if (rv === 'not_relevant') {
+    const nTri = (D().byPost.get(p.sample_id) || []).filter(h => h.coder_id === TRI).length;
+    return meta + relBar + `<div class="card outcard"><b>این پست «نامرتبط» علامت خورده و جمع‌بندی لازم ندارد.</b>
+      ${nTri ? `<div class="hint">مثلث روی این پست ${faN(nTri)} کد دارد. این کدها پاک نمی‌شوند؛ اگر لازم نیستند در «استودیوی مثلث» برشان دارید.</div>` : ''}
+      <div class="row"><button class="btn ok" type="button" data-nextopen>پست بعدی ←</button><button class="btn" type="button" data-rel="relevant">برگرداندن به «مرتبط»</button></div></div>` + `<div class="card postv is-open is-out"><div class="ptext" dir="ltr">${postView(p, pz, null)}</div></div>`;
+  }
+  if (!pz.length) return meta + relBar + `<div class="card decide"><b>هیچ‌کدام از کدگذارها روی این پست کدی نزده‌اند.</b><div class="hint">چیزی برای جمع‌بندی نیست. اگر لازم است، در «استودیوی مثلث» مستقیم کد بزنید.</div><div class="row"><button class="btn" type="button" data-nextpost>پست بعدی ←</button></div></div>` + full;
+  const z = pz[S.pz];
+  const bad = AG[z.ag];
+  const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="لحن">${toneOf(h.sentiment)?.g}</b>` : ''}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
+  const savedTone = z.tri.length && z.tri.every(h => (h.sentiment || null) === (z.tri[0].sentiment || null)) ? z.tri[0].sentiment : null;
+  const tr = targetRanges(p, z);
+  const col = c => {
+    const os = z.opts.filter(o => o.c === c);
+    return `<div class="ocol"><h3>${CS.nameTag(c, esc(name(c)))}</h3>${os.length ? os.map(o => `<button type="button" class="opt${tr.length && !o.hls.some(h => tr.some(r => h.start_offset < r.end && h.end_offset > r.start)) ? ' far' : ''}" data-opt="${o.j}" aria-pressed="${S.pick.has(o.j)}">
+      <span class="l"><span class="lab">${esc(o.label)}</span><kbd>${o.j + 1}</kbd></span>
+      <span class="sub">${o.hls.length > 1 ? faN(o.hls.length) + ' تکه · ' : ''}${o.hls.some(h => h.sentiment) ? 'لحن: ' + [...new Set(o.hls.map(h => toneOf(h.sentiment)?.fa).filter(Boolean))].join('، ') : ''}</span></button>`).join('') : '<div class="none">کدی نزده</div>'}</div>`;
+  };
+  const chosen = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
+  const uniq = [...new Map(chosen.map(l => [norm(l), l])).values()];
+  return meta + relBar + `
+  <div class="top"><b>تکهٔ ${faN(S.pz + 1)} از ${faN(pz.length)}</b> ${CS.badge(z.ag === 'one' ? 'one' : z.ag)}
+    <span class="bigbar"><i style="width:${Math.round(100 * s.done / Math.max(1, s.total))}%"></i></span>
+    <span class="hint">${faN(s.done)} جمع‌بندی شد · ${faN(s.total - s.done)} مانده</span></div>
+  ${full}
+  ${partsCard(p, z)}
+  <div class="opts">${PEOPLE.map(col).join('')}</div>
+  <div class="card decide">
+    ${z.tri.length ? `<div class="row"><span class="hint">مثلث تا حالا:</span><span class="chosen">${savedChips}</span></div>` : ''}
+    <div class="row">
+      <div class="newbox"><input id="nw" autocomplete="off" placeholder="کد تازه بنویسید یا از همهٔ کدها جست‌وجو کنید…" enterkeyhint="enter"><kbd>N</kbd><div class="sugg" id="sugg" hidden></div></div>
+    </div>
+    ${uniq.length ? `<div class="row"><span class="hint">ثبت برای مثلث:</span><span class="chosen">${uniq.map(l => `<span class="chip4">${esc(l)}<button type="button" data-unpick="${esc(norm(l))}" aria-label="برداشتن">×</button></span>`).join('')}</span></div>` : ''}
+    <div class="row">${toneBar(uniq.length ? S.tone : (z.tri.length ? savedTone : S.tone), 'data-tone')}</div>
+    <div class="row">
+      <button type="button" class="btn ok" id="saveBtn"${uniq.length ? '' : ' disabled'}>ثبت و بعدی <kbd>Enter</kbd></button>
+      <button type="button" class="btn" data-none title="این تکه (یا بخش‌های انتخاب‌شده) به پژوهش ربط ندارد و کد مثلث نمی‌گیرد">بی‌ربط <kbd>0</kbd></button>
+      <button type="button" class="btn" data-later>بعداً <kbd>S</kbd></button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-prev title="تکهٔ قبلی">→ <kbd>↑</kbd></button>
+      <button type="button" class="btn" data-next title="تکهٔ بعدی">← <kbd>↓</kbd></button>
+    </div>
+    <div class="err" id="err" role="status"></div>
+    <div class="hint">چند گزینه را با هم می‌شود زد. هر کد روی همان تکه‌ای ثبت می‌شود که آن نفر زده؛ کد تازه روی کل تکه. ${z.tri.length ? 'لحن بالا برای کدهای ثبت‌شدهٔ مثلث هم اعمال می‌شود.' : ''}</div>
+  </div>`;
+}
+
+function side(p) {
+  const pz = passages(p);
+  const agreeOpen = pz.filter(z => z.state === 'open' && z.ag === 'agree');
+  return `<h2>تکه‌های این پست</h2>` + (pz.length ? pz.map(z => {
+    const st = z.state === 'done' ? '✓ مثلث' : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
+    return `<button type="button" class="pz ${z.state === 'done' ? 'is-done' : z.state === 'none' ? 'is-none' : ''}" data-pz="${z.i}" aria-current="${z.i === S.pz}" title="${esc(z.text)}"><span class="d"></span><span class="t" dir="ltr">${faN(z.i + 1)}. ${esc(z.text)}</span><span class="st">${st}</span></button>`;
+  }).join('') : '<div class="hint">تکه‌ای نیست.</div>') +
+  (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button><div class="hint">کد مشترک همه را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون لحن).</div>` : '') +
+  `<div class="hint" style="margin-top:8px">تکه = جایی که دست‌کم یک نفر کد زده؛ هم‌پوشانی‌ها یکی می‌شوند. «بی‌کد» و «بعداً» فقط در همین مرورگر یادداشت می‌شوند.</div>`;
+}
+
+// ---------- all-codes suggestions
+function allLabels() {
+  const m = new Map();
+  for (const c of D().codes.values()) {
+    const k = norm(c.label); if (!k) continue;
+    if (!m.has(k)) m.set(k, { label:c.label, who:new Set() });
+    m.get(k).who.add(c.coder_id === TRI ? 'مثلث' : name(c.coder_id));
+  }
+  return [...m.values()].sort((a, b) => a.label.localeCompare(b.label));
+}
+let suggIdx = -1;
+function showSugg() {
+  const inp = document.getElementById('nw'), box = document.getElementById('sugg');
+  if (!inp || !box) return;
+  const q = norm(inp.value);
+  const rows = allLabels().filter(r => !q || norm(r.label).includes(q))
+    .sort((a, b) => Number(!norm(a.label).startsWith(q)) - Number(!norm(b.label).startsWith(q)));
+  const exact = rows.some(r => norm(r.label) === q);
+  const items = [...rows.slice(0, 40).map(r => ({ label:r.label, who:[...r.who].join('، ') })), ...(q && !exact ? [{ label:inp.value.trim(), who:'+ کد تازه', nw:true }] : [])];
+  box._items = items;
+  if (suggIdx >= items.length) suggIdx = items.length - 1;
+  box.innerHTML = items.map((r, i) => `<button type="button" data-sg="${i}" class="${r.nw ? 'nw ' : ''}${i === suggIdx ? 'on' : ''}"><b>${esc(r.label)}</b><small>${esc(r.who)}</small></button>`).join('') || '<div class="hint" style="padding:6px 9px">کدی نیست.</div>';
+  box.hidden = false;
+}
+function addLabel(label) {
+  label = String(label || '').trim(); if (!label) return;
+  const known = allLabels().find(r => norm(r.label) === norm(label));
+  const l = known ? known.label : label;
+  const z = curZ();
+  const opt = z?.opts.find(o => o.n === norm(l));
+  if (opt) S.pick.add(opt.j);
+  else if (!S.labels.some(x => norm(x) === norm(l))) S.labels.push(l);
+  suggIdx = -1;
+  render();
+  document.getElementById('nw')?.focus();
+}
+
+// ---------- writes (coder 4 only)
+async function codeId4(label) {
+  let c = [...D().codes.values()].find(x => x.coder_id === TRI && norm(x.label) === norm(label));
+  if (c) return c.id;
+  const r = await api(`${API}/codes`, { method:'POST', body:JSON.stringify({ coder_id:TRI, label }) });
+  const id = num(r.code.id);
+  D().codes.set(id, { ...r.code, id, coder_id:TRI });
+  return id;
+}
+async function saveRows(p, z, plan, tone) {
+  // plan: [{label, start, end}] inside z.pi
+  for (const x of plan) {
+    const cid = await codeId4(x.label);
+    await api(`${API}/highlights`, { method:'POST', body:JSON.stringify({
+      coder_id:TRI, sample_id:p.sample_id, source:'post', paragraph_idx:z.pi,
+      start_offset:x.start, end_offset:x.end, quote:p._P[z.pi].slice(x.start, x.end), code_id:cid,
+      ...(tone ? { sentiment:tone } : {}) }) });
+  }
+}
+async function run(fn, okMsg) {
+  if (S.saving) return;
+  S.saving = true;
+  document.querySelectorAll('.decide button,.decide input').forEach(b => b.disabled = true);
+  try { await fn(); if (okMsg) toast(okMsg); }
+  catch (e) {
+    if (e.status === 401) { S.saving = false; return showLogin('نشست منقضی شده؛ دوباره وارد شوید.'); }
+    const el = document.getElementById('err'); if (el) el.textContent = 'ذخیره نشد؛ دوباره تلاش کنید. (' + e.message + ')';
+    document.querySelectorAll('.decide button,.decide input').forEach(b => b.disabled = false);
+    S.saving = false; return false;
+  }
+  S.saving = false;
+  return true;
+}
+async function commit() {
+  const p = cur(), z = curZ(); if (!p || !z) return;
+  const plan = [];
+  const tr = targetRanges(p, z);
+  if (tr.length) {
+    // chosen labels go on the selected part(s), whoever proposed them
+    const labs = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
+    for (const l of labs) for (const r of tr) plan.push({ label:l, start:r.start, end:r.end });
+  } else {
+    for (const j of S.pick) { const o = z.opts[j]; if (o) plan.push({ label:o.label, start:o.start, end:o.end }); }
+    for (const l of S.labels) plan.push({ label:l, start:z.start, end:z.end });
+  }
+  const seen = new Set(), uniq = plan.filter(x => { const k = norm(x.label) + '|' + x.start + '|' + x.end; if (seen.has(k)) return false; seen.add(k); return true; });
+  if (!uniq.length) return;
+  const tone = S.tone;
+  const ok = await run(async () => {
+    await saveRows(p, z, uniq, tone);
+    if (tone && !tr.length) for (const h of z.tri) if (h.sentiment !== tone) await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:tone }) });
+    delete notes[z.key]; saveNotes();
+  }, `ثبت شد: ${[...new Set(uniq.map(x => x.label))].join('، ')}${tr.length ? ' · بخش ' + [...S.parts].sort((a, b) => a - b).map(k => faN(k + 1)).join('، ') : ''}`);
+  if (!ok) return;
+  const key = z.key, lastK = tr.length ? Math.max(...S.parts) : -1;
+  await refresh(true);
+  if (tr.length && stayOnParts(key, lastK)) return;
+  goNextOpen(key);
+}
+// after coding a part: stay in the passage and select the next uncoded part, if any
+function stayOnParts(key, lastK) {
+  const p = cur(), pz = passages(p), at = pz.findIndex(z => z.key === key);
+  if (at < 0) return false;
+  const ps = partsOf(p, pz[at]);
+  const nx = ps.find(r => r.k > lastK && r.state === 'open') || ps.find(r => r.state === 'open');
+  if (!nx) return false;
+  S.pz = at; resetDecision(); S.parts = new Set([nx.k]); render();
+  return true;
+}
+function goNextOpen(fromKey) {
+  const pz = passages(cur());
+  const at = Math.max(0, pz.findIndex(z => z.key === fromKey));
+  const nxt = pz.findIndex((z, i) => i > at && z.state === 'open');
+  resetDecision();
+  if (nxt >= 0) { S.pz = nxt; render(); return; }
+  const first = pz.findIndex(z => z.state === 'open');
+  if (first >= 0 && first !== at) { S.pz = first; render(); return; }
+  // post finished → next post with open passages
+  const posts = D().posts, i = posts.findIndex(x => x.sample_id === S.sid);
+  const np = [...posts.slice(i + 1), ...posts.slice(0, i)].find(needsWork);
+  if (np) { toast(`${S.sid} تمام شد ✓`); S.sid = np.sample_id; const pz2 = passages(np); S.pz = Math.max(0, pz2.findIndex(z => z.state === 'open')); }
+  else toast('همهٔ تکه‌ها جمع‌بندی شده‌اند ✓');
+  render();
+}
+async function setRelevance(val) {
+  const p = cur(); if (!p || S.saving) return;
+  const next = relOf(p) === val ? null : val;
+  const ok = await run(async () => {
+    await api(`${API}/post-relevance`, { method:'PUT', body:JSON.stringify({ coder_id:TRI, sample_id:p.sample_id, relevance:next }) });
+  }, next === 'not_relevant' ? `${p.sample_id} نامرتبط شد` : next === 'relevant' ? `${p.sample_id} مرتبط است` : 'تصمیم ربط برداشته شد');
+  if (!ok) { render(); return; }
+  await refresh(true);
+  if (next === 'not_relevant') nextOpenPost();
+}
+function nextOpenPost() {
+  const posts = D().posts, i = posts.findIndex(x => x.sample_id === S.sid);
+  const np = [...posts.slice(i + 1), ...posts.slice(0, i)].find(needsWork);
+  resetDecision();
+  if (np) { S.sid = np.sample_id; const pz = passages(np); S.pz = Math.max(0, pz.findIndex(z => z.state === 'open')); }
+  else toast('پست باز دیگری نمانده ✓');
+  render(); document.getElementById('main')?.scrollTo(0, 0);
+}
+function move(d) {
+  const pz = passages(cur()); if (!pz.length) return;
+  S.pz = (S.pz + d + pz.length) % pz.length; resetDecision(); render();
+}
+async function setSavedTone(tone) {
+  const z = curZ(); if (!z?.tri.length) return;
+  await run(async () => {
+    for (const h of z.tri) await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:tone }) });
+  }, tone ? `لحن: ${toneOf(tone).fa}` : 'لحن برداشته شد');
+  await refresh(true);
+}
+async function bulkAgree() {
+  const p = cur(); const pz = passages(p).filter(z => z.state === 'open' && z.ag === 'agree');
+  if (!pz.length) return;
+  const ok = await run(async () => {
+    for (const z of pz) {
+      const byLabel = new Map();
+      for (const o of z.opts) { const x = byLabel.get(o.n); byLabel.set(o.n, x ? { label:x.label, start:Math.min(x.start, o.start), end:Math.max(x.end, o.end) } : { label:o.label, start:o.start, end:o.end }); }
+      await saveRows(p, z, [...byLabel.values()], null);
+    }
+  }, `${faN(pz.length)} تکهٔ هم‌نظر ثبت شد`);
+  if (ok) { await refresh(true); goNextOpen(curZ()?.key); }
+}
+
+// ---------- events
+function wire() {
+  const pv = document.getElementById('postv'), fc = document.getElementById('focus');
+  if (pv && fc && !S.open) pv.scrollTop = Math.max(0, fc.offsetTop - pv.offsetTop - pv.clientHeight / 2 + fc.offsetHeight / 2);
+  const pq = document.getElementById('pq');
+  if (pq) pq.oninput = () => { S.pq = pq.value; const pos = pq.selectionStart; render(); const n = document.getElementById('pq'); n.focus(); n.setSelectionRange(pos, pos); };
+  const inp = document.getElementById('nw');
+  if (inp) {
+    inp.onfocus = () => showSugg();
+    inp.oninput = () => { suggIdx = -1; showSugg(); };
+    inp.onblur = () => setTimeout(() => { const b = document.getElementById('sugg'); if (b) b.hidden = true; }, 150);
+  }
+}
+app.addEventListener('click', e => {
+  const t = e.target;
+  const sid = t.closest('[data-sid]');
+  if (sid) { S.sid = sid.dataset.sid; const pz = passages(cur()); S.pz = Math.max(0, pz.findIndex(z => z.state === 'open')); resetDecision(); render(); document.getElementById('main')?.scrollTo(0, 0); return; }
+  const pt = t.closest('[data-part]');
+  if (pt && !window.getSelection()?.toString()) { const k = Number(pt.dataset.part); S.parts.has(k) ? S.parts.delete(k) : S.parts.add(k); render(); return; }
+  if (t.closest('[data-allparts]')) { S.parts = new Set(); render(); return; }
+  const rl = t.closest('[data-rel]'); if (rl) { setRelevance(rl.dataset.rel); return; }
+  if (t.closest('[data-nextopen]')) { nextOpenPost(); return; }
+  if (t.closest('[data-openpost]')) { S.open = !S.open; render(); return; }
+  const pzb = t.closest('[data-pz]'); if (pzb) { S.pz = Number(pzb.dataset.pz); resetDecision(); render(); return; }
+  const opt = t.closest('[data-opt]'); if (opt) { const j = Number(opt.dataset.opt); S.pick.has(j) ? S.pick.delete(j) : S.pick.add(j); render(); return; }
+  const un = t.closest('[data-unpick]'); if (un) { const n = un.dataset.unpick; const z = curZ(); for (const j of [...S.pick]) if (z.opts[j]?.n === n) S.pick.delete(j); S.labels = S.labels.filter(l => norm(l) !== n); render(); return; }
+  const sg = t.closest('[data-sg]'); if (sg) { const it = document.getElementById('sugg')._items[Number(sg.dataset.sg)]; addLabel(it.label); return; }
+  const tn = t.closest('[data-tone]'); if (tn) { setTone(tn.dataset.tone); return; }
+  const del = t.closest('[data-del]'); if (del) { run(() => api(`${API}/highlights/${del.dataset.del}?coder=${TRI}`, { method:'DELETE' }), 'کد مثلث برداشته شد').then(() => refresh(true)); return; }
+  if (t.closest('#saveBtn')) { commit(); return; }
+  if (t.closest('[data-none]')) { markNone(); return; }
+  if (t.closest('[data-later]')) { const k = curZ()?.key; move(1); return void k; }
+  if (t.closest('[data-prev]')) { move(-1); return; }
+  if (t.closest('[data-next]')) { move(1); return; }
+  if (t.closest('[data-nextpost]')) { const i = D().posts.findIndex(x => x.sample_id === S.sid); S.sid = D().posts[(i + 1) % D().posts.length].sample_id; S.pz = 0; resetDecision(); render(); return; }
+  if (t.closest('#bulkAgree')) { bulkAgree(); return; }
+});
+function setTone(key) {
+  const z = curZ(); if (!z) return;
+  const next = S.tone === key ? null : key;
+  const pending = S.pick.size || S.labels.length;
+  if (!pending && z.tri.length) {
+    const savedTone = z.tri.every(h => (h.sentiment || null) === (z.tri[0].sentiment || null)) ? z.tri[0].sentiment : null;
+    setSavedTone(savedTone === key ? null : key); return;
+  }
+  S.tone = next; render();
+}
+function markNone() {
+  const z = curZ(); if (!z) return;
+  const p = cur(), ps = partsOf(p, z);
+  if (S.parts.size && ps.length > 1) {
+    const sel = [...S.parts].map(k => ps[k]).filter(Boolean);
+    if (sel.some(r => r.tri.length)) { toast('بخش انتخاب‌شده کد مثلث دارد؛ اول آن را بردارید.'); return; }
+    for (const r of sel) notes[r.key] = 'none';
+    saveNotes(); p._pz = null; p._stats = stats(p);
+    toast('بی‌ربط: بخش ' + sel.map(r => faN(r.k + 1)).join('، '));
+    if (stayOnParts(z.key, Math.max(...S.parts))) return;
+    goNextOpen(z.key); return;
+  }
+  if (z.tri.length) { toast('این تکه کد مثلث دارد؛ اول آن را بردارید.'); return; }
+  notes[z.key] = 'none'; saveNotes(); cur()._pz = null; cur()._stats = stats(cur());
+  goNextOpen(z.key);
+}
+document.addEventListener('keydown', e => {
+  if (!D() || e.metaKey || e.ctrlKey || e.altKey) return;
+  const inp = document.getElementById('nw');
+  if (document.activeElement === inp) {
+    const box = document.getElementById('sugg');
+    const items = box?._items || [];
+    if (e.key === 'ArrowDown') { e.preventDefault(); suggIdx = Math.min(items.length - 1, suggIdx + 1); showSugg(); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); suggIdx = Math.max(-1, suggIdx - 1); showSugg(); return; }
+    if (e.key === 'Escape') { inp.blur(); return; }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (suggIdx >= 0 && items[suggIdx]) addLabel(items[suggIdx].label);
+      else if (inp.value.trim()) addLabel(inp.value);
+      else commit();
+    }
+    return;
+  }
+  if (e.target.closest?.('input,textarea')) return;
+  const z = curZ();
+  if (e.code === 'Enter' || e.key === 'Enter') { if (!e.target.closest?.('button')) { e.preventDefault(); commit(); } return; }
+  if (e.key === 'ArrowDown') { e.preventDefault(); move(1); return; }
+  if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); return; }
+  if (e.code === 'KeyN') { e.preventDefault(); inp?.focus(); return; }
+  if (e.code === 'KeyS') { move(1); return; }
+  if ((e.code === 'BracketRight' || e.code === 'BracketLeft') && z) {
+    const ps = partsOf(cur(), z); if (ps.length < 2) return;
+    e.preventDefault();
+    const curK = S.parts.size ? (e.code === 'BracketRight' ? Math.max(...S.parts) : Math.min(...S.parts)) : (e.code === 'BracketRight' ? -1 : ps.length);
+    const k = Math.min(ps.length - 1, Math.max(0, curK + (e.code === 'BracketRight' ? 1 : -1)));
+    S.parts = new Set([k]); render(); return;
+  }
+  if (e.code === 'KeyX') { e.preventDefault(); setRelevance('not_relevant'); return; }
+  if (e.code === 'Digit0' || e.code === 'Numpad0') { markNone(); return; }
+  const tn = TONES.find(t => t.k === e.code); if (tn) { setTone(tn.key); return; }
+  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (m && z) { const j = Number(m[1]) - 1; if (z.opts[j]) { S.pick.has(j) ? S.pick.delete(j) : S.pick.add(j); render(); } }
+});
+
+load();
+})();
+</script>
+</body>
+</html>

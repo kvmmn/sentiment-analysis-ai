@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>۶ · فضای کدها (آزمایشی) · Saintiment</title>
+<link rel="preload" href="/code/fonts/estedad-arabic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/code/fonts/source-serif-4-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/code/fonts/fonts.css?v=2">
+<link rel="stylesheet" href="/code/app-shell/app-shell.css">
+<script src="/code/coder-style.js"></script>
+<style>
+:root{
+  --bg:#FAF8F5;
+  --panel:#ffffff;
+  --subbar:#faf9f6;
+  --sunk:#f1efe9;
+  --line:#e5e2da;
+  --ink:#181b20;
+  --muted:#5f6672;
+  --faint:#8b919c;
+  --accent:#0f766e;
+  --accent-soft:#edf6f5;
+  --accent-line:#b8ded9;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font:13.5px/1.6 var(--font-ui,"Estedad",system-ui,sans-serif);
+  display:flex;
+  flex-direction:column;
+}
+button,input{font:inherit;color:inherit}
+
+/* Ultra-slim single-line iconic toolbar (gives maximum space to the visual!) */
+.toolbar{
+  flex:none;
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex-wrap:nowrap;
+  height:42px;
+  padding:0 12px;
+  background:var(--subbar);
+  border-bottom:1px solid var(--line);
+  overflow-x:auto;
+  scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;
+  z-index:20;
+}
+.toolbar::-webkit-scrollbar{display:none}
+.toolbar>*{flex:none}
+.tb-div{width:1px;height:18px;background:var(--line);margin:0 2px;flex:none}
+.seg{
+  display:inline-flex;align-items:center;gap:1px;padding:2px;
+  background:var(--sunk);border:1px solid var(--line);border-radius:9px;
+}
+.seg button{
+  display:inline-flex;align-items:center;gap:4px;
+  height:26px;padding:0 8px;border:0;border-radius:6px;
+  background:transparent;color:var(--muted);font-size:11.5px;
+  cursor:pointer;white-space:nowrap;transition:background .15s,color .15s,box-shadow .15s;
+}
+.seg button svg{width:13px;height:13px;flex:none;display:block}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{
+  background:#fff;color:var(--ink);font-weight:650;
+  box-shadow:0 1px 2px rgba(24,27,32,.1),0 0 0 1px rgba(24,27,32,.05);
+}
+.seg.views button[aria-pressed="true"]{color:var(--accent)}
+.seg.coders button[aria-pressed="true"]{color:var(--ink)}
+.seg button .cs-mark{width:14px;transition:opacity .15s}
+.seg button[aria-pressed="false"] .cs-mark{opacity:.28}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  height:30px;padding:0 8px;border:1px solid var(--line);
+  border-radius:8px;background:var(--panel);font-size:11.5px;color:var(--muted);
+  cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,color .15s;
+}
+.btn.ic{width:30px;padding:0}
+.btn svg{width:14px;height:14px;display:block}
+.btn:hover{background:var(--sunk);color:var(--ink)}
+.btn[aria-pressed="true"]{
+  background:var(--accent-soft);border-color:var(--accent-line);
+  color:var(--accent);font-weight:650;
+}
+.search{
+  height:30px;width:118px;padding:0 9px;
+  border:1px solid var(--line);border-radius:8px;
+  background:var(--panel);font-size:11.5px;outline:none;
+  transition:width .2s,border-color .15s;
+}
+.search:focus{width:160px;border-color:var(--accent);box-shadow:0 0 0 2px rgba(15,118,110,.1)}
+.spacer{flex:1;min-width:4px}
+
+/* Bottom-start corner utility pair: Help (?) + Sync (↻) */
+.corner-tools{
+  position:absolute;bottom:14px;inset-inline-start:14px;z-index:12;
+  display:flex;align-items:center;gap:6px;
+}
+.sync-btn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:30px;height:30px;padding:0;
+  border:1px solid var(--line);border-radius:999px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:var(--muted);cursor:pointer;position:relative;flex:none;
+  box-shadow:0 2px 8px rgba(24,27,32,.05);
+  transition:background .15s,border-color .15s,color .15s;
+}
+.sync-btn:hover{background:#fff;border-color:var(--accent-line);color:var(--accent)}
+.sync-btn svg{width:14px;height:14px;display:block}
+.sync-btn.spinning svg{animation:spinSync .75s linear infinite}
+.sync-dot{
+  width:7px;height:7px;border-radius:50%;background:#0f766e;
+  box-shadow:0 0 0 1.5px #fff;position:absolute;top:1px;inset-inline-start:1px;
+}
+.sync-btn.err .sync-dot{background:#b91c1c}
+@keyframes spinSync{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* Main workspace */
+.workspace{
+  flex:1;min-height:0;
+  display:grid;
+  grid-template-columns:1fr 350px;
+}
+/* Bottom sheet toggle handle (hidden on desktop, visible on mobile) */
+.sheet-handle{display:none}
+.sheet-grip{width:38px;height:4px;border-radius:999px;background:#d1ccc2;margin:0 auto}
+
+@media (max-width:960px){
+  .workspace{display:flex;flex-direction:column;position:relative;overflow:hidden}
+  .stage{flex:1 1 auto;min-height:0;width:100%}
+  .toolbar{height:40px;padding:0 8px;gap:4px}
+  .seg button{height:24px;padding:0 7px;font-size:11px}
+  .btn{height:28px;padding:0 7px;font-size:11px}
+  .btn.ic{width:28px;padding:0}
+  .search{width:96px;height:28px;font-size:11px}
+  .search:focus{width:130px}
+  .spacer{display:none}
+  .corner-tools{bottom:12px;inset-inline-start:10px}
+  .help-pop{bottom:50px;inset-inline-start:10px}
+  .zoom-pad{bottom:12px;inset-inline-end:10px;gap:6px}
+  .zoom-pad button{width:34px;height:34px;font-size:16px}
+
+  /* Transform sidebar into an expandable bottom sheet so the 3D canvas gets full breathing room! */
+  .sidebar{
+    position:relative;flex:none;width:100%;
+    border-inline-start:0!important;
+    border-top:1px solid var(--line);
+    border-radius:16px 16px 0 0;
+    box-shadow:0 -6px 24px rgba(24,27,32,.08);
+    height:50px;
+    max-height:60vh;
+    transition:height .24s cubic-bezier(0.23,1,0.32,1);
+    z-index:15;
+    overflow:hidden;
+  }
+  .sidebar.open{height:52vh}
+  .sheet-handle{
+    display:flex;align-items:center;justify-content:center;
+    padding:7px 0 2px;cursor:pointer;background:var(--subbar);flex:none;
+  }
+  .stabs{padding:0 12px 0;justify-content:center;gap:12px;border-bottom:1px solid var(--line)}
+  .stabs button{padding:4px 14px 8px;font-size:12.5px}
+  .sbody{padding:12px 14px 24px}
+
+  .sankey-mode{top:46px;inset-inline-start:8px}
+  .sankey-mode button{height:26px;padding:0 9px;font-size:11px}
+}
+
+/* Stage */
+.stage{
+  position:relative;
+  overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#FAF8F5 0%,#F4F0E9 68%,#EAE4DA 100%);
+  cursor:grab;
+  user-select:none;
+  touch-action:none;
+}
+.stage.grabbing{cursor:grabbing}
+canvas#c3d{display:block;width:100%;height:100%}
+#sankeyWrap{position:absolute;inset:0;display:none;overflow-y:auto;overflow-x:hidden;background:#FAF8F5;-webkit-overflow-scrolling:touch}
+#graph2dWrap{
+  position:absolute;inset:0;display:none;overflow:hidden;
+  background:radial-gradient(circle at 1px 1px,rgba(45,42,38,.055) 1px,transparent 0) 0 0/28px 28px,#FAF8F5;
+}
+#sankeyWrap svg,#graph2dWrap svg{width:100%;height:100%;display:block}
+.sankey-mode{
+  position:absolute;top:10px;left:12px;z-index:5;
+  display:inline-flex;gap:2px;padding:3px;
+  background:#f1efe9;border:1px solid var(--line);border-radius:9px;
+}
+.sankey-mode button{
+  height:26px;padding:0 10px;border:0;border-radius:6px;
+  background:transparent;font-size:11.5px;color:var(--muted);cursor:pointer;
+}
+.sankey-mode button[aria-pressed="true"]{
+  background:#fff;color:var(--accent);font-weight:700;
+  box-shadow:0 1px 2px rgba(0,0,0,.08);
+}
+.sankey-ribbon{transition:opacity .18s;cursor:pointer}
+.sankey-node,.g2d-node{cursor:pointer;transition:opacity .18s}
+.g2d-edge{transition:opacity .18s;pointer-events:none}
+
+/* Frameless, whisper-quiet legend tucked softly in the corner (never steals focus from the graph) */
+.legend-top{
+  position:absolute;top:12px;inset-inline-start:14px;
+  display:flex;flex-direction:column;gap:2px;
+  padding:2px 4px;border-radius:0;
+  background:transparent;border:0;box-shadow:none;
+  font-size:10.5px;color:var(--muted);
+  max-width:205px;z-index:6;
+  pointer-events:auto;
+}
+.leg-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.leg-min{
+  border:0;background:none;color:var(--muted);cursor:pointer;
+  width:18px;height:18px;border-radius:4px;font-size:13px;line-height:1;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none;
+}
+.leg-min:hover{background:rgba(255,255,255,.75);color:var(--ink)}
+.legend-top.minimized .leg-body{display:none}
+.mini-orb{width:16px;height:16px;display:block;flex:none}
+.legend-sub{font-size:9.5px;font-weight:700;color:var(--faint);padding:2px 4px 1px}
+.legend-sep{height:1px;background:rgba(24,27,32,.08);margin:4px 4px}
+.legend-row{
+  display:flex;align-items:center;gap:6px;cursor:pointer;
+  padding:2px 5px;border-radius:6px;transition:background .12s,opacity .15s;
+  text-shadow:0 0 6px rgba(250,248,245,.95),0 0 3px rgba(250,248,245,.95);
+}
+.legend-row:hover{background:rgba(255,255,255,.78);color:var(--ink)}
+.legend-row.dim{opacity:.28}
+.legend-row .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Single minimal help "?" button inside corner-tools */
+.help-btn{
+  width:30px;height:30px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.88);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  color:var(--muted);font-size:13.5px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 8px rgba(24,27,32,.05);
+  transition:border-color .15s,color .15s,background .15s;
+}
+.help-btn:hover,.help-btn[aria-expanded="true"]{
+  background:#fff;border-color:var(--accent-line);color:var(--accent);
+}
+.help-pop{
+  position:absolute;bottom:52px;inset-inline-start:14px;z-index:20;
+  width:min(280px,calc(100% - 28px));
+  padding:12px 14px;border-radius:11px;
+  background:rgba(255,255,255,.97);backdrop-filter:blur(10px);
+  border:1px solid var(--line);box-shadow:0 10px 28px rgba(24,27,32,.12);
+  font-size:12px;line-height:1.7;color:var(--ink);
+  display:none;
+}
+.help-pop.open{display:block}
+.help-pop ul{margin:0;padding-inline-start:16px}
+.help-pop li{margin-bottom:4px}
+
+/* Mobile filter toggle button (hidden on desktop) */
+.tb-main{display:contents}
+.tb-more{display:contents}
+.filter-toggle{display:none}
+
+.zoom-pad{
+  position:absolute;bottom:14px;inset-inline-end:14px;
+  display:flex;flex-direction:column;gap:4px;z-index:6;
+}
+.zoom-pad button{
+  width:34px;height:34px;border:1px solid var(--line);border-radius:9px;
+  background:rgba(255,255,255,.92);cursor:pointer;font-size:16px;
+  box-shadow:0 2px 8px rgba(24,27,32,.05);
+}
+.zoom-pad button:hover{background:#fff;border-color:var(--faint)}
+
+/* Sidebar */
+.sidebar{
+  background:var(--panel);
+  border-inline-start:1px solid var(--line);
+  display:flex;flex-direction:column;min-height:0;
+}
+.stabs{
+  flex:none;display:flex;gap:4px;padding:8px 14px 0;
+  background:var(--subbar);border-bottom:1px solid var(--line);
+}
+.stabs button{
+  padding:7px 12px 10px;border:0;border-bottom:2px solid transparent;
+  background:none;font-size:13px;color:var(--muted);cursor:pointer;
+}
+.stabs button[aria-selected="true"]{
+  color:var(--accent);border-bottom-color:var(--accent);font-weight:700;
+}
+.sbody{flex:1;overflow-y:auto;padding:14px 16px 26px}
+.intro-box{
+  padding:11px 13px;border-radius:10px;
+  background:var(--accent-soft);border:1px solid var(--accent-line);
+  font-size:12.5px;line-height:1.7;color:#114b46;margin-bottom:14px;
+}
+.sec-title{
+  font-size:12px;font-weight:750;color:var(--muted);
+  margin:14px 0 8px;display:flex;align-items:center;justify-content:space-between;
+}
+.card{
+  border:1px solid var(--line);border-radius:10px;
+  padding:10px 12px;margin-bottom:8px;background:#fff;
+  cursor:pointer;transition:border-color .15s,background .15s,transform .15s;
+}
+.card:hover{border-color:var(--accent-line);background:#fafdfc;transform:translateY(-1px)}
+.card.active{border-color:var(--accent);background:var(--accent-soft)}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.card-title{font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.pill{
+  font-size:11px;padding:1px 7px;border-radius:999px;
+  background:var(--sunk);color:var(--muted);white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+.pill.green{background:#e3f1ee;color:var(--accent);font-weight:650}
+.pair-line{
+  font-size:12px;line-height:1.55;direction:auto;text-align:start;
+  display:flex;align-items:baseline;gap:6px;margin-top:3px;
+}
+.coder-tag{
+  font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:5px;
+  background:var(--sunk);color:var(--ink);flex:none;white-space:nowrap;
+}
+.post-list{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.post-id{
+  font-family:var(--font-mono);font-size:10.5px;
+  padding:1px 6px;border-radius:5px;background:var(--sunk);direction:ltr;
+}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:11px;padding:2px 7px;border-radius:6px;background:var(--sunk);direction:auto}
+.detail-head{
+  padding:12px;border-radius:11px;
+  background:var(--subbar);border:1px solid var(--line);margin-bottom:12px;
+}
+.detail-head .big{font-size:15.5px;font-weight:750;line-height:1.45;margin:6px 0 8px;direction:auto}
+.back-btn{
+  font-size:12px;color:var(--accent);background:none;border:0;
+  padding:0;cursor:pointer;font-weight:650;margin-bottom:8px;
+}
+
+/* State overlay (loading / login / error) */
+.overlay{
+  position:absolute;inset:0;z-index:25;
+  display:grid;place-items:center;padding:20px;
+  background:rgba(250,248,245,.94);
+}
+.box{
+  width:min(360px,100%);background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:22px;display:grid;gap:12px;
+  box-shadow:0 12px 32px rgba(24,27,32,.08);
+}
+.box b{font-size:15px}
+.box input{
+  border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:#faf9f6;
+}
+.box button{
+  border:0;border-radius:8px;padding:9px 12px;background:var(--accent);
+  color:#fff;font-weight:650;cursor:pointer;
+}
+.box .err{color:#b91c1c;font-size:12.5px}
+
+#tooltip{
+  position:fixed;z-index:99;pointer-events:none;display:none;
+  max-width:260px;padding:8px 11px;border-radius:9px;
+  background:rgba(24,27,32,.95);color:#fff;font-size:12px;line-height:1.45;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+}
+#tooltip small{display:block;color:#cbd5e1;font-size:11px;margin-top:2px}
+</style>
+</head>
+<body>
+
+<div id="app-shell-root"></div>
+
+<div class="toolbar" id="toolbar">
+  <div class="seg views" role="group" aria-label="نوع نمایش" id="viewBtns">
+    <button type="button" data-v="3d" aria-pressed="true" title="فضای سه‌بعدی قابل چرخش">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>
+      <span>سه‌بعدی</span>
+    </button>
+    <button type="button" data-v="2d" aria-pressed="false" title="گراف شبکه‌ای دوبعدی">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7.5l3 8M16 7.5l-3 8M8.5 6h7"/></svg>
+      <span>شبکه</span>
+    </button>
+    <button type="button" data-v="sankey" aria-pressed="false" title="نمودار جریان بین موضوعات و کدگذارها">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h4c4 0 4 6 8 6h4M4 12h16M4 18h4c4 0 4-6 8-6h4"/></svg>
+      <span>جریان</span>
+    </button>
+  </div>
+
+  <span class="tb-div" aria-hidden="true"></span>
+  <div class="seg coders" role="group" aria-label="کدگذارها" id="coderBtns"></div>
+  <span class="tb-div" aria-hidden="true"></span>
+
+  <div class="seg" role="group" aria-label="نحوهٔ نمایش رنگ و طرح" id="colorBtns">
+    <button type="button" data-m="both" aria-pressed="true" title="رنگ حوزهٔ موضوعی + طرح حلقهٔ کدگذار">ترکیبی</button>
+    <button type="button" data-m="cluster" aria-pressed="false" title="فقط رنگ حوزه‌های موضوعی">موضوعی</button>
+    <button type="button" data-m="pattern" aria-pressed="false" title="طیف خاکستری و الگوی هر کدگذار">کدگذار</button>
+  </div>
+
+  <div class="seg" role="group" aria-label="دامنهٔ کدها" id="scopeBtns">
+    <button type="button" data-s="all" aria-pressed="true" title="نمایش همهٔ کدها">همه</button>
+    <button type="button" data-s="core" aria-pressed="false" title="کدهای با حداقل ۲ استفاده">پرتکرار</button>
+  </div>
+
+  <span class="spacer"></span>
+  <input type="search" class="search" id="searchInput" placeholder="جست‌وجو…" aria-label="جست‌وجوی کد">
+  <button type="button" class="btn ic" id="spinBtn" aria-pressed="true" title="چرخش آرام خودکار" aria-label="چرخش آرام">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+  </button>
+  <button type="button" class="btn ic" id="resetBtn" title="بازنشانی نما" aria-label="بازنشانی نما">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
+  </button>
+</div>
+
+<div class="workspace" style="position:relative">
+  <div class="overlay" id="overlay"><div class="box"><b>در حال بارگذاری فضای کدها…</b></div></div>
+
+  <main class="stage" id="stage">
+    <canvas id="c3d"></canvas>
+    <div id="sankeyWrap">
+      <div class="sankey-mode" id="sankeyModeBtns">
+        <button type="button" data-sk="clusters" aria-pressed="true" title="جریان حوزه‌های موضوعی به کدگذارها">حوزه‌ها</button>
+        <button type="button" data-sk="codes" aria-pressed="false" title="جریان کدهای پرتکرار به کدگذارها">کدها</button>
+      </div>
+      <svg id="sankeySvg" role="img" aria-label="نمودار جریان بین موضوعات و کدگذارها"></svg>
+    </div>
+    <div id="graph2dWrap">
+      <svg id="graph2dSvg" role="img" aria-label="گراف دوبعدی ارتباط کدها"></svg>
+    </div>
+    <div class="legend-top" id="legendBox"></div>
+    <div class="corner-tools">
+      <button type="button" class="help-btn" id="helpBtn" aria-expanded="false" aria-label="راهنما" title="راهنما">؟</button>
+      <button type="button" class="sync-btn" id="syncBtn" title="هم‌گام‌سازی خودکار (هر ۳۰ ثانیه) — کلیک برای به‌روزرسانی فوری" aria-label="به‌روزرسانی خودکار">
+        <span class="sync-dot" aria-hidden="true"></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+          <path d="M16 16h5v5"/>
+        </svg>
+      </button>
+    </div>
+    <div class="help-pop" id="helpPop" role="dialog" aria-label="راهنمای فضای کدها"></div>
+    <div class="zoom-pad">
+      <button type="button" id="zIn" title="نزدیک‌تر" aria-label="نزدیک‌تر">+</button>
+      <button type="button" id="zOut" title="دورتر" aria-label="دورتر">−</button>
+      <button type="button" id="zReset" title="نمای کامل" aria-label="نمای کامل">⌖</button>
+    </div>
+  </main>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sheet-handle" id="sheetHandle" role="button" tabindex="0" aria-label="باز یا بسته کردن پنل جزئیات"><span class="sheet-grip"></span></div>
+    <div class="stabs" role="tablist">
+      <button type="button" role="tab" data-tab="insights" aria-selected="true">بینش‌ها</button>
+      <button type="button" role="tab" data-tab="detail" aria-selected="false">جزئیات</button>
+    </div>
+    <div class="sbody" id="sbody"></div>
+  </aside>
+</div>
+
+<div id="tooltip"></div>
+
+<script src="/code/app-shell/app-shell.js"></script>
+<script>
+SaintimentShell.mount('#app-shell-root', {
+  active: 'space',
+  codingSubnav: false
+});
+</script>
+<script>
+(() => {
+'use strict';
+
+const IS_80 = location.pathname.startsWith('/code-80');
+const API = IS_80 ? '/api/coding-80' : '/api/coding';
+
+/* ---- Final curated Pantone / Milanese architectural palette (unified across 3D / 2D / Sankey) ---- */
+const CLUSTER_COLORS = [
+  '#1F5E5B', // deep malachite spruce (Saintiment soul)
+  '#C86D51', // burnt coral clay (modern Milanese warmth)
+  '#3E5C8A', // dusk cobalt denim (effortless architectural blue)
+  '#8A5A7B', // smoked mulberry silk (unexpected chic mauve-plum)
+  '#5F7F52', // cardamom moss (refined botanical green)
+  '#CFA14A', // saffron brass (warm sculptural gold)
+  '#4D7C8A', // petrol glacier (cool misty slate-teal)
+  '#6B6560', // warm umber stone (limestone anchor)
+];
+const CODER_SHADES = {
+  1: { hi: '#4A505C', mid: '#23272E', lo: '#111317', ring: '#1C2026', swatch: 'linear-gradient(135deg,#4A505C,#111317)' },
+  2: { hi: '#949CA8', mid: '#5D6673', lo: '#3B424D', ring: '#4B5563', swatch: 'linear-gradient(135deg,#949CA8,#3B424D)' },
+  3: { hi: '#F8F7F4', mid: '#CFD4DC', lo: '#9DA4B0', ring: '#6E7784', swatch: 'linear-gradient(135deg,#F8F7F4,#9DA4B0)' },
+  4: { hi: '#5B9A97', mid: '#1F5E5B', lo: '#154543', ring: '#1F5E5B', swatch: 'linear-gradient(135deg,#5B9A97,#154543)' },
+};
+
+const STOP = new Set(['the','and','for','of','to','in','as','is','a','an','on','by','with','or','from','are','be','not','can','vs','more','than','into','must','its','own','has','via','that','this','در','به','از','و','که','این','با','برای','را','است','یا']);
+const TOPIC_DICT = [
+  [['judgment','judge','accountability','responsibility','ethical','human','قضاوت'], 'Human Judgment & Responsibility'],
+  [['prompt','language','word','communication','dialogue','پرامپت'], 'Language & Prompting'],
+  [['education','pedagogy','student','learn','teach','school','curriculum','literacy','آموزش'], 'Education & Design Literacy'],
+  [['embodied','haptic','physical','sketch','hand','craft','material','body','screen','تجر'], 'Embodied Craft & Materiality'],
+  [['deskilling','erosion','loss','atrophy','rely','reliance','passive','lazy','illusion','تضعیف'], 'Deskilling & Skill Erosion'],
+  [['production','draft','drafter','repetitive','routine','automate','speed','efficiency','تولید'], 'Routine Production to Thinking'],
+  [['hybrid','conductor','director','amplify','amplifier','augment','direct','collaborat','همکاری'], 'Human–AI Collaboration'],
+  [['tool','workflow','build','bim','software','epistemic','shift','ساخت'], 'Toolmaking & Epistemic Shift'],
+  [['creative','creativity','sameness','generic','original','style','authorship','owner','خلاقیت'], 'Creativity & Authorship'],
+  [['pressure','adopt','market','client','fear','job','replace','فشار'], 'Market Pressure & Adoption'],
+];
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const hexToRgb = h => { const v = parseInt(h.slice(1), 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+const rgba = (hex, a) => { const [r, g, b] = hexToRgb(hex); return `rgba(${r},${g},${b},${a})`; };
+
+const S = {
+  view: '3d',
+  sankeyMode: 'clusters',
+  colorMode: 'both',
+  scope: 'all',
+  search: '',
+  autoSpin: true,
+  tab: 'insights',
+  coders: new Set(),
+  selectedId: null,
+  activeCluster: null,
+  activePair: null,
+};
+
+const CAM = { yaw: 0.45, pitch: 0.28, targetYaw: 0.45, targetPitch: 0.28, dist: 1020, targetDist: 1020, velYaw: 0, velPitch: 0 };
+let G2D = { x: 0, y: 0, k: 0.92 };
+let RAW = null;
+let M = null;
+let CODER_NAMES = {};
+let TRI = [], TOK = [], SPAN_MAP = new Map(), POST_MAP = new Map();
+let lastSig = '', lastAt = 0, busy = false;
+let sankeyHover = null;
+
+const overlay = document.getElementById('overlay');
+const tooltip = document.getElementById('tooltip');
+
+/* ---- API & Auth ---- */
+async function api(path, opts) {
+  const r = await fetch(path, { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...opts });
+  if (r.status === 401) { const e = new Error('unauthorized'); e.status = 401; throw e; }
+  if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function showLogin(msg) {
+  overlay.style.display = 'grid';
+  overlay.innerHTML = `<form class="box" id="lf"><b>ورود تیم</b>
+    <input type="password" id="pw" placeholder="رمز تیم" autocomplete="current-password" required>
+    <button type="submit">ورود</button><div class="err" id="le">${esc(msg || '')}</div></form>`;
+  document.getElementById('lf').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await api(`${API}/login`, { method: 'POST', body: JSON.stringify({ password: document.getElementById('pw').value }) });
+      load();
+    } catch (err) {
+      document.getElementById('le').textContent = err.status === 401 ? 'رمز اشتباه است.' : 'خطا در اتصال: ' + err.message;
+    }
+  };
+}
+function showError(msg) {
+  overlay.style.display = 'grid';
+  overlay.innerHTML = `<div class="box"><b>داده‌ها بارگذاری نشد</b><div class="err">${esc(msg)}</div><button type="button" id="rt">تلاش دوباره</button></div>`;
+  document.getElementById('rt').onclick = load;
+}
+
+/* ---- Transform live export into sanitized graph structures (client-side only) ---- */
+function tokenize(str) {
+  return String(str || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(w => w.length >= 3 && !STOP.has(w));
+}
+function trigrams(str) {
+  const s = ' ' + String(str || '').toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  const m = new Map();
+  for (let i = 0; i <= s.length - 3; i++) { const g = s.slice(i, i + 3); m.set(g, (m.get(g) || 0) + 1); }
+  return m;
+}
+function cosMap(a, b) {
+  if (!a.size || !b.size) return 0;
+  let dot = 0, na = 0, nb = 0;
+  for (const [k, v] of a) { na += v * v; if (b.has(k)) dot += v * b.get(k); }
+  for (const v of b.values()) nb += v * v;
+  return dot / (Math.sqrt(na) * Math.sqrt(nb) || 1);
+}
+function jaccard(a, b) {
+  if (!a.size || !b.size) return 0;
+  let inter = 0;
+  for (const x of a) if (b.has(x)) inter++;
+  return inter / (a.size + b.size - inter);
+}
+
+function prepareRaw(d) {
+  const coders = (d.coders || []).map(c => ({ id: Number(c.id), name: c.name }));
+  CODER_NAMES = {};
+  for (const c of coders) CODER_NAMES[c.id] = c.name;
+
+  const codeLabelById = new Map();
+  for (const c of d.codes || []) codeLabelById.set(Number(c.id), String(c.label || '').trim());
+
+  const nodeMap = new Map();
+  const nodes = [];
+  const nodeSpans = new Map();
+
+  for (const h of d.highlights || []) {
+    const cid = Number(h.coder_id);
+    const label = codeLabelById.get(Number(h.code_id));
+    if (!label) continue;
+    const key = `${cid}\0${label}`;
+    if (!nodeMap.has(key)) {
+      const nid = nodes.length;
+      nodeMap.set(key, nid);
+      nodes.push({ id: nid, coder_id: cid, label, postsSet: new Set(), uses: 0, span_chars: 0 });
+      nodeSpans.set(nid, []);
+    }
+    const nid = nodeMap.get(key);
+    const nd = nodes[nid];
+    const sid = String(h.sample_id || '');
+    const pidx = Number(h.paragraph_idx ?? 0);
+    const s = Number(h.start_offset ?? 0);
+    const e = Number(h.end_offset ?? 0);
+    if (sid) nd.postsSet.add(sid);
+    nd.uses += 1;
+    nd.span_chars += Math.max(0, e - s);
+    nodeSpans.get(nid).push([sid, pidx, s, e]);
+  }
+
+  for (const nd of nodes) {
+    nd.posts = [...nd.postsSet].sort();
+    nd.post_count = nd.posts.length;
+    delete nd.postsSet;
+  }
+
+  // Span overlaps grouped by (sample_id, paragraph_idx)
+  const byPara = new Map();
+  for (const [nid, slist] of nodeSpans) {
+    for (const [sid, pidx, s, e] of slist) {
+      const pk = `${sid}\0${pidx}`;
+      if (!byPara.has(pk)) byPara.set(pk, []);
+      byPara.get(pk).push([nid, s, e, sid]);
+    }
+  }
+  const ovMap = new Map();
+  for (const items of byPara.values()) {
+    for (let i = 0; i < items.length; i++) {
+      const [ni, si, ei, sid] = items[i];
+      for (let j = i + 1; j < items.length; j++) {
+        const [nj, sj, ej] = items[j];
+        if (ni === nj) continue;
+        const ov = Math.min(ei, ej) - Math.max(si, sj);
+        if (ov > 0) {
+          const a = ni < nj ? ni : nj, b = ni < nj ? nj : ni;
+          const k = `${a}:${b}`;
+          if (!ovMap.has(k)) ovMap.set(k, { a, b, chars: 0, count: 0, posts: new Set() });
+          const rec = ovMap.get(k);
+          rec.chars += ov; rec.count += 1; rec.posts.add(sid);
+        }
+      }
+    }
+  }
+  SPAN_MAP = new Map();
+  for (const [k, rec] of ovMap) {
+    const ca = nodes[rec.a].span_chars, cb = nodes[rec.b].span_chars;
+    const minC = Math.max(1, Math.min(ca, cb));
+    const containment = Math.min(1, rec.chars / minC);
+    const dice = Math.min(1, (2 * rec.chars) / Math.max(1, ca + cb));
+    SPAN_MAP.set(k, { a: rec.a, b: rec.b, chars: rec.chars, count: rec.count, posts: [...rec.posts].sort(), score: 0.55 * containment + 0.45 * dice });
+  }
+
+  // Post co-occurrences
+  const byPost = new Map();
+  for (const nd of nodes) {
+    for (const p of nd.posts) {
+      if (!byPost.has(p)) byPost.set(p, []);
+      byPost.get(p).push(nd.id);
+    }
+  }
+  POST_MAP = new Map();
+  for (const [p, list] of byPost) {
+    const uniq = [...new Set(list)].sort((a, b) => a - b);
+    for (let i = 0; i < uniq.length; i++) {
+      for (let j = i + 1; j < uniq.length; j++) {
+        const k = `${uniq[i]}:${uniq[j]}`;
+        if (!POST_MAP.has(k)) POST_MAP.set(k, { a: uniq[i], b: uniq[j], posts: new Set() });
+        POST_MAP.get(k).posts.add(p);
+      }
+    }
+  }
+  for (const rec of POST_MAP.values()) {
+    const na = nodes[rec.a].post_count, nb = nodes[rec.b].post_count;
+    rec.score = (na && nb) ? rec.posts.size / Math.sqrt(na * nb) : 0;
+    rec.posts = [...rec.posts].sort();
+  }
+
+  TRI = nodes.map(n => trigrams(n.label));
+  TOK = nodes.map(n => new Set(tokenize(n.label)));
+
+  const activeCoders = coders.filter(c => nodes.some(n => n.coder_id === c.id));
+  if (!S.coders.size) {
+    for (const c of activeCoders) if (c.id !== 4) S.coders.add(c.id);
+    if (!S.coders.size && activeCoders[0]) S.coders.add(activeCoders[0].id);
+  }
+  RAW = { coders, activeCoders, nodes };
+  renderCoderButtons();
+}
+
+function renderCoderButtons() {
+  const box = document.getElementById('coderBtns');
+  box.innerHTML = RAW.coders.filter(c => RAW.nodes.some(n => n.coder_id === c.id)).map(c =>
+    `<button type="button" data-c="${c.id}" aria-pressed="${S.coders.has(c.id)}">${CoderStyle.mark(c.id)}${esc(c.name)}</button>`
+  ).join('');
+  box.querySelectorAll('button').forEach(btn => {
+    btn.onclick = () => {
+      const c = Number(btn.dataset.c);
+      if (S.coders.has(c)) { if (S.coders.size > 1) S.coders.delete(c); }
+      else S.coders.add(c);
+      btn.setAttribute('aria-pressed', String(S.coders.has(c)));
+      S.activeCluster = null; S.activePair = null;
+      buildModel();
+    };
+  });
+}
+
+function nameCluster(members, usedNames) {
+  const words = [];
+  for (const m of members) words.push(...tokenize(m.label));
+  const scored = [];
+  for (const [keys, faName] of TOPIC_DICT) {
+    let sc = 0;
+    for (const w of words) for (const k of keys) if (w.includes(k) || k.includes(w)) sc++;
+    if (sc > 0) scored.push([sc, faName]);
+  }
+  scored.sort((a, b) => b[0] - a[0]);
+  for (const [, faName] of scored) {
+    if (!usedNames.has(faName)) { usedNames.add(faName); return faName; }
+  }
+  const top = members.slice().sort((a, b) => b.uses - a.uses)[0];
+  return top ? top.label.slice(0, 28) : 'Cluster';
+}
+
+/* ---- Build 3D semantic layout & communities ---- */
+function buildModel() {
+  if (!RAW) return;
+  const minUses = S.scope === 'core' ? 2 : 1;
+  let nodes = RAW.nodes.filter(n => S.coders.has(n.coder_id) && n.uses >= minUses);
+  if (!nodes.length && S.scope === 'core') {
+    nodes = RAW.nodes.filter(n => S.coders.has(n.coder_id));
+  }
+  const n = nodes.length;
+  const Sim = Array.from({ length: n }, () => new Array(n).fill(0));
+  const pairs = [];
+
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const a = nodes[i], b = nodes[j];
+      const key = a.id < b.id ? `${a.id}:${b.id}` : `${b.id}:${a.id}`;
+      const sp = SPAN_MAP.get(key);
+      const po = POST_MAP.get(key);
+      const sSpan = sp ? sp.score : 0;
+      const sPost = po ? po.score : 0;
+      const sLex = 0.65 * cosMap(TRI[a.id], TRI[b.id]) + 0.35 * jaccard(TOK[a.id], TOK[b.id]);
+      const sim = Math.min(1, 0.58 * sSpan + 0.24 * sPost + 0.18 * sLex);
+      Sim[i][j] = Sim[j][i] = sim;
+      if (sp || sim >= 0.24) {
+        pairs.push({ i, j, sim, cross: a.coder_id !== b.coder_id, spanScore: sSpan, spanCount: sp ? sp.count : 0, spanPosts: sp ? sp.posts : [], sharedPosts: po ? po.posts : [] });
+      }
+    }
+  }
+
+  // Greedy modularity clustering
+  const comm = Array.from({ length: n }, (_, i) => i);
+  const W = Sim.map(row => row.map(v => v >= 0.16 ? v : 0));
+  const deg = W.map(r => r.reduce((x, y) => x + y, 0));
+  const m2 = deg.reduce((x, y) => x + y, 0) || 1;
+  for (let pass = 0; pass < 10; pass++) {
+    let changed = false;
+    for (let i = 0; i < n; i++) {
+      const ci = comm[i], ki = deg[i];
+      const nSum = new Map(), cDeg = new Map();
+      for (let j = 0; j < n; j++) {
+        cDeg.set(comm[j], (cDeg.get(comm[j]) || 0) + deg[j]);
+        if (i !== j && W[i][j] > 0) nSum.set(comm[j], (nSum.get(comm[j]) || 0) + W[i][j]);
+      }
+      let bestC = ci, bestGain = 0;
+      const inCi = nSum.get(ci) || 0, totCi = (cDeg.get(ci) || 0) - ki;
+      for (const [cj, inCj] of nSum) {
+        if (cj === ci) continue;
+        const g = (inCj - inCi) - (ki * ((cDeg.get(cj) || 0) - totCi)) / m2;
+        if (g > bestGain + 1e-6) { bestGain = g; bestC = cj; }
+      }
+      if (bestC !== ci) { comm[i] = bestC; changed = true; }
+    }
+    if (!changed) break;
+  }
+
+  const cCount = new Map();
+  for (const c of comm) cCount.set(c, (cCount.get(c) || 0) + 1);
+  const big = [...cCount.entries()].filter(([, cnt]) => cnt >= 3).sort((a, b) => b[1] - a[1]).slice(0, 7);
+  const remap = new Map();
+  big.forEach(([oldC], idx) => remap.set(oldC, idx));
+  const nodeCluster = comm.map(c => remap.has(c) ? remap.get(c) : -1);
+
+  const usedNames = new Set();
+  const clusters = big.map((_, cid) => {
+    const memberIndices = nodeCluster.map((c, i) => c === cid ? i : -1).filter(i => i >= 0);
+    const members = memberIndices.map(i => nodes[i]);
+    return { id: cid, name: nameCluster(members, usedNames), color: CLUSTER_COLORS[cid % CLUSTER_COLORS.length], memberIndices, members, coders: new Set(members.map(m => m.coder_id)).size };
+  });
+
+  // Deterministic 3D island initialization
+  const pos = [];
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  const cCenters = clusters.map((_, k) => {
+    const y = 1 - (k / Math.max(1, clusters.length - 1)) * 1.4 - 0.1;
+    const rad = Math.sqrt(Math.max(0.1, 1 - y * y));
+    const th = golden * k * 1.7;
+    return [Math.cos(th) * rad * 310, y * 235, Math.sin(th) * rad * 310];
+  });
+  for (let i = 0; i < n; i++) {
+    const cid = nodeCluster[i];
+    const base = cid >= 0 ? cCenters[cid] : [0, 0, 0];
+    const r = s => (Math.sin(s) * 43758.5453) % 1;
+    const spread = cid >= 0 ? 82 : 340;
+    pos.push([base[0] + (Math.abs(r(i * 12.98 + 1.1)) - 0.5) * spread, base[1] + (Math.abs(r(i * 78.23 + 2.3)) - 0.5) * spread, base[2] + (Math.abs(r(i * 39.42 + 3.7)) - 0.5) * spread]);
+  }
+
+  // 3D force refinement
+  const vel = Array.from({ length: n }, () => [0, 0, 0]);
+  for (let it = 0; it < 140; it++) {
+    const cool = 1 - it / 160;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        let dx = pos[j][0] - pos[i][0], dy = pos[j][1] - pos[i][1], dz = pos[j][2] - pos[i][2];
+        const d2 = dx * dx + dy * dy + dz * dz + 40;
+        const d = Math.sqrt(d2);
+        const rep = 9200 / d2;
+        dx /= d; dy /= d; dz /= d;
+        vel[i][0] -= dx * rep; vel[i][1] -= dy * rep; vel[i][2] -= dz * rep;
+        vel[j][0] += dx * rep; vel[j][1] += dy * rep; vel[j][2] += dz * rep;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const sim = Sim[i][j];
+        if (sim < 0.08) continue;
+        const dx = pos[j][0] - pos[i][0], dy = pos[j][1] - pos[i][1], dz = pos[j][2] - pos[i][2];
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+        const target = 275 * (1 - sim * 0.76);
+        const f = (d - target) * 0.025 * Math.pow(sim, 0.9);
+        vel[i][0] += (dx / d) * f; vel[i][1] += (dy / d) * f; vel[i][2] += (dz / d) * f;
+        vel[j][0] -= (dx / d) * f; vel[j][1] -= (dy / d) * f; vel[j][2] -= (dz / d) * f;
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const cid = nodeCluster[i];
+      if (cid >= 0) {
+        vel[i][0] += (cCenters[cid][0] - pos[i][0]) * 0.042;
+        vel[i][1] += (cCenters[cid][1] - pos[i][1]) * 0.042;
+        vel[i][2] += (cCenters[cid][2] - pos[i][2]) * 0.042;
+      } else {
+        vel[i][0] -= pos[i][0] * 0.006; vel[i][1] -= pos[i][1] * 0.006; vel[i][2] -= pos[i][2] * 0.006;
+      }
+      pos[i][0] += vel[i][0] * 0.18 * cool; pos[i][1] += vel[i][1] * 0.18 * cool; pos[i][2] += vel[i][2] * 0.18 * cool;
+      vel[i][0] *= 0.65; vel[i][1] *= 0.65; vel[i][2] *= 0.65;
+    }
+  }
+  for (let pass = 0; pass < 24; pass++) {
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const dx = pos[j][0] - pos[i][0], dy = pos[j][1] - pos[i][1], dz = pos[j][2] - pos[i][2];
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 0.01;
+        const minD = nodeRadius(nodes[i]) + nodeRadius(nodes[j]) + 34;
+        if (d < minD) {
+          const push = (minD - d) * 0.25;
+          pos[i][0] -= (dx / d) * push; pos[i][1] -= (dy / d) * push; pos[i][2] -= (dz / d) * push;
+          pos[j][0] += (dx / d) * push; pos[j][1] += (dy / d) * push; pos[j][2] += (dz / d) * push;
+        }
+      }
+    }
+  }
+  if (n) {
+    let mx = 0, my = 0, mz = 0;
+    for (const p of pos) { mx += p[0]; my += p[1]; mz += p[2]; }
+    mx /= n; my /= n; mz /= n;
+    for (const p of pos) { p[0] -= mx; p[1] -= my; p[2] -= mz; }
+  }
+
+  const topAgreements = pairs.filter(p => p.cross && p.spanCount > 0).sort((a, b) => (b.spanCount - a.spanCount) || (b.spanScore - a.spanScore)).slice(0, 8);
+  const edges = pairs.filter(p => p.cross && (p.spanCount >= 2 || p.spanScore >= 0.45)).sort((a, b) => b.spanScore - a.spanScore).slice(0, 55);
+  const idxById = new Map(nodes.map((nd, i) => [nd.id, i]));
+  if (S.selectedId !== null && !idxById.has(S.selectedId)) S.selectedId = null;
+
+  M = { nodes, idxById, pos, pairs, edges, topAgreements, clusters, nodeCluster };
+  renderLegend();
+  renderSidebar();
+  if (S.view === 'sankey') renderSankey();
+  if (S.view === '2d') render2DGraph();
+}
+
+const nodeRadius = nd => Math.max(6, Math.min(18, 5 + Math.sqrt(nd.uses) * 3.1));
+function nodeColor(i) {
+  if (S.colorMode === 'pattern') return '#f8fafc';
+  const cid = M.nodeCluster[i];
+  return cid >= 0 ? M.clusters[cid].color : '#94a3b8';
+}
+
+/* ---- Drawing helpers ---- */
+function roundRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
+/* ---- Sculpted internal coder textures (maximum far-away contrast: solid vs 0° dashes vs -55° waves!) ---- */
+function drawCoderSphereTexture(ctx, sx, sy, rad, coderId, col, isPatternOnly) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sx, sy, rad, 0, Math.PI * 2);
+  ctx.clip();
+
+  // 1) Base pigment (cluster color, or refined monochrome shade in pattern mode)
+  if (isPatternOnly) {
+    const sh = CODER_SHADES[coderId] || CODER_SHADES[2];
+    const bg = ctx.createRadialGradient(sx - rad * 0.28, sy - rad * 0.3, rad * 0.08, sx, sy, rad);
+    bg.addColorStop(0, sh.hi); bg.addColorStop(0.5, sh.mid); bg.addColorStop(1, sh.lo);
+    ctx.fillStyle = bg;
+    ctx.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
+  } else {
+    ctx.fillStyle = col;
+    ctx.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
+  }
+
+  // 2) Distinct sculptural craft pattern inside the sphere
+  if (coderId === 1) {
+    // مرتضی: pure lacquered uninterrupted solid orb
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = Math.max(0.7, rad * 0.045);
+    ctx.beginPath();
+    ctx.arc(sx, sy, rad * 0.72, -Math.PI * 0.85, -Math.PI * 0.25);
+    ctx.stroke();
+  } else if (coderId === 2) {
+    // ایمان: ONLY 2 crisp, bold horizontal (0°) dashed bars — unmistakable even on 7px spheres!
+    const lw = Math.max(2.0, Math.min(4.0, rad * 0.22));
+    const dash = Math.max(3.8, rad * 0.56);
+    const gap = Math.max(3.0, rad * 0.44);
+    const rows = [
+      { y: -0.32, off: 0 },
+      { y:  0.32, off: (dash + gap) * 0.48 },
+    ];
+    ctx.lineCap = 'round';
+    for (const row of rows) {
+      const yy = sy + row.y * rad;
+      const curve = row.y * rad * 0.14;
+      ctx.setLineDash([dash, gap]);
+      ctx.lineDashOffset = row.off;
+      // Micro recessed shadow
+      ctx.strokeStyle = 'rgba(0,0,0,0.26)';
+      ctx.lineWidth = lw + 1.2;
+      ctx.beginPath();
+      ctx.moveTo(sx - rad * 1.15, yy + 0.8);
+      ctx.quadraticCurveTo(sx, yy + curve + 0.8, sx + rad * 1.15, yy + 0.8);
+      ctx.stroke();
+      // Crisp luminous ivory capsule dash
+      ctx.strokeStyle = 'rgba(255,253,249,0.92)';
+      ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(sx - rad * 1.15, yy);
+      ctx.quadraticCurveTo(sx, yy + curve, sx + rad * 1.15, yy);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  } else if (coderId === 3) {
+    // کاوه: steep -55° diagonal Murano-glass sculpted wave bands (3 clean bold crests — never muddy from afar!)
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(-0.96); // -55° steep angle = maximum separation from Iman's 0° horizontal dashes!
+    const bandSpacing = Math.max(5.2, rad * 0.54);
+    const amp = Math.max(2.2, rad * 0.25);
+    const drawWave = (yOff, lw, color, freq) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      const steps = 28;
+      for (let k = 0; k <= steps; k++) {
+        const t = k / steps;
+        const x = -rad * 1.45 + t * rad * 2.9;
+        const wy = yOff + Math.sin(t * Math.PI * freq) * amp;
+        if (k === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    };
+    for (const yBase of [-bandSpacing, 0, bandSpacing]) {
+      drawWave(yBase + bandSpacing * 0.26, bandSpacing * 0.34, 'rgba(0,0,0,0.24)', 3.2);
+      drawWave(yBase, bandSpacing * 0.34, 'rgba(255,253,249,0.36)', 3.2);
+      drawWave(yBase - bandSpacing * 0.06, Math.max(1.0, rad * 0.09), 'rgba(255,253,249,0.92)', 3.2);
+    }
+    ctx.restore();
+  } else {
+    // مثلث: clean architectural diamond lattice
+    const step = Math.max(4.8, rad * 0.44);
+    ctx.strokeStyle = 'rgba(255,253,249,0.68)';
+    ctx.lineWidth = Math.max(0.85, rad * 0.07);
+    for (let d = -rad * 2; d <= rad * 2; d += step) {
+      ctx.beginPath(); ctx.moveTo(sx + d, sy - rad); ctx.lineTo(sx + d - rad, sy + rad); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(sx + d, sy - rad); ctx.lineTo(sx + d + rad, sy + rad); ctx.stroke();
+    }
+  }
+
+  // 3) Soft porcelain spherical lighting + micro-bevel rim
+  const light = ctx.createRadialGradient(sx - rad * 0.34, sy - rad * 0.36, rad * 0.05, sx, sy, rad);
+  light.addColorStop(0, 'rgba(255,255,255,0.34)');
+  light.addColorStop(0.30, 'rgba(255,255,255,0.02)');
+  light.addColorStop(0.76, 'rgba(0,0,0,0.05)');
+  light.addColorStop(1, 'rgba(0,0,0,0.26)');
+  ctx.fillStyle = light;
+  ctx.fillRect(sx - rad, sy - rad, rad * 2, rad * 2);
+
+  ctx.strokeStyle = 'rgba(255,255,255,0.26)';
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.arc(sx, sy, Math.max(1, rad - 0.5), 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawCoderUnderline(ctx, cx, y, width, coderId) {
+  const x1 = cx - width / 2, x2 = cx + width / 2;
+  ctx.save(); ctx.beginPath();
+  if (coderId === 1) { ctx.strokeStyle = '#181b20'; ctx.lineWidth = 2; ctx.moveTo(x1, y); ctx.lineTo(x2, y); }
+  else if (coderId === 2) { ctx.strokeStyle = '#3f4653'; ctx.lineWidth = 1.8; ctx.setLineDash([4, 3]); ctx.moveTo(x1, y); ctx.lineTo(x2, y); }
+  else if (coderId === 3) {
+    ctx.strokeStyle = '#6b7280'; ctx.lineWidth = 1.4;
+    for (let x = x1; x <= x2; x += 2) { const yy = y + Math.sin((x - x1) * 0.7) * 1.4; if (x === x1) ctx.moveTo(x, yy); else ctx.lineTo(x, yy); }
+  } else { ctx.strokeStyle = '#1F5E5B'; ctx.lineWidth = 2; ctx.moveTo(x1, y); ctx.lineTo(x2, y); }
+  ctx.stroke(); ctx.restore();
+}
+
+/* ---- 3D Render Loop ---- */
+const canvas = document.getElementById('c3d');
+const ctx = canvas.getContext('2d');
+let W = 800, H = 600, DPR = 1, projected = [], hoverIdx = null, dragging = false, moved = false, lastX = 0, lastY = 0;
+
+function resize() {
+  const rect = document.getElementById('stage').getBoundingClientRect();
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = Math.max(100, rect.width); H = Math.max(100, rect.height);
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+}
+if (window.ResizeObserver) new ResizeObserver(() => { resize(); if (S.view === 'sankey') renderSankey(); if (S.view === '2d') render2DGraph(); }).observe(document.getElementById('stage'));
+window.addEventListener('resize', resize);
+resize();
+
+function projectPoint([x, y, z]) {
+  const cy = Math.cos(CAM.yaw), sy = Math.sin(CAM.yaw), cp = Math.cos(CAM.pitch), sp = Math.sin(CAM.pitch);
+  const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+  const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp;
+  const minDim = Math.min(W, H);
+  const mobBoost = minDim < 520 ? Math.max(0.56, minDim / 640) : 1;
+  const fov = 720 * mobBoost;
+  const scale = fov / Math.max(120, 720 + z2 + CAM.dist - 500);
+  const centerY = minDim < 520 ? H / 2 + 18 : H / 2;
+  return { sx: W / 2 + x1 * scale, sy: centerY + y2 * scale, z: z2, scale };
+}
+function focusOnIndices(indices) {
+  if (!indices.length || !M) return;
+  let cx = 0, cy = 0, cz = 0;
+  for (const i of indices) { cx += M.pos[i][0]; cy += M.pos[i][1]; cz += M.pos[i][2]; }
+  cx /= indices.length; cy /= indices.length; cz /= indices.length;
+  CAM.targetYaw = Math.atan2(cx, -cz || 0.001) + 0.25;
+  CAM.targetPitch = Math.max(-0.9, Math.min(0.9, Math.atan2(cy, Math.hypot(cx, cz) || 1) * 0.55));
+  CAM.targetDist = Math.max(540, Math.min(920, 700));
+  S.autoSpin = false;
+  document.getElementById('spinBtn').setAttribute('aria-pressed', 'false');
+}
+
+function drawFrame() {
+  if (M && S.view === '3d') {
+    if (S.autoSpin && !dragging) CAM.targetYaw += 0.002;
+    CAM.yaw += (CAM.targetYaw - CAM.yaw) * 0.08 + CAM.velYaw;
+    CAM.pitch += (CAM.targetPitch - CAM.pitch) * 0.08 + CAM.velPitch;
+    CAM.pitch = Math.max(-1.25, Math.min(1.25, CAM.pitch));
+    CAM.dist += (CAM.targetDist - CAM.dist) * 0.1;
+    CAM.velYaw *= 0.88; CAM.velPitch *= 0.88;
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    // Architectural polar floor rings
+    ctx.save();
+    for (const [rFloor, al] of [[240, 0.045], [370, 0.06], [490, 0.035]]) {
+      ctx.strokeStyle = `rgba(24,27,32,${al})`;
+      ctx.lineWidth = rFloor === 370 ? 1.1 : 0.8;
+      ctx.setLineDash(rFloor === 490 ? [4, 6] : []);
+      ctx.beginPath();
+      for (let k = 0; k <= 72; k++) {
+        const a = (k / 72) * Math.PI * 2;
+        const p = projectPoint([Math.cos(a) * rFloor, 265, Math.sin(a) * rFloor]);
+        if (k === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+      }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]); ctx.restore();
+
+    projected = M.nodes.map((nd, i) => ({ i, nd, ...projectPoint(M.pos[i]), r: nodeRadius(nd) }));
+    const q = S.search.trim().toLowerCase();
+    const selIdx = S.selectedId !== null ? M.idxById.get(S.selectedId) : undefined;
+    const focusSet = new Set();
+    let hasFocus = false;
+    if (S.activePair) {
+      hasFocus = true;
+      const ia = M.idxById.get(S.activePair[0]), ib = M.idxById.get(S.activePair[1]);
+      if (ia !== undefined) focusSet.add(ia); if (ib !== undefined) focusSet.add(ib);
+    } else if (selIdx !== undefined) {
+      hasFocus = true; focusSet.add(selIdx);
+      for (const e of M.pairs) {
+        if (e.i === selIdx && (e.spanCount > 0 || e.sim >= 0.28)) focusSet.add(e.j);
+        if (e.j === selIdx && (e.spanCount > 0 || e.sim >= 0.28)) focusSet.add(e.i);
+      }
+    } else if (S.activeCluster !== null) {
+      hasFocus = true; M.nodeCluster.forEach((c, i) => { if (c === S.activeCluster) focusSet.add(i); });
+    } else if (q) {
+      hasFocus = true; M.nodes.forEach((nd, i) => { if (nd.label.toLowerCase().includes(q)) focusSet.add(i); });
+    }
+
+    const clusterAnchors = [];
+    if (S.colorMode === 'cluster' || S.colorMode === 'both') {
+      for (const cl of M.clusters) {
+        if (!cl.memberIndices.length) continue;
+        let cx = 0, cy = 0, cz = 0, minY = Infinity;
+        for (const i of cl.memberIndices) { cx += M.pos[i][0]; cy += M.pos[i][1]; cz += M.pos[i][2]; if (M.pos[i][1] < minY) minY = M.pos[i][1]; }
+        cx /= cl.memberIndices.length; cy /= cl.memberIndices.length; cz /= cl.memberIndices.length;
+        const p = projectPoint([cx, cy, cz]), rad = 128 * p.scale, dim = hasFocus && S.activeCluster !== cl.id ? 0.18 : 1;
+        const g = ctx.createRadialGradient(p.sx, p.sy, 4, p.sx, p.sy, rad);
+        g.addColorStop(0, rgba(cl.color, 0.11 * dim)); g.addColorStop(0.65, rgba(cl.color, 0.035 * dim)); g.addColorStop(1, rgba(cl.color, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill();
+        clusterAnchors.push({ cl, p: projectPoint([cx, minY - 38, cz]), dim });
+      }
+    }
+
+    for (const e of M.edges) {
+      const a = projected[e.i], b = projected[e.j];
+      const active = hasFocus && focusSet.has(e.i) && focusSet.has(e.j);
+      const isStrong = e.spanCount >= 2;
+      const alpha = hasFocus ? (active ? 0.88 : 0.035) : (isStrong ? 0.56 : 0.24);
+      const col = active ? '#1F5E5B' : (isStrong ? '#1F5E5B' : '#64748b');
+      ctx.save();
+      if (S.colorMode !== 'pattern' && (isStrong || active)) {
+        const lg = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
+        lg.addColorStop(0, rgba(nodeColor(e.i), alpha)); lg.addColorStop(1, rgba(nodeColor(e.j), alpha));
+        ctx.strokeStyle = lg;
+      } else { ctx.strokeStyle = rgba(col, alpha); }
+      ctx.lineWidth = active ? Math.max(2.2, 1.4 + e.spanCount * 0.5) : (isStrong ? 1.75 : 1.0);
+      if (!isStrong && !active) ctx.setLineDash([3, 5]);
+      const mx = (a.sx + b.sx) / 2, my = (a.sy + b.sy) / 2 - 20 * Math.min(a.scale, b.scale);
+      ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.quadraticCurveTo(mx, my, b.sx, b.sy); ctx.stroke();
+      ctx.restore();
+      if (active && e.spanCount > 0) {
+        const bx = (a.sx + 2 * mx + b.sx) / 4, by = (a.sy + 2 * my + b.sy) / 4;
+        ctx.save(); ctx.fillStyle = '#1F5E5B'; ctx.beginPath(); ctx.arc(bx, by, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '700 9.5px "Estedad",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(fa(e.spanCount), bx, by + 0.5); ctx.restore();
+      }
+    }
+
+    const sorted = projected.slice().sort((a, b) => b.z - a.z);
+    for (const p of sorted) {
+      const col = nodeColor(p.i), rad = Math.max(4, p.r * p.scale);
+      const isFocused = !hasFocus || focusSet.has(p.i);
+      const depthAlpha = Math.max(0.38, Math.min(1, 0.96 - (p.z + 180) / 1100));
+      ctx.save(); ctx.globalAlpha = isFocused ? depthAlpha : 0.13;
+      if (hoverIdx === p.i || selIdx === p.i) {
+        ctx.strokeStyle = S.colorMode === 'pattern' ? '#1C2026' : col; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, rad + 6, 0, Math.PI * 2); ctx.stroke();
+      }
+      const useTexture = S.colorMode === 'both' || S.colorMode === 'pattern';
+      if (useTexture) {
+        if (p.scale > 0.82) {
+          ctx.save();
+          ctx.shadowColor = S.colorMode === 'pattern' ? 'rgba(24,27,32,0.22)' : rgba(col, 0.28);
+          ctx.shadowBlur = 12 * p.scale; ctx.shadowOffsetY = 3;
+          ctx.fillStyle = S.colorMode === 'pattern' ? '#6b7280' : col;
+          ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+        drawCoderSphereTexture(ctx, p.sx, p.sy, rad, p.nd.coder_id, col, S.colorMode === 'pattern');
+        ctx.strokeStyle = 'rgba(255,255,255,0.72)'; ctx.lineWidth = 1.05;
+        ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        const g = ctx.createRadialGradient(p.sx - rad * 0.32, p.sy - rad * 0.34, rad * 0.08, p.sx, p.sy, rad);
+        g.addColorStop(0, rgba('#ffffff', 0.88)); g.addColorStop(0.24, rgba(col, 0.82)); g.addColorStop(1, col);
+        if (p.scale > 0.85) {
+          ctx.save(); ctx.shadowColor = rgba(col, 0.24); ctx.shadowBlur = 12 * p.scale; ctx.shadowOffsetY = 3;
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        } else {
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.sx, p.sy, rad, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const placed = [];
+    if (clusterAnchors.length && !S.activePair && selIdx === undefined) {
+      ctx.font = '700 11.5px "Estedad",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      for (const { cl, p, dim } of clusterAnchors) {
+        if (S.activeCluster !== null && S.activeCluster !== cl.id) continue;
+        const tw = ctx.measureText(cl.name).width + 18, th = 22, bx = p.sx - tw / 2, by = p.sy - th / 2;
+        ctx.save(); ctx.globalAlpha = Math.max(0.45, Math.min(0.96, dim));
+        roundRect(ctx, bx, by, tw, th, 11);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.fill();
+        ctx.strokeStyle = rgba(cl.color, 0.48); ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = cl.color; ctx.fillText(cl.name, p.sx, p.sy + 0.5); ctx.restore();
+        placed.push({ x1: bx - 4, x2: bx + tw + 4, y1: by - 4, y2: by + th + 4 });
+      }
+    }
+
+    const labelCandidates = sorted.slice().reverse().filter(p => p.i === hoverIdx || p.i === selIdx || (hasFocus && focusSet.has(p.i)) || p.nd.uses >= 4 || p.scale > 1.02);
+    ctx.font = '600 11px "Estedad",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (const p of labelCandidates) {
+      const isHot = p.i === hoverIdx || p.i === selIdx;
+      if (hasFocus && !focusSet.has(p.i)) continue;
+      const text = p.nd.label.length > (isHot ? 36 : 24) ? p.nd.label.slice(0, isHot ? 35 : 23) + '…' : p.nd.label;
+      const tw = ctx.measureText(text).width + 12, th = 19, lx = p.sx, ly = p.sy - Math.max(6, p.r * p.scale) - 16;
+      const box = { x1: lx - tw / 2 - 2, x2: lx + tw / 2 + 2, y1: ly - th / 2 - 2, y2: ly + th / 2 + 4 };
+      const force = isHot || (S.activePair && focusSet.has(p.i));
+      if (!force && placed.some(b => !(box.x2 < b.x1 || box.x1 > b.x2 || box.y2 < b.y1 || box.y1 > b.y2))) continue;
+      placed.push(box);
+      ctx.save(); roundRect(ctx, lx - tw / 2, ly - th / 2, tw, th, 6);
+      ctx.fillStyle = isHot ? '#ffffff' : 'rgba(255,255,255,0.88)'; ctx.fill();
+      ctx.strokeStyle = isHot ? '#1F5E5B' : 'rgba(24,27,32,0.12)'; ctx.lineWidth = isHot ? 1.4 : 0.9; ctx.stroke();
+      ctx.fillStyle = isHot ? '#1F5E5B' : '#181b20'; ctx.fillText(text, lx, ly + 0.5);
+      if ((S.colorMode === 'both' || S.colorMode === 'pattern') && (isHot || (hasFocus && focusSet.has(p.i)))) drawCoderUnderline(ctx, lx, ly + th / 2 + 2.5, Math.min(tw - 8, 86), p.nd.coder_id);
+      ctx.restore();
+    }
+  }
+  requestAnimationFrame(drawFrame);
+}
+requestAnimationFrame(drawFrame);
+
+/* ---- 3D Input ---- */
+function pickNode(cx, cy) {
+  const rect = canvas.getBoundingClientRect(), x = cx - rect.left, y = cy - rect.top;
+  let best = null, bestZ = Infinity;
+  for (const p of projected) {
+    if (Math.hypot(x - p.sx, y - p.sy) <= Math.max(10, p.r * p.scale + 4) && p.z < bestZ) { best = p; bestZ = p.z; }
+  }
+  return best;
+}
+canvas.addEventListener('pointerdown', ev => { dragging = true; moved = false; lastX = ev.clientX; lastY = ev.clientY; document.getElementById('stage').classList.add('grabbing'); });
+window.addEventListener('pointermove', ev => {
+  if (dragging && S.view === '3d') {
+    const dx = ev.clientX - lastX, dy = ev.clientY - lastY;
+    if (Math.hypot(dx, dy) > 2) moved = true;
+    CAM.targetYaw -= dx * 0.007; CAM.targetPitch += dy * 0.006;
+    CAM.velYaw = -dx * 0.0005; CAM.velPitch = dy * 0.0005;
+    lastX = ev.clientX; lastY = ev.clientY;
+    if (moved) tooltip.style.display = 'none';
+    return;
+  }
+  if (S.view !== '3d' || !M) return;
+  const hit = pickNode(ev.clientX, ev.clientY);
+  hoverIdx = hit ? hit.i : null;
+  canvas.style.cursor = hit ? 'pointer' : 'grab';
+  if (hit) {
+    const cid = M.nodeCluster[hit.i];
+    tooltip.innerHTML = `<div style="font-weight:700;direction:auto">${esc(hit.nd.label)}</div><small>${esc(CODER_NAMES[hit.nd.coder_id] || '')} · ${fa(hit.nd.post_count)} پست · ${esc(cid >= 0 ? M.clusters[cid].name : 'کد مستقل')}</small>`;
+    tooltip.style.display = 'block';
+    tooltip.style.left = Math.min(window.innerWidth - 270, ev.clientX + 14) + 'px';
+    tooltip.style.top = Math.max(12, ev.clientY - 48) + 'px';
+  } else tooltip.style.display = 'none';
+});
+window.addEventListener('pointerup', ev => {
+  if (!dragging) return;
+  dragging = false; document.getElementById('stage').classList.remove('grabbing');
+  if (!moved && S.view === '3d' && M) {
+    const hit = pickNode(ev.clientX, ev.clientY);
+    if (hit) {
+      S.selectedId = hit.nd.id; S.activeCluster = null; S.activePair = null; S.tab = 'detail'; syncTabs(); focusOnIndices([hit.i]);
+      if (isMobile()) setSheetOpen(true);
+    } else {
+      S.selectedId = null; S.activeCluster = null; S.activePair = null;
+      if (isMobile()) setSheetOpen(false);
+    }
+    renderLegend(); renderSidebar();
+  }
+});
+canvas.addEventListener('wheel', ev => { ev.preventDefault(); CAM.targetDist = Math.max(420, Math.min(1450, CAM.targetDist + ev.deltaY * 0.6)); }, { passive: false });
+
+/* ---- Sankey Flow View ---- */
+function renderSankey() {
+  if (!M) return;
+  const wrap = document.getElementById('sankeyWrap'), svg = document.getElementById('sankeySvg');
+  const rect = wrap.getBoundingClientRect(), sw = Math.max(520, rect.width || 800), sh = Math.max(380, rect.height || 560);
+  svg.setAttribute('viewBox', `0 0 ${sw} ${sh}`);
+  const activeCoders = RAW.coders.map(c => c.id).filter(c => S.coders.has(c));
+  const leftItems = [], rawLinks = [];
+  if (S.sankeyMode === 'clusters') {
+    M.clusters.forEach(cl => {
+      const total = cl.members.reduce((a, m) => a + m.uses, 0);
+      leftItems.push({ key: 'cl:' + cl.id, label: cl.name, color: cl.color, value: total, clusterId: cl.id });
+      const byC = {};
+      for (const m of cl.members) byC[m.coder_id] = (byC[m.coder_id] || 0) + m.uses;
+      for (const cid of activeCoders) if (byC[cid]) rawLinks.push({ from: 'cl:' + cl.id, to: 'c:' + cid, value: byC[cid], color: cl.color, label: cl.name, coderId: cid });
+    });
+  } else {
+    const maxCh = sw < 560 ? 22 : 34;
+    M.nodes.slice().sort((a, b) => b.uses - a.uses).slice(0, 18).forEach(nd => {
+      const idx = M.idxById.get(nd.id), cid = M.nodeCluster[idx], col = cid >= 0 ? M.clusters[cid].color : '#94a3b8';
+      leftItems.push({ key: 'nd:' + nd.id, label: nd.label.length > maxCh ? nd.label.slice(0, maxCh - 1) + '…' : nd.label, color: col, value: nd.uses, nodeId: nd.id });
+      rawLinks.push({ from: 'nd:' + nd.id, to: 'c:' + nd.coder_id, value: nd.uses, color: col, label: nd.label, coderId: nd.coder_id });
+    });
+  }
+  const rightTotals = {};
+  for (const cid of activeCoders) rightTotals[cid] = 0;
+  for (const lk of rawLinks) rightTotals[lk.coderId] = (rightTotals[lk.coderId] || 0) + lk.value;
+  const rightItems = activeCoders.filter(cid => rightTotals[cid] > 0).map(cid => ({ key: 'c:' + cid, coderId: cid, label: CODER_NAMES[cid] || '', color: CODER_SHADES[cid]?.mid || '#475569', value: rightTotals[cid] }));
+  if (!leftItems.length || !rightItems.length) { svg.style.height = '100%'; svg.setAttribute('viewBox', `0 0 ${sw} ${sh}`); svg.innerHTML = `<text x="${sw / 2}" y="${sh / 2}" text-anchor="middle" fill="#8b919c" font-size="13">داده‌ای برای نمایش جریان وجود ندارد</text>`; return; }
+
+  const isNarrow = sw < 560;
+  const padTop = isNarrow ? 58 : 66, padBottom = 32, barW = isNarrow ? 12 : 16;
+  const leftX = isNarrow ? Math.round(sw * 0.44) : Math.max(225, Math.min(295, Math.round(sw * 0.34)));
+  const rightX = isNarrow ? sw - 96 : sw - 148;
+  svg.style.direction = 'ltr';
+  const minRowL = S.sankeyMode === 'clusters' ? 30 : 22;
+  const gapL = S.sankeyMode === 'clusters' ? 14 : 10;
+  const gapR = 22;
+  const sumL = Math.max(1, leftItems.reduce((a, x) => a + x.value, 0)), sumR = Math.max(1, rightItems.reduce((a, x) => a + x.value, 0));
+
+  // Ensure every single label has clean vertical room — expand SVG height & scroll if needed (zero collisions!)
+  const minNeededH = padTop + padBottom + leftItems.length * minRowL + Math.max(0, leftItems.length - 1) * gapL;
+  const drawH = Math.max(sh, minNeededH);
+  svg.setAttribute('viewBox', `0 0 ${sw} ${drawH}`);
+  svg.style.height = drawH > sh ? `${drawH}px` : '100%';
+
+  const availH = Math.max(220, drawH - padTop - padBottom);
+  const rawScale = Math.min((availH - gapL * Math.max(0, leftItems.length - 1)) / sumL, (availH - gapR * Math.max(0, rightItems.length - 1)) / sumR);
+  // Compute left heights with guaranteed floor minRowL, then normalize right heights proportionally
+  const lHeights = leftItems.map(it => Math.max(minRowL, it.value * rawScale));
+  const totalLH = lHeights.reduce((a, b) => a + b, 0) + gapL * Math.max(0, leftItems.length - 1);
+  const rHeights = rightItems.map(it => Math.max(40, (it.value / sumR) * Math.max(140, totalLH - gapR * Math.max(0, rightItems.length - 1))));
+  const totalRH = rHeights.reduce((a, b) => a + b, 0) + gapR * Math.max(0, rightItems.length - 1);
+  const maxBlockH = Math.max(totalLH, totalRH);
+  const finalH = Math.max(sh, padTop + padBottom + maxBlockH);
+  if (finalH > drawH) {
+    svg.setAttribute('viewBox', `0 0 ${sw} ${finalH}`);
+    svg.style.height = `${finalH}px`;
+  }
+  const lPos = new Map(), rPos = new Map();
+  let y = padTop + (Math.max(availH, maxBlockH) - totalLH) / 2;
+  leftItems.forEach((it, idx) => { const h = lHeights[idx]; lPos.set(it.key, { ...it, x: leftX, y, h, offset: 0 }); y += h + gapL; });
+  y = padTop + (Math.max(availH, maxBlockH) - totalRH) / 2;
+  rightItems.forEach((it, idx) => { const h = rHeights[idx]; rPos.set(it.key, { ...it, x: rightX, y, h, offset: 0 }); y += h + gapR; });
+
+  // Flow totals per item so stacked ribbons fill each bar cleanly
+  const lSum = {}, rSum = {};
+  for (const lk of rawLinks) { lSum[lk.from] = (lSum[lk.from] || 0) + lk.value; rSum[lk.to] = (rSum[lk.to] || 0) + lk.value; }
+
+  const sortedLinks = rawLinks.slice().sort((a, b) => (lPos.get(a.from).y - lPos.get(b.from).y) || (rPos.get(a.to).y - rPos.get(b.to).y));
+  // Shared SVG pattern overlays for Sankey ribbons (unifying 3D sphere textures with Flow view!)
+  const defs = [
+    // ایمان (2): crisp horizontal 0° dashed stripes
+    `<pattern id="skPat2" width="16" height="8" patternUnits="userSpaceOnUse">
+      <line x1="2" y1="4" x2="10" y2="4" stroke="#FFFDF9" stroke-opacity="0.58" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="2" y1="5.1" x2="10" y2="5.1" stroke="#000000" stroke-opacity="0.14" stroke-width="0.7" stroke-linecap="round"/>
+    </pattern>`,
+    // کاوه (3): steep -55° diagonal flowing wave pattern
+    `<pattern id="skPat3" width="14" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-55)">
+      <path d="M0 5 Q3.5 1.5 7 5 T14 5" fill="none" stroke="#FFFDF9" stroke-opacity="0.62" stroke-width="1.25" stroke-linecap="round"/>
+      <path d="M0 6.2 Q3.5 2.7 7 6.2 T14 6.2" fill="none" stroke="#000000" stroke-opacity="0.14" stroke-width="0.7" stroke-linecap="round"/>
+    </pattern>`,
+    // مثلث (4): delicate architectural diamond lattice
+    `<pattern id="skPat4" width="8" height="8" patternUnits="userSpaceOnUse">
+      <path d="M0 4 L4 0 L8 4 L4 8 Z" fill="none" stroke="#FFFDF9" stroke-opacity="0.45" stroke-width="0.8"/>
+    </pattern>`,
+  ];
+  const ribbonEls = [];
+  sortedLinks.forEach((lk, idx) => {
+    const L = lPos.get(lk.from), R = rPos.get(lk.to);
+    if (!L || !R) return;
+    const hL = (lk.value / (lSum[lk.from] || 1)) * L.h;
+    const hR = (lk.value / (rSum[lk.to] || 1)) * R.h;
+    const padL = hL * 0.04, padR = hR * 0.04;
+    const y1t = L.y + L.offset + padL, y1b = L.y + L.offset + hL - padL;
+    const y2t = R.y + R.offset + padR, y2b = R.y + R.offset + hR - padR;
+    L.offset += hL; R.offset += hR;
+    const gid = `skg_${idx}`;
+    defs.push(`<linearGradient id="${gid}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="${lk.color}" stop-opacity="0.72"/><stop offset="55%" stop-color="${lk.color}" stop-opacity="0.50"/><stop offset="100%" stop-color="${lk.color}" stop-opacity="0.34"/></linearGradient>`);
+    const x1 = leftX + barW, x2 = rightX, cx = (x1 + x2) / 2;
+    const op = !sankeyHover || sankeyHover === lk.from || sankeyHover === lk.to ? (sankeyHover ? 0.96 : 0.86) : 0.08;
+    const dPath = `M${x1},${y1t.toFixed(1)} C${cx},${y1t.toFixed(1)} ${cx},${y2t.toFixed(1)} ${x2},${y2t.toFixed(1)} L${x2},${y2b.toFixed(1)} C${cx},${y2b.toFixed(1)} ${cx},${y1b.toFixed(1)} ${x1},${y1b.toFixed(1)} Z`;
+    const patOverlay = (lk.coderId === 2 || lk.coderId === 3 || lk.coderId === 4)
+      ? `<path d="${dPath}" fill="url(#skPat${lk.coderId})" pointer-events="none"/>`
+      : '';
+    ribbonEls.push(`<g class="sankey-ribbon" data-lbl="${esc(lk.label)}" data-coder="${esc(CODER_NAMES[lk.coderId] || '')}" data-val="${lk.value}" opacity="${op}">
+      <path d="${dPath}" fill="url(#${gid})"/>${patOverlay}</g>`);
+  });
+
+  const leftEls = [...lPos.values()].map(it => {
+    const lblText = isNarrow && it.label.length > 22 ? it.label.slice(0, 21) + '…' : it.label;
+    return `<g class="sankey-node" data-key="${it.key}" data-cl="${it.clusterId ?? ''}" data-nd="${it.nodeId ?? ''}" opacity="${!sankeyHover || sankeyHover === it.key ? 1 : 0.25}">
+    <rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="${it.color}"/>
+    <text x="${it.x - 10}" y="${(it.y + it.h / 2).toFixed(1)}" text-anchor="end" dominant-baseline="middle" font-size="${isNarrow ? 10 : (S.sankeyMode === 'clusters' ? 11.5 : 10.5)}" font-weight="${S.sankeyMode === 'clusters' ? 650 : 500}" fill="#181b20" direction="ltr">${esc(lblText)}</text>
+    <text x="${it.x + barW / 2}" y="${(it.y + it.h / 2).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9" font-weight="700" fill="#fff" style="${it.h < 18 || isNarrow ? 'display:none' : ''}">${fa(it.value)}</text></g>`;
+  }).join('');
+  const rightEls = [...rPos.values()].map(it => {
+    const barPat = (it.coderId === 2 || it.coderId === 3 || it.coderId === 4)
+      ? `<rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="url(#skPat${it.coderId})" pointer-events="none"/>`
+      : '';
+    return `<g class="sankey-node" data-key="${it.key}" opacity="${!sankeyHover || sankeyHover === it.key ? 1 : 0.25}">
+    <rect x="${it.x}" y="${it.y.toFixed(1)}" width="${barW}" height="${it.h.toFixed(1)}" rx="4" fill="${it.color}"/>${barPat}
+    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 - 7).toFixed(1)}" text-anchor="start" direction="ltr" dominant-baseline="middle" font-size="${isNarrow ? 12 : 13.5}" font-weight="700" fill="#181b20">${esc(it.label)}</text>
+    <text x="${it.x + barW + 10}" y="${(it.y + it.h / 2 + 10).toFixed(1)}" text-anchor="start" direction="ltr" dominant-baseline="middle" font-size="${isNarrow ? 9.5 : 10.5}" fill="#5f6672">${fa(it.value)} هایلایت</text></g>`;
+  }).join('');
+  svg.innerHTML = `<defs>${defs.join('')}</defs><text x="${leftX}" y="38" text-anchor="end" direction="ltr" font-size="11.5" font-weight="700" fill="#8b919c">${S.sankeyMode === 'clusters' ? 'حوزه‌های موضوعی' : 'کدهای پرکاربرد'}</text><text x="${rightX + barW}" y="38" text-anchor="end" direction="ltr" font-size="11.5" font-weight="700" fill="#8b919c">کدگذارها</text>${ribbonEls.join('')}${leftEls}${rightEls}`;
+
+  svg.querySelectorAll('.sankey-node').forEach(el => {
+    el.addEventListener('pointerenter', () => { sankeyHover = el.dataset.key; renderSankey(); });
+    el.addEventListener('pointerleave', () => { sankeyHover = null; renderSankey(); });
+    el.addEventListener('click', () => {
+      if (el.dataset.cl !== '') { S.activeCluster = Number(el.dataset.cl); S.selectedId = null; S.tab = 'insights'; syncTabs(); renderSidebar(); }
+      else if (el.dataset.nd !== '') { S.selectedId = Number(el.dataset.nd); S.activeCluster = null; S.tab = 'detail'; syncTabs(); renderSidebar(); }
+    });
+  });
+  svg.querySelectorAll('.sankey-ribbon').forEach(el => {
+    el.addEventListener('pointerenter', ev => {
+      tooltip.innerHTML = `<div style="font-weight:700;direction:auto">${esc(el.dataset.lbl)}</div><small>↔ ${esc(el.dataset.coder)} · ${fa(el.dataset.val)} هایلایت</small>`;
+      tooltip.style.display = 'block';
+      tooltip.style.left = Math.min(window.innerWidth - 260, ev.clientX + 14) + 'px';
+      tooltip.style.top = Math.max(12, ev.clientY - 46) + 'px';
+    });
+    el.addEventListener('pointermove', ev => { tooltip.style.left = Math.min(window.innerWidth - 260, ev.clientX + 14) + 'px'; tooltip.style.top = Math.max(12, ev.clientY - 46) + 'px'; });
+    el.addEventListener('pointerleave', () => { tooltip.style.display = 'none'; });
+  });
+}
+
+/* ---- 2D Network Graph ---- */
+let g2dDrag = null;
+function render2DGraph() {
+  if (!M) return;
+  const wrap = document.getElementById('graph2dWrap'), svg = document.getElementById('graph2dSvg');
+  const rect = wrap.getBoundingClientRect(), sw = Math.max(520, rect.width || 800), sh = Math.max(380, rect.height || 560);
+  svg.setAttribute('viewBox', `0 0 ${sw} ${sh}`);
+  const pts = M.pos.map(([x, y]) => [x * 1.12, y * 1.05]);
+  for (let pass = 0; pass < 35; pass++) {
+    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+      const dx = pts[j][0] - pts[i][0], dy = pts[j][1] - pts[i][1], d = Math.hypot(dx, dy) || 0.1;
+      const minD = nodeRadius(M.nodes[i]) + nodeRadius(M.nodes[j]) + 28;
+      if (d < minD) { const p = (minD - d) * 0.25; pts[i][0] -= (dx / d) * p; pts[i][1] -= (dy / d) * p; pts[j][0] += (dx / d) * p; pts[j][1] += (dy / d) * p; }
+    }
+  }
+  const selIdx = S.selectedId !== null ? M.idxById.get(S.selectedId) : undefined;
+  const focusSet = new Set();
+  const hasFocus = selIdx !== undefined || S.activeCluster !== null || S.activePair !== null;
+  if (S.activePair) { const ia = M.idxById.get(S.activePair[0]), ib = M.idxById.get(S.activePair[1]); if (ia !== undefined) focusSet.add(ia); if (ib !== undefined) focusSet.add(ib); }
+  else if (selIdx !== undefined) { focusSet.add(selIdx); for (const e of M.edges) { if (e.i === selIdx) focusSet.add(e.j); if (e.j === selIdx) focusSet.add(e.i); } }
+  else if (S.activeCluster !== null) M.nodeCluster.forEach((c, i) => { if (c === S.activeCluster) focusSet.add(i); });
+
+  const gDefs = [
+    // Exact final 3D sculpted patterns mirrored for 2D Network SVG nodes!
+    // ایمان (2): 2 bold horizontal 0° dashed capsule bands
+    `<pattern id="g2Pat2" width="1" height="1" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox">
+      <line x1="-0.1" y1="0.33" x2="1.1" y2="0.33" stroke="rgba(0,0,0,0.28)" stroke-width="0.22" stroke-dasharray="0.32 0.24" stroke-linecap="round"/>
+      <line x1="-0.1" y1="0.31" x2="1.1" y2="0.31" stroke="#FFFDF9" stroke-opacity="0.94" stroke-width="0.17" stroke-dasharray="0.32 0.24" stroke-linecap="round"/>
+      <line x1="-0.1" y1="0.71" x2="1.1" y2="0.71" stroke="rgba(0,0,0,0.28)" stroke-width="0.22" stroke-dasharray="0.32 0.24" stroke-dashoffset="0.28" stroke-linecap="round"/>
+      <line x1="-0.1" y1="0.69" x2="1.1" y2="0.69" stroke="#FFFDF9" stroke-opacity="0.94" stroke-width="0.17" stroke-dasharray="0.32 0.24" stroke-dashoffset="0.28" stroke-linecap="round"/>
+    </pattern>`,
+    // کاوه (3): 3 steep -55° diagonal Murano-glass wave bands
+    `<pattern id="g2Pat3" width="1" height="1" patternContentUnits="objectBoundingBox">
+      <g transform="rotate(-55 0.5 0.5)">
+        <path d="M-0.3 0.20 Q0.0 0.05 0.3 0.20 T0.9 0.20 T1.5 0.20" fill="none" stroke="rgba(0,0,0,0.24)" stroke-width="0.16" stroke-linecap="round"/>
+        <path d="M-0.3 0.16 Q0.0 0.01 0.3 0.16 T0.9 0.16 T1.5 0.16" fill="none" stroke="#FFFDF9" stroke-opacity="0.92" stroke-width="0.10" stroke-linecap="round"/>
+        <path d="M-0.3 0.54 Q0.0 0.39 0.3 0.54 T0.9 0.54 T1.5 0.54" fill="none" stroke="rgba(0,0,0,0.24)" stroke-width="0.16" stroke-linecap="round"/>
+        <path d="M-0.3 0.50 Q0.0 0.35 0.3 0.50 T0.9 0.50 T1.5 0.50" fill="none" stroke="#FFFDF9" stroke-opacity="0.92" stroke-width="0.10" stroke-linecap="round"/>
+        <path d="M-0.3 0.88 Q0.0 0.73 0.3 0.88 T0.9 0.88 T1.5 0.88" fill="none" stroke="rgba(0,0,0,0.24)" stroke-width="0.16" stroke-linecap="round"/>
+        <path d="M-0.3 0.84 Q0.0 0.69 0.3 0.84 T0.9 0.84 T1.5 0.84" fill="none" stroke="#FFFDF9" stroke-opacity="0.92" stroke-width="0.10" stroke-linecap="round"/>
+      </g>
+    </pattern>`,
+    // مثلث (4): delicate architectural diamond lattice
+    `<pattern id="g2Pat4" width="0.34" height="0.34" patternContentUnits="objectBoundingBox">
+      <path d="M0 0.17 L0.17 0 L0.34 0.17 L0.17 0.34 Z" fill="none" stroke="#FFFDF9" stroke-opacity="0.72" stroke-width="0.045"/>
+    </pattern>`,
+  ];
+  const edgeEls = M.edges.map((e, idx) => {
+    const [x1, y1] = pts[e.i], [x2, y2] = pts[e.j];
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, curve = Math.min(26, len * 0.14);
+    const cx = (x1 + x2) / 2 - (dy / len) * curve, cy = (y1 + y2) / 2 + (dx / len) * curve;
+    const active = hasFocus && focusSet.has(e.i) && focusSet.has(e.j);
+    const op = hasFocus ? (active ? 0.88 : 0.05) : (e.spanCount >= 2 ? 0.62 : 0.24);
+    const gid = `g2e_${idx}`;
+    gDefs.push(`<linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"><stop offset="0%" stop-color="${nodeColor(e.i)}"/><stop offset="100%" stop-color="${nodeColor(e.j)}"/></linearGradient>`);
+    const strokeRef = S.colorMode === 'pattern' ? (e.spanCount >= 2 ? '#1c2026' : '#94a3b8') : `url(#${gid})`;
+    return `<path class="g2d-edge" d="M${x1.toFixed(1)},${y1.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${strokeRef}" stroke-width="${e.spanCount >= 2 ? 2.0 : 1.05}" ${e.spanCount >= 2 ? '' : 'stroke-dasharray="3 4"'} opacity="${op}"/>`;
+  }).join('');
+
+  const nodeEls = M.nodes.map((nd, i) => {
+    const [x, y] = pts[i], r = nodeRadius(nd) * 1.05;
+    const fill = S.colorMode === 'pattern' ? (CODER_SHADES[nd.coder_id]?.mid || '#64748b') : nodeColor(i);
+    const op = !hasFocus || focusSet.has(i) ? 1 : 0.14;
+    const useTex = (S.colorMode === 'both' || S.colorMode === 'pattern') && (nd.coder_id === 2 || nd.coder_id === 3 || nd.coder_id === 4);
+    const texOverlay = useTex ? `<circle r="${r.toFixed(1)}" fill="url(#g2Pat${nd.coder_id})" pointer-events="none"/>` : '';
+    const short = nd.label.length > 22 ? nd.label.slice(0, 21) + '…' : nd.label;
+    return `<g class="g2d-node" data-id="${nd.id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})" opacity="${op}">
+      <circle r="${r.toFixed(1)}" fill="${fill}" stroke="#ffffff" stroke-width="1.3"/>${texOverlay}
+      <text y="${(r + 12).toFixed(1)}" text-anchor="middle" font-size="9.8" font-weight="${nd.uses >= 5 || selIdx === i ? 700 : 500}" fill="#181b20" style="paint-order:stroke fill;stroke:#FAF8F5;stroke-width:3px" direction="auto">${esc(short)}</text></g>`;
+  }).join('');
+  svg.innerHTML = `<defs>${gDefs.join('')}</defs><g id="g2dVp" transform="translate(${(sw / 2 + G2D.x).toFixed(1)},${(sh / 2 + G2D.y).toFixed(1)}) scale(${G2D.k.toFixed(3)})">${edgeEls}${nodeEls}</g>`;
+  svg.querySelectorAll('.g2d-node').forEach(el => {
+    el.addEventListener('click', ev => {
+      ev.stopPropagation(); S.selectedId = Number(el.dataset.id); S.activeCluster = null; S.activePair = null; S.tab = 'detail'; syncTabs();
+      if (isMobile()) setSheetOpen(true);
+      render2DGraph(); renderSidebar();
+    });
+  });
+}
+document.getElementById('graph2dSvg').addEventListener('pointerdown', ev => { if (ev.target.closest('.g2d-node')) return; g2dDrag = { x: ev.clientX - G2D.x, y: ev.clientY - G2D.y }; });
+window.addEventListener('pointermove', ev => {
+  if (!g2dDrag || S.view !== '2d') return;
+  G2D.x = ev.clientX - g2dDrag.x; G2D.y = ev.clientY - g2dDrag.y;
+  const vp = document.getElementById('g2dVp');
+  if (vp) { const r = document.getElementById('graph2dWrap').getBoundingClientRect(); vp.setAttribute('transform', `translate(${(r.width / 2 + G2D.x).toFixed(1)},${(r.height / 2 + G2D.y).toFixed(1)}) scale(${G2D.k.toFixed(3)})`); }
+});
+window.addEventListener('pointerup', () => { g2dDrag = null; });
+document.getElementById('graph2dSvg').addEventListener('wheel', ev => { ev.preventDefault(); G2D.k = Math.max(0.35, Math.min(3.2, G2D.k * (ev.deltaY < 0 ? 1.12 : 0.89))); render2DGraph(); }, { passive: false });
+
+/* ---- Legend & Sidebar ---- */
+let legendMin = false;
+function renderLegend() {
+  const box = document.getElementById('legendBox');
+  if (!M || !RAW) { box.innerHTML = ''; return; }
+  box.classList.toggle('minimized', legendMin);
+  const activeIds = RAW.coders.map(c => c.id).filter(c => S.coders.has(c) && RAW.nodes.some(n => n.coder_id === c));
+  if (S.colorMode === 'pattern') {
+    const rows = activeIds.map(c => `<div class="legend-row"><canvas class="mini-orb" data-cid="${c}" width="32" height="32"></canvas><span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('');
+    box.innerHTML = `<div class="leg-head"><span class="legend-sub">طرح · کدگذار</span><button type="button" class="leg-min" id="legMinBtn" title="${legendMin ? 'باز کردن' : 'جمع کردن'}">${legendMin ? '+' : '−'}</button></div><div class="leg-body">${rows}</div>`;
+  } else {
+    const clusterRows = M.clusters.map(cl => `<div class="legend-row ${S.activeCluster !== null && S.activeCluster !== cl.id ? 'dim' : ''}" data-cl="${cl.id}" title="${esc(cl.name)}"><span class="dot" style="background:${cl.color}"></span><span class="lbl" dir="auto">${esc(cl.name)}</span></div>`).join('');
+    const patternRows = S.colorMode === 'both'
+      ? '<div class="legend-sep"></div><div class="legend-sub">طرح · کدگذار</div>' + activeIds.map(c => `<div class="legend-row"><canvas class="mini-orb" data-cid="${c}" width="32" height="32"></canvas><span class="lbl">${esc(CODER_NAMES[c] || '')}</span></div>`).join('')
+      : '';
+    box.innerHTML = `<div class="leg-head"><span class="legend-sub">رنگ · حوزه موضوعی</span><button type="button" class="leg-min" id="legMinBtn" title="${legendMin ? 'باز کردن' : 'جمع کردن'}">${legendMin ? '+' : '−'}</button></div><div class="leg-body">${clusterRows}${patternRows}</div>`;
+  }
+  const minBtn = document.getElementById('legMinBtn');
+  if (minBtn) minBtn.onclick = e => { e.stopPropagation(); legendMin = !legendMin; renderLegend(); };
+  box.querySelectorAll('canvas.mini-orb').forEach(cv => {
+    const cid = Number(cv.dataset.cid), cctx = cv.getContext('2d');
+    cctx.clearRect(0, 0, 32, 32);
+    drawCoderSphereTexture(cctx, 16, 16, 13, cid, '#1F5E5B', S.colorMode === 'pattern');
+  });
+  box.querySelectorAll('[data-cl]').forEach(el => {
+    el.onclick = () => {
+      const id = Number(el.dataset.cl);
+      S.activeCluster = (S.activeCluster === id ? null : id); S.activePair = null; S.selectedId = null;
+      if (S.activeCluster !== null) focusOnIndices(M.clusters[S.activeCluster].memberIndices);
+      renderLegend(); renderSidebar(); if (S.view === '2d') render2DGraph();
+    };
+  });
+}
+
+function renderSidebar() {
+  const body = document.getElementById('sbody');
+  if (!M) { body.innerHTML = ''; return; }
+  if (S.tab === 'detail') {
+    if (S.selectedId === null || !M.idxById.has(S.selectedId)) {
+      const topCodes = M.nodes.slice().sort((a, b) => (b.uses - a.uses) || (b.post_count - a.post_count)).slice(0, 14);
+      body.innerHTML = `
+        <div class="intro-box" style="background:var(--subbar);border-color:var(--line);color:var(--muted)">
+          برای دیدن هم‌نظری‌ها و پست‌های یک کد، روی یکی از گره‌های نقشه یا یکی از کدهای پرتکرار زیر بزنید.
+        </div>
+        <div class="sec-title"><span>کدهای پرتکرار (${fa(topCodes.length)})</span><span class="pill">کلیک = نمایش جزئیات</span></div>
+        ${topCodes.map(nd => {
+          const i2 = M.idxById.get(nd.id);
+          const cid = M.nodeCluster[i2];
+          const cl = cid >= 0 ? M.clusters[cid] : null;
+          return `<div class="card" data-jump="${nd.id}">
+            <div class="card-top">
+              <span class="coder-tag">${esc(CODER_NAMES[nd.coder_id] || '')}</span>
+              <span class="pill">${fa(nd.uses)} هایلایت · ${fa(nd.post_count)} پست</span>
+            </div>
+            <div class="pair-line" style="font-weight:650">${cl ? `<span class="dot" style="background:${cl.color};flex:none"></span>` : ''}<span>${esc(nd.label)}</span></div>
+          </div>`;
+        }).join('')}`;
+      body.querySelectorAll('[data-jump]').forEach(el => {
+        el.onclick = () => {
+          S.selectedId = Number(el.dataset.jump);
+          S.activeCluster = null; S.activePair = null;
+          const i2 = M.idxById.get(S.selectedId);
+          if (i2 !== undefined) focusOnIndices([i2]);
+          renderLegend(); renderSidebar();
+          if (S.view === '2d') render2DGraph();
+        };
+      });
+      return;
+    }
+    const idx = M.idxById.get(S.selectedId), nd = M.nodes[idx], cid = M.nodeCluster[idx], cl = cid >= 0 ? M.clusters[cid] : null;
+    const matches = M.pairs.filter(p => p.i === idx || p.j === idx).map(p => ({ ...p, other: M.nodes[p.i === idx ? p.j : p.i] })).sort((a, b) => (b.spanCount - a.spanCount) || (b.sim - a.sim));
+    body.innerHTML = `
+      <button type="button" class="back-btn" id="backInsights">← بازگشت به بینش‌ها</button>
+      <div class="detail-head">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="coder-tag">${esc(CODER_NAMES[nd.coder_id] || '')}</span>${cl ? `<span class="pill" dir="auto" style="background:${rgba(cl.color, 0.14)};color:${cl.color};font-weight:650">${esc(cl.name)}</span>` : ''}</div>
+        <div class="big">${esc(nd.label)}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="pill">${fa(nd.uses)} هایلایت</span><span class="pill">${fa(nd.post_count)} پست</span></div>
+      </div>
+      <div class="sec-title">کدهای نزدیک از دیگران (${fa(Math.min(10, matches.length))})</div>
+      ${matches.slice(0, 10).map(m => `<div class="card" data-jump="${m.other.id}">
+        <div class="card-top"><span class="coder-tag">${esc(CODER_NAMES[m.other.coder_id] || '')}</span>${m.spanCount > 0 ? `<span class="pill green">روی ${fa(m.spanCount)} جملهٔ مشترک</span>` : `<span class="pill">هم‌موضوع</span>`}</div>
+        <div class="pair-line" style="font-weight:650">${esc(m.other.label)}</div>
+        ${(m.spanPosts.length ? m.spanPosts : m.sharedPosts).length ? `<div class="post-list">${(m.spanPosts.length ? m.spanPosts : m.sharedPosts).slice(0, 5).map(p => `<span class="post-id">${esc(p)}</span>`).join('')}</div>` : ''}
+      </div>`).join('') || `<div class="pill">فعلاً هم‌پوشانی نزدیکی پیدا نشد.</div>`}
+      <div class="sec-title">پست‌های این کد</div>
+      <div class="post-list">${nd.posts.map(p => `<span class="post-id">${esc(p)}</span>`).join('')}</div>`;
+    document.getElementById('backInsights').onclick = () => { S.tab = 'insights'; S.selectedId = null; S.activePair = null; syncTabs(); renderSidebar(); if (S.view === '2d') render2DGraph(); };
+    body.querySelectorAll('[data-jump]').forEach(el => { el.onclick = () => { S.selectedId = Number(el.dataset.jump); const i2 = M.idxById.get(S.selectedId); if (i2 !== undefined) focusOnIndices([i2]); renderSidebar(); if (S.view === '2d') render2DGraph(); }; });
+    return;
+  }
+
+  body.innerHTML = `
+    <div class="intro-box">این فضا <b>${fa(M.nodes.length)} کد</b> تیم را بر اساس اینکه <b>روی کدام جملات و پست‌ها</b> آمده‌اند کنار هم می‌گذارد. هرچه دو کره نزدیک‌تر باشند، یعنی تیم دربارهٔ همان بخش از متن حرف مشترک زده است.</div>
+    <div class="sec-title"><span>بیشترین هم‌نظری مستقیم تیم</span><span class="pill green">روی جمله‌های مشترک</span></div>
+    ${M.topAgreements.slice(0, 6).map(e => {
+      const a = M.nodes[e.i], b = M.nodes[e.j];
+      const active = S.activePair && S.activePair[0] === a.id && S.activePair[1] === b.id;
+      return `<div class="card ${active ? 'active' : ''}" data-pair="${a.id},${b.id}">
+        <div class="card-top"><span class="pill green">${fa(e.spanCount)} بخش مشترک</span><span class="pill">${fa(e.spanPosts.length)} پست</span></div>
+        <div class="pair-line"><span class="coder-tag">${esc(CODER_NAMES[a.coder_id] || '')}</span><span>${esc(a.label)}</span></div>
+        <div class="pair-line"><span class="coder-tag">${esc(CODER_NAMES[b.coder_id] || '')}</span><span>${esc(b.label)}</span></div>
+        <div class="post-list">${e.spanPosts.slice(0, 4).map(p => `<span class="post-id">${esc(p)}</span>`).join('')}</div>
+      </div>`;
+    }).join('') || `<div class="pill">هنوز هم‌پوشانی مستقیمی ثبت نشده است.</div>`}
+    <div class="sec-title"><span>محورهای مشترک کشف‌شده (${fa(M.clusters.length)})</span><span class="pill">کلیک = تمرکز</span></div>
+    ${M.clusters.map(cl => `<div class="card ${S.activeCluster === cl.id ? 'active' : ''}" data-cl="${cl.id}">
+      <div class="card-top"><span class="card-title"><span class="dot" style="background:${cl.color}"></span><span dir="auto">${esc(cl.name)}</span></span><span class="pill">${fa(cl.members.length)} کد · ${fa(cl.coders)} نفر</span></div>
+      <div class="tags">${cl.members.slice().sort((a, b) => b.uses - a.uses).slice(0, 5).map(m => `<span class="tag">${esc(m.label)}</span>`).join('')}</div>
+    </div>`).join('')}`;
+
+  body.querySelectorAll('[data-pair]').forEach(el => {
+    el.onclick = () => {
+      const [idA, idB] = el.dataset.pair.split(',').map(Number);
+      if (S.activePair && S.activePair[0] === idA && S.activePair[1] === idB) S.activePair = null;
+      else { S.activePair = [idA, idB]; S.activeCluster = null; S.selectedId = null; const ia = M.idxById.get(idA), ib = M.idxById.get(idB); if (ia !== undefined && ib !== undefined) focusOnIndices([ia, ib]); }
+      renderLegend(); renderSidebar(); if (S.view === '2d') render2DGraph();
+    };
+  });
+  body.querySelectorAll('[data-cl]').forEach(el => {
+    el.onclick = () => {
+      const cid = Number(el.dataset.cl);
+      S.activeCluster = (S.activeCluster === cid ? null : cid); S.activePair = null; S.selectedId = null;
+      if (S.activeCluster !== null) focusOnIndices(M.clusters[S.activeCluster].memberIndices);
+      renderLegend(); renderSidebar(); if (S.view === '2d') render2DGraph();
+    };
+  });
+}
+
+function syncTabs() { document.querySelectorAll('.stabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === S.tab))); }
+
+function applyView() {
+  document.getElementById('c3d').style.display = S.view === '3d' ? 'block' : 'none';
+  document.getElementById('sankeyWrap').style.display = S.view === 'sankey' ? 'block' : 'none';
+  document.getElementById('graph2dWrap').style.display = S.view === '2d' ? 'block' : 'none';
+  document.getElementById('legendBox').style.display = S.view === 'sankey' ? 'none' : 'flex';
+  document.querySelector('.zoom-pad').style.display = S.view === 'sankey' ? 'none' : 'flex';
+  document.getElementById('spinBtn').style.display = S.view === '3d' ? 'inline-flex' : 'none';
+  const hp = document.getElementById('helpPop');
+  if (S.view === '3d') {
+    hp.innerHTML = '<ul><li><b>درگ:</b> چرخش سه‌بعدی</li><li><b>اسکرول / دو انگشت:</b> زوم</li><li><b>کلیک روی کره:</b> نمایش هم‌نظری‌ها و پست‌های مشترک</li><li><b>طرح حلقه:</b> توپر (مرتضی) · خط‌چین (ایمان) · موج‌دار (کاوه)</li></ul>';
+    resize();
+  } else if (S.view === 'sankey') {
+    hp.innerHTML = '<ul><li>ضخامت هر نوار نشان‌دهندهٔ تعداد هایلایت‌هاست.</li><li><b>هاور / کلیک:</b> برجسته‌سازی ارتباط بین حوزه و کدگذار.</li></ul>';
+    renderSankey();
+  } else {
+    hp.innerHTML = '<ul><li><b>درگ:</b> جابه‌جایی نقشه</li><li><b>اسکرول:</b> زوم</li><li><b>کلیک روی گره:</b> نمایش هم‌نظری‌ها و پست‌های مشترک</li></ul>';
+    render2DGraph();
+  }
+}
+
+/* ---- Toolbar bindings ---- */
+document.querySelectorAll('#viewBtns button').forEach(btn => { btn.onclick = () => { S.view = btn.dataset.v; document.querySelectorAll('#viewBtns button').forEach(b => b.setAttribute('aria-pressed', String(b === btn))); applyView(); }; });
+document.querySelectorAll('#sankeyModeBtns button').forEach(btn => { btn.onclick = () => { S.sankeyMode = btn.dataset.sk; document.querySelectorAll('#sankeyModeBtns button').forEach(b => b.setAttribute('aria-pressed', String(b === btn))); renderSankey(); }; });
+document.querySelectorAll('#colorBtns button').forEach(btn => { btn.onclick = () => { S.colorMode = btn.dataset.m; document.querySelectorAll('#colorBtns button').forEach(b => b.setAttribute('aria-pressed', String(b === btn))); renderLegend(); if (S.view === '2d') render2DGraph(); }; });
+document.querySelectorAll('#scopeBtns button').forEach(btn => { btn.onclick = () => { S.scope = btn.dataset.s; document.querySelectorAll('#scopeBtns button').forEach(b => b.setAttribute('aria-pressed', String(b === btn))); S.activeCluster = null; S.activePair = null; buildModel(); }; });
+document.getElementById('searchInput').oninput = e => { S.search = e.target.value; };
+document.getElementById('spinBtn').onclick = e => { S.autoSpin = !S.autoSpin; e.currentTarget.setAttribute('aria-pressed', String(S.autoSpin)); };
+const doReset = () => { CAM.targetYaw = 0.45; CAM.targetPitch = 0.28; CAM.targetDist = 1020; G2D = { x: 0, y: 0, k: 0.92 }; S.activeCluster = null; S.activePair = null; S.selectedId = null; sankeyHover = null; renderLegend(); renderSidebar(); if (S.view === '2d') render2DGraph(); if (S.view === 'sankey') renderSankey(); };
+document.getElementById('resetBtn').onclick = doReset;
+document.getElementById('zReset').onclick = doReset;
+document.getElementById('zIn').onclick = () => { if (S.view === '2d') { G2D.k = Math.min(3.2, G2D.k * 1.2); render2DGraph(); } else CAM.targetDist = Math.max(420, CAM.targetDist - 120); };
+document.getElementById('zOut').onclick = () => { if (S.view === '2d') { G2D.k = Math.max(0.35, G2D.k / 1.2); render2DGraph(); } else CAM.targetDist = Math.min(1450, CAM.targetDist + 120); };
+document.getElementById('helpBtn').onclick = e => {
+  e.stopPropagation();
+  const hp = document.getElementById('helpPop');
+  const open = hp.classList.toggle('open');
+  e.currentTarget.setAttribute('aria-expanded', String(open));
+};
+document.addEventListener('click', ev => {
+  if (!ev.target.closest('#helpPop') && !ev.target.closest('#helpBtn')) {
+    document.getElementById('helpPop').classList.remove('open');
+    document.getElementById('helpBtn').setAttribute('aria-expanded', 'false');
+  }
+});
+
+const isMobile = () => window.innerWidth <= 960;
+const setSheetOpen = open => {
+  const sb = document.getElementById('sidebar');
+  if (sb) sb.classList.toggle('open', !!open);
+  setTimeout(() => { resize(); if (S.view === '2d') render2DGraph(); if (S.view === 'sankey') renderSankey(); }, 250);
+};
+const handle = document.getElementById('sheetHandle');
+if (handle) {
+  handle.onclick = () => setSheetOpen(!document.getElementById('sidebar').classList.contains('open'));
+  handle.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handle.onclick(); } };
+}
+document.querySelectorAll('.stabs button').forEach(btn => {
+  btn.onclick = () => {
+    const same = S.tab === btn.dataset.tab;
+    S.tab = btn.dataset.tab;
+    syncTabs(); renderSidebar();
+    if (isMobile()) {
+      const sb = document.getElementById('sidebar');
+      setSheetOpen(same ? !sb.classList.contains('open') : true);
+    }
+  };
+});
+
+/* ---- Touch pinch-to-zoom on 3D canvas ---- */
+let pinchDist = null;
+canvas.addEventListener('touchstart', ev => {
+  if (ev.touches.length === 2) {
+    pinchDist = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
+  }
+}, { passive: true });
+canvas.addEventListener('touchmove', ev => {
+  if (ev.touches.length === 2 && pinchDist !== null) {
+    ev.preventDefault();
+    const d = Math.hypot(ev.touches[0].clientX - ev.touches[1].clientX, ev.touches[0].clientY - ev.touches[1].clientY);
+    CAM.targetDist = Math.max(420, Math.min(1450, CAM.targetDist - (d - pinchDist) * 2.1));
+    pinchDist = d;
+  }
+}, { passive: false });
+canvas.addEventListener('touchend', () => { pinchDist = null; }, { passive: true });
+
+/* ---- Live data loading & 30s sync ---- */
+const sig = d => JSON.stringify([d.coders, d.codes, (d.highlights || []).map(h => [h.id, h.code_id, h.sample_id, h.paragraph_idx, h.start_offset, h.end_offset])]);
+function syncText(err) {
+  const btn = document.getElementById('syncBtn');
+  btn.classList.toggle('err', !!err);
+  if (err) { btn.title = 'عدم اتصال — کلیک برای تلاش دوباره'; return; }
+  if (!lastAt) { btn.title = 'هم‌گام‌سازی خودکار (هر ۳۰ ثانیه)'; return; }
+  const s = Math.round((Date.now() - lastAt) / 1000);
+  btn.title = s < 5 ? 'هم‌گام — کلیک برای به‌روزرسانی فوری' : `آخرین به‌روزرسانی: ${fa(s)} ثانیه پیش — کلیک برای به‌روزرسانی فوری`;
+}
+async function load() {
+  overlay.style.display = 'grid';
+  overlay.innerHTML = '<div class="box"><b>در حال بارگذاری فضای کدها…</b></div>';
+  try {
+    const d = await api(`${API}/export`);
+    lastSig = sig(d); lastAt = Date.now();
+    prepareRaw(d); buildModel(); applyView();
+    overlay.style.display = 'none';
+    syncText();
+  } catch (e) {
+    if (e.status === 401) return showLogin();
+    showError(e.message);
+  }
+}
+async function refresh(force) {
+  if (!RAW || busy) return;
+  busy = true;
+  document.getElementById('syncBtn').classList.add('spinning');
+  try {
+    const d = await api(`${API}/export`); lastAt = Date.now();
+    const sg = sig(d);
+    if (force || sg !== lastSig) { lastSig = sg; prepareRaw(d); buildModel(); }
+    syncText();
+  } catch (e) {
+    if (e.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
+    syncText(true);
+  } finally {
+    busy = false;
+    document.getElementById('syncBtn').classList.remove('spinning');
+  }
+}
+document.getElementById('syncBtn').onclick = () => refresh(true);
+setInterval(() => { if (!document.hidden) refresh(false); }, 30000);
+setInterval(() => syncText(document.getElementById('syncBtn').classList.contains('err')), 10000);
+
+applyView();
+load();
+})();
+</script>
+</body>
+</html>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Code, Theme } from '@/lib/types';
+import type { Code, Sentiment, Theme } from '@/lib/types';
+import { SENTIMENTS } from '@/lib/sentiment';
 import { colorVar, fa } from '@/lib/text';
 import type { CodeRef } from '@/lib/useStudio';
 import type { DraftSpan } from '@/lib/segments';
@@ -22,7 +23,15 @@ interface Props {
   onRemoveSpan?: (idx: number) => void;
   /** Display-only quote rewrite (e.g. anonymization mode). Persisted quotes stay original. */
   formatQuote?: (quote: string) => string;
+  /** Triangle (consensus) only: every other coder's code labels, so any of them can be picked in one tap. */
+  team?: { label: string; who: string }[];
+  /** Passage tone («لحن»): current shared value (null = not set) and setter. */
+  tone?: Sentiment | null;
+  onTone?: (s: Sentiment | null) => void;
 }
+
+const norm = (l: string) => l.trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ');
+type Row = { kind: 'code'; code: Code } | { kind: 'team'; label: string; who: string } | { kind: 'new'; label: string };
 
 const RECENT = 6;
 
@@ -32,6 +41,7 @@ export function CodePicker({
   codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp, sheet = false,
   spans = [], collecting = false, canAddSpan = false, onStartCollect, onRemoveSpan,
   formatQuote = (q: string) => q,
+  team, tone = null, onTone,
 }: Props) {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -63,7 +73,22 @@ export function CodePicker({
       Number(!a.label.toLowerCase().startsWith(query)) - Number(!b.label.toLowerCase().startsWith(query))).slice(0, 6);
   }, [codes, query, themeById]);
   const exact = matches.find(c => c.label.toLowerCase() === query);
-  const rows: ({ kind: 'code'; code: Code } | { kind: 'new'; label: string })[] = [
+  // Triangle: one browsable list of all codes (own + every coder's), filtered by the input.
+  const teamRows = useMemo((): Row[] | null => {
+    if (!team) return null;
+    const nq = norm(query);
+    const own = new Set(codes.map(c => norm(c.label)));
+    const list: Row[] = [
+      ...codes.filter(c => !applied.has(c.id)).map(code => ({ kind: 'code' as const, code })),
+      ...team.filter(t => !own.has(norm(t.label))).map(t => ({ kind: 'team' as const, label: t.label, who: t.who })),
+    ];
+    const lab = (r: Row) => norm(r.kind === 'code' ? r.code.label : r.label);
+    const hit = nq ? list.filter(r => lab(r).includes(nq)) : list;
+    hit.sort((a, b) => Number(lab(a) !== nq) - Number(lab(b) !== nq) || Number(!lab(a).startsWith(nq)) - Number(!lab(b).startsWith(nq)) || lab(a).localeCompare(lab(b)));
+    const exists = nq && (list.some(r => lab(r) === nq) || codes.some(c => applied.has(c.id) && norm(c.label) === nq));
+    return [...hit, ...(nq && !exists ? [{ kind: 'new' as const, label: q.trim() }] : [])];
+  }, [team, codes, applied, query, q]);
+  const rows: Row[] = teamRows ?? [
     ...matches.map(code => ({ kind: 'code' as const, code })),
     ...(query && !exact ? [{ kind: 'new' as const, label: q.trim() }] : []),
   ];
@@ -72,8 +97,8 @@ export function CodePicker({
   const pickRow = (i: number) => {
     const r = rows[i];
     if (!r) return;
-    if (r.kind === 'new') onToggle({ label: r.label }, true);
-    else onToggle({ id: r.code.id }, !applied.has(r.code.id));
+    if (r.kind === 'code') onToggle({ id: r.code.id }, !applied.has(r.code.id));
+    else onToggle({ label: r.label }, true);
     setQ('');
   };
 
@@ -151,9 +176,32 @@ export function CodePicker({
         {pinned.length > 0 && (
           <div className="flex flex-wrap items-center gap-1" aria-label="کدهای این عبارت">{pinned.map(c => chip(c, true))}</div>
         )}
+        {onTone && !collecting && <ToneBar value={tone} onChange={onTone} />}
         {!q && !collecting && recent.length > 0 && (
           <div className="flex flex-wrap items-center gap-1" aria-label="کدهای اخیر">
             {recent.map((c, i) => chip(c, false, i + 1))}
+          </div>
+        )}
+        {teamRows && !collecting && (
+          <div className="code-all" role="listbox" id="code-options" aria-label="همهٔ کدها">
+            <div className="code-all-h">{q ? 'نتیجه' : 'همهٔ کدها'} <span>{fa(teamRows.filter(r => r.kind !== 'new').length)}</span></div>
+            {teamRows.map((r, i) => (
+              <button key={r.kind === 'code' ? `c${r.code.id}` : `${r.kind}:${r.label}`} id={`opt-${i}`} role="option" type="button"
+                aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => pickRow(i)}
+                className={`code-all-row ${i === active && q ? 'is-active' : ''}`}>
+                {r.kind === 'new' ? (
+                  <><span className="text-[var(--accent)]">+ کد تازه</span><b className="ltr font-mono" dir="auto">{r.label}</b></>
+                ) : r.kind === 'code' ? (
+                  <><i className="h-2 w-2 flex-none rounded-full" style={{ background: colorVar(r.code.color_idx).fg }} />
+                    <span className="min-w-0 flex-1 break-words font-mono" dir="auto">{r.code.label}</span>
+                    <span className="code-all-who">{[team?.find(t => norm(t.label) === norm(r.code.label))?.who, 'مثلث'].filter(Boolean).join('، ')}</span></>
+                ) : (
+                  <><i className="h-2 w-2 flex-none rounded-full border border-[var(--faint)]" />
+                    <span className="min-w-0 flex-1 break-words font-mono" dir="auto">{r.label}</span>
+                    <span className="code-all-who">{r.who}</span></>
+                )}
+              </button>
+            ))}
           </div>
         )}
         {collecting && (
@@ -175,14 +223,14 @@ export function CodePicker({
             className="h-9 w-full rounded-[4px] border border-[var(--line)] bg-[var(--paper)] pe-7 ps-2.5 text-[13px] outline-none focus:border-[var(--accent)]"
           />
           <button type="button" onClick={onClose} aria-label="بستن" title="بستن (Esc)" className="absolute inset-y-0 end-1 grid w-6 place-items-center text-[14px] text-[var(--faint)] hover:text-[var(--ink)]">×</button>
-          {rows.length > 0 && (
+          {!teamRows && rows.length > 0 && (
             <div id="code-options" role="listbox" className={`pop absolute inset-x-0 z-10 p-1 ${dropUp ? 'bottom-[calc(100%+4px)]' : 'top-[calc(100%+4px)]'}`}>
               {rows.map((r, i) => (
-                <button key={r.kind === 'new' ? 'new' : r.code.id} id={`opt-${i}`} role="option" type="button"
+                <button key={r.kind === 'code' ? r.code.id : r.label} id={`opt-${i}`} role="option" type="button"
                   aria-selected={r.kind === 'code' && applied.has(r.code.id)}
                   onMouseEnter={() => setActive(i)} onClick={() => pickRow(i)}
                   className={`flex w-full items-center gap-2 rounded-[3px] px-2 py-1 text-start text-[12.5px] ${i === active ? 'bg-[var(--sunk)]' : ''}`}>
-                  {r.kind === 'new' ? (
+                  {r.kind !== 'code' ? (
                     <><span className="text-[var(--muted)]">+ کد تازه</span><b className="ltr font-mono">{r.label}</b></>
                   ) : (
                     <>
@@ -200,6 +248,22 @@ export function CodePicker({
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Four-way tone control («لحن»). Tapping the current value clears it. */
+export function ToneBar({ value, onChange, compact = false }: { value: Sentiment | null; onChange: (s: Sentiment | null) => void; compact?: boolean }) {
+  return (
+    <div className={`tone-bar ${compact ? 'tone-compact' : ''}`} role="radiogroup" aria-label="لحن">
+      <span className="tone-h">لحن</span>
+      {SENTIMENTS.map(s => (
+        <button key={s.key} type="button" role="radio" aria-checked={value === s.key}
+          className={`tone-opt ${value === s.key ? 'is-on' : ''}`} style={{ ['--tone' as string]: s.color }}
+          onClick={() => onChange(value === s.key ? null : s.key)}>
+          <b aria-hidden="true">{s.glyph}</b> {s.fa}
+        </button>
+      ))}
     </div>
   );
 }

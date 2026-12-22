@@ -12,12 +12,16 @@
     { key: 'kept', num: '۲', label: 'منتخب‌ها', shortLabel: 'منتخب', count: '۳۹۵', href: '/kept' },
     { key: 'code', num: '۳', label: 'کدگذاری ۵۰', shortLabel: 'کد ۵۰', href: '/code/', stage: 3 },
     { key: 'code80', num: '۴', label: 'کدگذاری ۸۰', shortLabel: 'کد ۸۰', href: '/code-80/', stage: 4 },
+    { key: 'book', num: '۵', label: 'دفترچهٔ کد', shortLabel: 'دفترچه', href: '/code-80/codebook' },
+    { key: 'space', num: '۶', label: 'فضای کدها', shortLabel: 'فضا', href: '/code-80/space', experimental: true },
   ];
 
   var SUB = [
     { key: 'studio', label: 'استودیو' },
     { key: 'compare', label: 'مقایسه' },
     { key: 'codes', label: 'نقشهٔ کدها' },
+    // Consensus («مثلث») review desk exists only on Stage 4 (coding 80).
+    { key: 'review', label: 'جمع‌بندی', only: '/code-80' },
   ];
 
   /** Brand mark: two opposing corner brackets (same geometry as assets/sentiment-ai-logo.png). */
@@ -40,6 +44,8 @@
     if (p === '/hub' || p === '/') return 'hub';
     if (p === '/kept') return 'kept';
     if (p === '/swipe') return 'swipe';
+    if (p.indexOf('/code-80/codebook') === 0 || p.indexOf('/code/codebook') === 0) return 'book';
+    if (p.indexOf('/code-80/space') === 0 || p.indexOf('/code/space') === 0) return 'space';
     if (p.indexOf('/code-80') === 0) return 'code80';
     if (p.indexOf('/code') === 0) return 'code';
     // Unrecognized paths are not screening. Highlighting غربال here made every stray load look selected as stage 1.
@@ -48,6 +54,7 @@
 
   function detectSub(pathname) {
     var p = String(pathname || '');
+    if (p.indexOf('/review') !== -1) return 'review';
     if (/\/codes\/?$/.test(p) || p.indexOf('/codes') !== -1) return 'codes';
     if (/\/compare\/?$/.test(p) || p.indexOf('/compare') !== -1) return 'compare';
     if (p.indexOf('/code') === 0) return 'studio';
@@ -75,8 +82,8 @@
         '</span>'
       );
       if (st.count) bits.push('<span class="stage-cnt">' + esc(st.count) + '</span>');
-      var attrs = ' class="stage-tab' + (on ? ' stage-tab-on on' : '') + '" href="' + esc(st.href) + '" data-nav="' + esc(st.key) + '"' +
-        ' title="' + esc(st.label) + '"';
+      var attrs = ' class="stage-tab' + (st.experimental ? ' stage-tab-exp' : '') + (on ? ' stage-tab-on on' : '') + '" href="' + esc(st.href) + '" data-nav="' + esc(st.key) + '"' +
+        ' title="' + esc(st.experimental ? st.label + ' (آزمایشی)' : st.label) + '"';
       if (st.stage) attrs += ' data-stage="' + st.stage + '"';
       if (on) attrs += ' aria-current="page"';
       return '<a' + attrs + '>' + bits.join(' ') + '</a>';
@@ -84,7 +91,7 @@
   }
 
   function subHtml(base, activeSub) {
-    return SUB.map(function (s) {
+    return SUB.filter(function (s) { return !s.only || s.only === base; }).map(function (s) {
       var href = s.key === 'studio' ? base + '/' : base + '/' + s.key;
       var on = s.key === activeSub;
       return (

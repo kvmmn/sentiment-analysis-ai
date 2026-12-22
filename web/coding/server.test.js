@@ -14,6 +14,8 @@ const { default: app } = await import('./server.js');
 const indexHtml = readFileSync(new URL('./public/index.html', import.meta.url), 'utf8');
 const compareHtml = readFileSync(new URL('./public/compare.html', import.meta.url), 'utf8');
 const codesHtml = readFileSync(new URL('./public/codes.html', import.meta.url), 'utf8');
+const spaceHtml = readFileSync(new URL('./public/space.html', import.meta.url), 'utf8');
+const codebookHtml = readFileSync(new URL('./public/codebook.html', import.meta.url), 'utf8');
 
 function listen() {
   const server = http.createServer(app);
@@ -105,12 +107,12 @@ test('coder 4 (Triangle consensus) is accepted only on /api/coding-80 and never 
 
 test('all Stage 3 (/code) and Stage 4 (/code-80) HTML routes return 200 with no-store', async () => {
   await withServer(async base => {
-    for (const p of ['/code/', '/code/compare', '/code/codes', '/code-80/', '/code-80/compare', '/code-80/codes']) {
+    for (const p of ['/code/', '/code/compare', '/code/codes', '/code/space', '/code-80/', '/code-80/compare', '/code-80/codes', '/code-80/space']) {
       const res = await fetch(base + p, { redirect: 'manual' });
       assert.equal(res.status, 200, p);
       assert.match(res.headers.get('cache-control') || '', /no-store/);
     }
-    for (const p of ['/code/compare.html', '/code-80/compare.html']) {
+    for (const p of ['/code/compare.html', '/code-80/compare.html', '/code/space.html', '/code-80/space.html']) {
       const res = await fetch(base + p, { redirect: 'manual' });
       assert.equal(res.status, 301, p);
     }
@@ -182,4 +184,135 @@ test('coding studio anonymization mode toggle and shared map hooks are present',
   assert.match(serverSrc, /coding_anon_aliases/);
   assert.match(serverSrc, /planAuthorSeeds/);
   assert.match(serverSrc, /anon_entities: anonEntities/);
+});
+
+test('experimental stage 5 code space page and hatched shell tab are wired cleanly', () => {
+  const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
+  const shellCss = readFileSync(new URL('./public/app-shell/app-shell.css', import.meta.url), 'utf8');
+  assert.match(shellJs, /key: 'space'/);
+  assert.match(shellJs, /href: '\/code-80\/space'/);
+  assert.match(shellJs, /stage-tab-exp/);
+  assert.match(shellCss, /\.stage-tab-exp/);
+  assert.match(indexHtml, /stage-tab-exp/);
+  assert.match(spaceHtml, /app-shell\/app-shell\.css/);
+  assert.match(spaceHtml, /app-shell\/app-shell\.js/);
+  assert.match(spaceHtml, /\/code\/coder-style\.js/);
+  assert.match(spaceHtml, /SaintimentShell\.mount/);
+  assert.match(spaceHtml, /codingSubnav:\s*false/);
+  assert.match(spaceHtml, /\/api\/coding-80/);
+  assert.match(spaceHtml, /fonts\.css\?v=2/);
+  assert.match(spaceHtml, /sankeySvg/);
+  assert.match(spaceHtml, /graph2dSvg/);
+  assert.match(spaceHtml, /#1F5E5B/);
+  assert.doesNotMatch(spaceHtml, /<header class="global-header">/);
+});
+
+test('passage tone («لحن»): parser accepts only the four values', async () => {
+  const { parseSentiment, SENTIMENTS } = await import('./server.js');
+  assert.deepEqual(SENTIMENTS, ['positive', 'negative', 'neutral', 'mixed']);
+  assert.equal(parseSentiment(undefined), undefined);
+  assert.equal(parseSentiment(null), null);
+  assert.equal(parseSentiment(''), null);
+  assert.equal(parseSentiment('Mixed'), 'mixed');
+  assert.equal(parseSentiment('happy'), false);
+  const serverSrc = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  assert.match(serverSrc, /coding_highlights_sentiment_chk/);
+  assert.match(serverSrc, /ADD COLUMN IF NOT EXISTS sentiment TEXT/);
+});
+
+test('highlight writes reject an invalid tone before touching the database', async () => {
+  await withServer(async base => {
+    for (const apiBase of ['/api/coding', '/api/coding-80']) {
+      const cookie = await loginCookie(base, apiBase);
+      const headers = { cookie, 'Content-Type': 'application/json' };
+      const post = await fetch(`${base}${apiBase}/highlights`, { method: 'POST', headers,
+        body: JSON.stringify({ coder_id: 1, sample_id: 'S01', quote: 'x y', code_id: 1, sentiment: 'happy' }) });
+      assert.equal(post.status, 400);
+      assert.deepEqual(await post.json(), { error: 'bad_sentiment' });
+      const bad = await fetch(`${base}${apiBase}/highlights/5`, { method: 'PATCH', headers, body: JSON.stringify({ coder_id: 1, sentiment: 'happy' }) });
+      assert.equal(bad.status, 400);
+      const empty = await fetch(`${base}${apiBase}/highlights/5`, { method: 'PATCH', headers, body: JSON.stringify({ coder_id: 1 }) });
+      assert.equal(empty.status, 400);
+      assert.deepEqual(await empty.json(), { error: 'bad_request' });
+    }
+  });
+});
+
+test('post relevance («ربط»): parser, schema guard, and 400s before any DB access', async () => {
+  const { parseRelevance, RELEVANCE } = await import('./server.js');
+  assert.deepEqual(RELEVANCE, ['relevant', 'not_relevant']);
+  assert.equal(parseRelevance(undefined), undefined);
+  assert.equal(parseRelevance(null), null);
+  assert.equal(parseRelevance('Not_Relevant'), 'not_relevant');
+  assert.equal(parseRelevance('maybe'), false);
+  const serverSrc = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  assert.match(serverSrc, /coding_post_status_relevance_chk/);
+  assert.match(serverSrc, /ADD COLUMN IF NOT EXISTS relevance TEXT/);
+  await withServer(async base => {
+    for (const apiBase of ['/api/coding', '/api/coding-80']) {
+      const cookie = await loginCookie(base, apiBase);
+      const headers = { cookie, 'Content-Type': 'application/json' };
+      const bad = await fetch(`${base}${apiBase}/post-relevance`, { method: 'PUT', headers, body: JSON.stringify({ coder_id: 1, sample_id: 'S01', relevance: 'maybe' }) });
+      assert.equal(bad.status, 400);
+      assert.deepEqual(await bad.json(), { error: 'bad_relevance' });
+      const missing = await fetch(`${base}${apiBase}/post-relevance`, { method: 'PUT', headers, body: JSON.stringify({ coder_id: 1, sample_id: 'S01' }) });
+      assert.equal(missing.status, 400);
+      assert.deepEqual(await missing.json(), { error: 'bad_request' });
+    }
+  });
+});
+
+test('review desk («جمع‌بندی») is served on both bases and linked as a Stage-4 tool tab', async () => {
+  const reviewHtml = readFileSync(new URL('./public/review.html', import.meta.url), 'utf8');
+  assert.match(reviewHtml, /codingSubnav: "review"/);
+  assert.match(reviewHtml, /\/code\/coder-style\.js/);
+  assert.match(reviewHtml, /fonts\.css\?v=2/);
+  assert.match(reviewHtml, /const TRI = 4/);
+  assert.doesNotMatch(reviewHtml, /fonts\.googleapis|Vazirmatn/);
+  const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
+  assert.match(shellJs, /key: 'review', label: 'جمع‌بندی', only: '\/code-80'/);
+  await withServer(async base => {
+    for (const p of ['/code-80/review', '/code/review']) {
+      const res = await fetch(base + p);
+      assert.equal(res.status, 200, p);
+      assert.match(res.headers.get('cache-control') || '', /no-store/);
+      assert.match(await res.text(), /جمع‌بندی «مثلث»/);
+    }
+  });
+});
+
+test('stage 5 codebook: page served on /code-80/codebook, tab order 5 codebook then 6 space', async () => {
+  const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
+  assert.match(shellJs, /key: 'book', num: '۵', label: 'دفترچهٔ کد'[^\n]*href: '\/code-80\/codebook'/);
+  assert.match(shellJs, /key: 'space', num: '۶'/);
+  assert.match(codebookHtml, /codingSubnav:\s*false/);
+  assert.match(codebookHtml, /\/api\/coding-80/);
+  assert.match(codebookHtml, /Inclusion or\/and Exclusion Criteria/);
+  await withServer(async base => {
+    const page = await fetch(`${base}/code-80/codebook`);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), /دفترچهٔ کد/);
+  });
+});
+
+test('codebook API: needs a session, exists only on Stage 4, validates the body', async () => {
+  await withServer(async base => {
+    assert.equal((await fetch(`${base}/api/coding-80/codebook`)).status, 401);
+    const cookie = await loginCookie(base, '/api/coding-80');
+    assert.equal((await fetch(`${base}/api/coding/codebook`, { headers: { cookie } })).status, 404);
+    const bad = await fetch(`${base}/api/coding-80/codebook/7`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify({ colour: 'x' }),
+    });
+    assert.equal(bad.status, 400);
+  });
+});
+
+test('codebook text helpers: pick only known fields, merge keeps target text and fills gaps', async () => {
+  const { pickCodebookFields, mergeCodebookText } = await import('./server.js');
+  assert.deepEqual(pickCodebookFields({ description: '  a\r\nb ', foo: 1, example: null }), { description: 'a\nb' });
+  assert.equal(pickCodebookFields({ notes: 'x'.repeat(5000) }).notes.length, 4000);
+  assert.deepEqual(
+    mergeCodebookText({ description: 'T', inclusion: '', exclusion: '', example: '', notes: 'n' }, { description: 'S', inclusion: 'I', exclusion: '', example: 'E', notes: '' }),
+    { description: 'T', inclusion: 'I', exclusion: '', example: 'E', notes: 'n' },
+  );
 });

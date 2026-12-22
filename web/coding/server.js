@@ -106,6 +106,102 @@ async function ensureSegmentGroupColumn(sql, dbKey) {
   ensuredSegmentGroup.add(dbKey);
 }
 
+// Passage tone («لحن»): one of four values per highlight row, NULL = not set yet.
+export const SENTIMENTS = ['positive', 'negative', 'neutral', 'mixed'];
+/** undefined = not sent; null = clear; a valid value; or false = invalid. */
+export function parseSentiment(raw) {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === '') return null;
+  const v = String(raw).trim().toLowerCase();
+  return SENTIMENTS.includes(v) ? v : false;
+}
+// Post relevance («ربط»): a coder's judgement that a whole post is (not) relevant to the study.
+// Stored per coder on coding_post_status; NULL = not decided yet.
+export const RELEVANCE = ['relevant', 'not_relevant'];
+export function parseRelevance(raw) {
+  if (raw === undefined) return undefined;
+  if (raw === null || raw === '') return null;
+  const v = String(raw).trim().toLowerCase();
+  return RELEVANCE.includes(v) ? v : false;
+}
+const ensuredRelevance = new Set();
+async function ensureRelevanceColumn(sql, dbKey) {
+  if (ensuredRelevance.has(dbKey)) return;
+  await sql`ALTER TABLE coding_post_status ADD COLUMN IF NOT EXISTS relevance TEXT`;
+  const has = await sql`
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'coding_post_status_relevance_chk'
+      AND conrelid = 'coding_post_status'::regclass`;
+  if (!has.length) {
+    await sql`
+      ALTER TABLE coding_post_status
+      ADD CONSTRAINT coding_post_status_relevance_chk
+      CHECK (relevance IS NULL OR relevance IN ('relevant', 'not_relevant'))`;
+  }
+  ensuredRelevance.add(dbKey);
+}
+const ensuredSentiment = new Set();
+async function ensureSentimentColumn(sql, dbKey) {
+  if (ensuredSentiment.has(dbKey)) return;
+  await sql`ALTER TABLE coding_highlights ADD COLUMN IF NOT EXISTS sentiment TEXT`;
+  const has = await sql`
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'coding_highlights_sentiment_chk'
+      AND conrelid = 'coding_highlights'::regclass`;
+  if (!has.length) {
+    await sql`
+      ALTER TABLE coding_highlights
+      ADD CONSTRAINT coding_highlights_sentiment_chk
+      CHECK (sentiment IS NULL OR sentiment IN ('positive', 'negative', 'neutral', 'mixed'))`;
+  }
+  ensuredSentiment.add(dbKey);
+}
+
+// Codebook («دفترچهٔ کد», Stage 4): one entry per consensus-coder («مثلث») code, keyed by coding_codes.id,
+// so a code created, picked, renamed or merged in the desk/Studio shows up here on the next read.
+// ref_no is the stable public index (C01, C02 …), given once in order of first appearance and never reused.
+// No FK on purpose: when a code is merged or deleted its entry is archived, not lost.
+export const CODEBOOK_FIELDS = ['description', 'inclusion', 'exclusion', 'example', 'notes'];
+const CODEBOOK_FIELD_MAX = 4000;
+const ensuredCodebook = new Set();
+async function ensureCodebookSchema(sql, dbKey) {
+  if (ensuredCodebook.has(dbKey)) return;
+  await sql`
+    CREATE TABLE IF NOT EXISTS codebook_entries (
+      code_id BIGINT PRIMARY KEY,
+      ref_no INT NOT NULL UNIQUE,
+      label_snapshot TEXT,
+      description TEXT NOT NULL DEFAULT '',
+      inclusion TEXT NOT NULL DEFAULT '',
+      exclusion TEXT NOT NULL DEFAULT '',
+      example TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '',
+      merged_into BIGINT,
+      archived_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    )`;
+  ensuredCodebook.add(dbKey);
+}
+/** Pick the codebook text fields present in a request body (trimmed, capped). */
+export function pickCodebookFields(body) {
+  const out = {};
+  for (const f of CODEBOOK_FIELDS) {
+    if (body && body[f] !== undefined && body[f] !== null) out[f] = String(body[f]).replace(/\r\n/g, '\n').trim().slice(0, CODEBOOK_FIELD_MAX);
+  }
+  return out;
+}
+/** Merge two entries' text: keep the target's text, fill its empty fields from the source. */
+export function mergeCodebookText(target, source) {
+  const out = {};
+  for (const f of CODEBOOK_FIELDS) {
+    const t = String(target?.[f] || '').trim();
+    const s = String(source?.[f] || '').trim();
+    out[f] = t || s;
+  }
+  return out;
+}
+
 // Display-only anonymization map (Option C). Seeded from author_name; never rewrites post_text.
 const ensuredAnon = new Set();
 async function seedAnonAuthors(sql) {
@@ -158,7 +254,28 @@ async function ensureAnonSchema(sql, dbKey) {
   ensuredAnon.add(dbKey);
 }
 
-function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null, coderIds = INDIVIDUAL_CODER_IDS }) {
+async function carryCodebookOnMerge(sql, sourceId, targetId, sourceLabel) {
+  const rows = await sql`
+    SELECT code_id, description, inclusion, exclusion, example, notes
+    FROM codebook_entries WHERE code_id IN (${sourceId}, ${targetId})`;
+  const src = rows.find(r => Number(r.code_id) === sourceId);
+  const tgt = rows.find(r => Number(r.code_id) === targetId);
+  if (!src) return;
+  if (tgt) {
+    const m = mergeCodebookText(tgt, src);
+    await sql`
+      UPDATE codebook_entries
+      SET description = ${m.description}, inclusion = ${m.inclusion}, exclusion = ${m.exclusion},
+          example = ${m.example}, notes = ${m.notes}, updated_at = now()
+      WHERE code_id = ${targetId}`;
+  }
+  await sql`
+    UPDATE codebook_entries
+    SET archived_at = now(), merged_into = ${targetId}, label_snapshot = ${sourceLabel ?? null}, updated_at = now()
+    WHERE code_id = ${sourceId}`;
+}
+
+function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null, coderIds = INDIVIDUAL_CODER_IDS, codebookCoder = null }) {
   const router = express.Router();
   const parseCoderId = makeCoderParser(coderIds);
   const parsePrevCoderId = makeCoderParser(INDIVIDUAL_CODER_IDS);
@@ -169,7 +286,10 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
   const readySql = async () => {
     const sql = getSql();
     await ensureSegmentGroupColumn(sql, dbName);
+    await ensureSentimentColumn(sql, dbName);
+    await ensureRelevanceColumn(sql, dbName);
     await ensureAnonSchema(sql, dbName);
+    if (codebookCoder) await ensureCodebookSchema(sql, dbName);
     return sql;
   };
 
@@ -245,13 +365,13 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
           ORDER BY created_at, id`,
         sql`
           SELECT id, sample_id, source, external_source_id, paragraph_idx,
-                 start_offset, end_offset, quote, code_id, segment_group_id,
+                 start_offset, end_offset, quote, code_id, segment_group_id, sentiment,
                  created_at, updated_at
           FROM coding_highlights
           WHERE coder_id = ${coderId}
           ORDER BY sample_id, source, paragraph_idx, start_offset, id`,
         sql`
-          SELECT sample_id, is_coded, link_reviewed, coder_notes, updated_at
+          SELECT sample_id, is_coded, link_reviewed, coder_notes, relevance, updated_at
           FROM coding_post_status
           WHERE coder_id = ${coderId}`,
         sql`
@@ -334,6 +454,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
         RETURNING id, label, color_idx, theme_id, created_at, updated_at`;
       res.json({ ok: true, code: updated[0] });
     } catch (e) {
+      // Another code of this coder already has the label: the UI offers a merge instead.
+      if (/duplicate key|unique/i.test(String(e.message))) return res.status(409).json({ error: 'label_taken' });
       next(e);
     }
   });
@@ -346,11 +468,14 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
       return res.status(400).json({ error: 'bad_request' });
     }
     try {
-      const sql = getSql();
+      const sql = await readySql();
       const found = await sql`
-        SELECT id FROM coding_codes
+        SELECT id, label FROM coding_codes
         WHERE coder_id = ${coderId} AND id IN (${sourceId}, ${targetId})`;
       if (found.length !== 2) return res.status(404).json({ error: 'not_found' });
+      if (codebookCoder && coderId === codebookCoder) {
+        await carryCodebookOnMerge(sql, sourceId, targetId, found.find(r => Number(r.id) === sourceId)?.label);
+      }
 
       const moved = await sql`
         UPDATE coding_highlights
@@ -372,12 +497,18 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
     const coderId = parseCoderId(req.query.coder ?? req.body?.coder_id);
     if (!codeId || !coderId) return res.status(400).json({ error: 'bad_request' });
     try {
-      const sql = getSql();
+      const sql = await readySql();
       const rows = await sql`
         DELETE FROM coding_codes
         WHERE id = ${codeId} AND coder_id = ${coderId}
-        RETURNING id`;
+        RETURNING id, label`;
       if (!rows.length) return res.status(404).json({ error: 'not_found' });
+      if (codebookCoder && coderId === codebookCoder) {
+        await sql`
+          UPDATE codebook_entries
+          SET archived_at = now(), label_snapshot = ${rows[0].label}, updated_at = now()
+          WHERE code_id = ${codeId}`;
+      }
       res.json({ ok: true, id: codeId });
     } catch (e) {
       next(e);
@@ -433,12 +564,14 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
       ? null
       : String(rawGroup).slice(0, 64);
     if (!coderId || !sampleId || !codeId || !quote) return res.status(400).json({ error: 'bad_request' });
+    const sentiment = parseSentiment(req.body?.sentiment);
+    if (sentiment === false) return res.status(400).json({ error: 'bad_sentiment' });
 
     try {
       const sql = await readySql();
       const existing = await sql`
         SELECT id, sample_id, source, external_source_id, paragraph_idx,
-               start_offset, end_offset, quote, code_id, segment_group_id,
+               start_offset, end_offset, quote, code_id, segment_group_id, sentiment,
                created_at, updated_at
         FROM coding_highlights
         WHERE coder_id = ${coderId}
@@ -450,19 +583,30 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
           AND code_id = ${codeId}
           AND segment_group_id IS NOT DISTINCT FROM ${segmentGroupId}
         LIMIT 1`;
-      if (existing.length) return res.json({ ok: true, highlight: existing[0], existed: true });
+      if (existing.length) {
+        if (sentiment !== undefined && existing[0].sentiment !== sentiment) {
+          const upd = await sql`
+            UPDATE coding_highlights SET sentiment = ${sentiment}, updated_at = now()
+            WHERE id = ${existing[0].id} AND coder_id = ${coderId}
+            RETURNING id, sample_id, source, external_source_id, paragraph_idx,
+                      start_offset, end_offset, quote, code_id, segment_group_id, sentiment,
+                      created_at, updated_at`;
+          return res.json({ ok: true, highlight: upd[0] || existing[0], existed: true });
+        }
+        return res.json({ ok: true, highlight: existing[0], existed: true });
+      }
 
       const rows = await sql`
         INSERT INTO coding_highlights (
           coder_id, sample_id, source, external_source_id,
-          paragraph_idx, start_offset, end_offset, quote, code_id, segment_group_id
+          paragraph_idx, start_offset, end_offset, quote, code_id, segment_group_id, sentiment
         )
         SELECT ${coderId}, ${sampleId}, ${source}, ${extSourceId},
-               ${pIdx}, ${startOffset}, ${endOffset}, ${quote}, c.id, ${segmentGroupId}
+               ${pIdx}, ${startOffset}, ${endOffset}, ${quote}, c.id, ${segmentGroupId}, ${sentiment ?? null}
         FROM coding_codes c
         WHERE c.id = ${codeId} AND c.coder_id = ${coderId}
         RETURNING id, sample_id, source, external_source_id, paragraph_idx,
-                  start_offset, end_offset, quote, code_id, segment_group_id,
+                  start_offset, end_offset, quote, code_id, segment_group_id, sentiment,
                   created_at, updated_at`;
       if (!rows.length) return res.status(404).json({ error: 'bad_code' });
       res.json({ ok: true, highlight: rows[0], existed: false });
@@ -474,19 +618,37 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
   router.patch('/highlights/:id', requireSession, async (req, res, next) => {
     const hlId = Number(req.params.id);
     const coderId = parseCoderId(req.body?.coder_id);
-    const codeId = Number(req.body?.code_id);
-    if (!hlId || !coderId || !codeId) return res.status(400).json({ error: 'bad_request' });
+    const hasCode = req.body?.code_id !== undefined && req.body?.code_id !== null;
+    const codeId = hasCode ? Number(req.body.code_id) : null;
+    const sentiment = parseSentiment(req.body?.sentiment);
+    if (!hlId || !coderId) return res.status(400).json({ error: 'bad_request' });
+    if (sentiment === false) return res.status(400).json({ error: 'bad_sentiment' });
+    if (hasCode && !codeId) return res.status(400).json({ error: 'bad_request' });
+    if (!hasCode && sentiment === undefined) return res.status(400).json({ error: 'bad_request' });
     try {
       const sql = await readySql();
-      const rows = await sql`
-        UPDATE coding_highlights h
-        SET code_id = c.id, updated_at = now()
-        FROM coding_codes c
-        WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
-          AND c.id = ${codeId} AND c.coder_id = ${coderId}
-        RETURNING h.id, h.sample_id, h.source, h.external_source_id, h.paragraph_idx,
-                h.start_offset, h.end_offset, h.quote, h.code_id, h.segment_group_id,
-                h.created_at, h.updated_at`;
+      let rows;
+      if (hasCode) {
+        rows = await sql`
+          UPDATE coding_highlights h
+          SET code_id = c.id,
+              sentiment = CASE WHEN ${sentiment !== undefined} THEN ${sentiment ?? null} ELSE h.sentiment END,
+              updated_at = now()
+          FROM coding_codes c
+          WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
+            AND c.id = ${codeId} AND c.coder_id = ${coderId}
+          RETURNING h.id, h.sample_id, h.source, h.external_source_id, h.paragraph_idx,
+                  h.start_offset, h.end_offset, h.quote, h.code_id, h.segment_group_id, h.sentiment,
+                  h.created_at, h.updated_at`;
+      } else {
+        rows = await sql`
+          UPDATE coding_highlights h
+          SET sentiment = ${sentiment}, updated_at = now()
+          WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
+          RETURNING h.id, h.sample_id, h.source, h.external_source_id, h.paragraph_idx,
+                  h.start_offset, h.end_offset, h.quote, h.code_id, h.segment_group_id, h.sentiment,
+                  h.created_at, h.updated_at`;
+      }
       if (!rows.length) return res.status(404).json({ error: 'not_found' });
       res.json({ ok: true, highlight: rows[0] });
     } catch (e) {
@@ -529,6 +691,30 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
               coder_notes = EXCLUDED.coder_notes,
               updated_at = now()
         RETURNING sample_id, is_coded, link_reviewed, coder_notes, updated_at`;
+      res.json({ ok: true, status: rows[0] });
+    } catch (e) {
+      next(e);
+    }
+  });
+
+  // Only touches `relevance`; is_coded / link_reviewed / coder_notes of an existing row are kept.
+  router.put('/post-relevance', requireSession, async (req, res, next) => {
+    const coderId = parseCoderId(req.body?.coder_id);
+    const sampleId = String(req.body?.sample_id || '').trim();
+    const relevance = parseRelevance(req.body?.relevance);
+    if (!coderId || !sampleId || relevance === undefined) return res.status(400).json({ error: 'bad_request' });
+    if (relevance === false) return res.status(400).json({ error: 'bad_relevance' });
+    try {
+      const sql = await readySql();
+      const post = await sql`SELECT 1 FROM coding_posts WHERE sample_id = ${sampleId}`;
+      if (!post.length) return res.status(404).json({ error: 'not_found' });
+      const rows = await sql`
+        INSERT INTO coding_post_status (coder_id, sample_id, relevance)
+        VALUES (${coderId}, ${sampleId}, ${relevance})
+        ON CONFLICT (coder_id, sample_id) DO UPDATE
+          SET relevance = EXCLUDED.relevance,
+              updated_at = now()
+        RETURNING sample_id, is_coded, link_reviewed, coder_notes, relevance, updated_at`;
       res.json({ ok: true, status: rows[0] });
     } catch (e) {
       next(e);
@@ -601,6 +787,75 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
     });
   }
 
+  if (codebookCoder) {
+    // Live codebook of the consensus coder. Creates missing entries (new codes) on read.
+    router.get('/codebook', requireSession, async (req, res, next) => {
+      try {
+        const sql = await readySql();
+        try {
+          await sql`
+            INSERT INTO codebook_entries (code_id, ref_no, label_snapshot)
+            SELECT c.id,
+                   (SELECT coalesce(max(ref_no), 0) FROM codebook_entries)
+                     + row_number() OVER (ORDER BY c.created_at, c.id),
+                   c.label
+            FROM coding_codes c
+            WHERE c.coder_id = ${codebookCoder}
+              AND NOT EXISTS (SELECT 1 FROM codebook_entries e WHERE e.code_id = c.id)
+            ON CONFLICT DO NOTHING`;
+        } catch (e) {
+          // Two readers numbering new codes at once: one wins, the other picks them up next read.
+          if (!/duplicate key|unique/i.test(String(e.message))) throw e;
+        }
+        const [entries, archived] = await Promise.all([
+          sql`
+            SELECT e.code_id, e.ref_no, c.label, c.color_idx, c.theme_id,
+                   e.description, e.inclusion, e.exclusion, e.example, e.notes,
+                   e.created_at, e.updated_at
+            FROM codebook_entries e
+            JOIN coding_codes c ON c.id = e.code_id AND c.coder_id = ${codebookCoder}
+            ORDER BY e.ref_no`,
+          sql`
+            SELECT code_id, ref_no, label_snapshot, merged_into, archived_at,
+                   description, inclusion, exclusion, example, notes
+            FROM codebook_entries
+            WHERE archived_at IS NOT NULL
+            ORDER BY ref_no`,
+        ]);
+        res.json({ coder_id: codebookCoder, entries, archived });
+      } catch (e) {
+        next(e);
+      }
+    });
+
+    // Save one or more text fields of an entry. Only the fields sent are written, so two people
+    // editing different fields of the same code don't overwrite each other.
+    router.patch('/codebook/:codeId', requireSession, async (req, res, next) => {
+      const codeId = Number(req.params.codeId);
+      const f = pickCodebookFields(req.body);
+      if (!codeId || !Object.keys(f).length) return res.status(400).json({ error: 'bad_request' });
+      try {
+        const sql = await readySql();
+        const rows = await sql`
+          UPDATE codebook_entries e
+          SET description = coalesce(${f.description ?? null}, e.description),
+              inclusion = coalesce(${f.inclusion ?? null}, e.inclusion),
+              exclusion = coalesce(${f.exclusion ?? null}, e.exclusion),
+              example = coalesce(${f.example ?? null}, e.example),
+              notes = coalesce(${f.notes ?? null}, e.notes),
+              updated_at = now()
+          FROM coding_codes c
+          WHERE e.code_id = ${codeId} AND c.id = e.code_id AND c.coder_id = ${codebookCoder}
+          RETURNING e.code_id, e.ref_no, c.label, e.description, e.inclusion, e.exclusion,
+                    e.example, e.notes, e.updated_at`;
+        if (!rows.length) return res.status(404).json({ error: 'not_found' });
+        res.json({ ok: true, entry: rows[0] });
+      } catch (e) {
+        next(e);
+      }
+    });
+  }
+
   router.get('/export', requireSession, async (req, res, next) => {
     try {
       const sql = await readySql();
@@ -656,6 +911,7 @@ app.use('/api/coding-80', createCodingRouter({
   exportFilename: 'saintiment_coding_80_export.json',
   getPrevSql: sql50,
   coderIds: CODER_80_IDS,
+  codebookCoder: 4,
 }));
 
 const PUBLIC_DIR = path.join(path.dirname(THIS_FILE), 'public');
@@ -676,6 +932,10 @@ for (const base of ['/code', '/code-80']) {
   app.get([`${base}/compare`, `${base}/compare/`], (req, res) => sendHtml(res, 'compare.html'));
   app.get(`${base}/compare.html`, (req, res) => res.redirect(301, `${base}/compare`));
   app.get([`${base}/codes`, `${base}/codes/`], (req, res) => sendHtml(res, 'codes.html'));
+  app.get([`${base}/review`, `${base}/review/`], (req, res) => sendHtml(res, 'review.html'));
+  app.get([`${base}/space`, `${base}/space/`], (req, res) => sendHtml(res, 'space.html'));
+  app.get(`${base}/space.html`, (req, res) => res.redirect(301, `${base}/space`));
+  app.get([`${base}/codebook`, `${base}/codebook/`], (req, res) => sendHtml(res, 'codebook.html'));
   app.use(base, express.static(PUBLIC_DIR, { maxAge: 0, setHeaders: noStoreHtml }));
 }
 

@@ -268,7 +268,7 @@ const PUBLIC_DIR = path.join(path.dirname(THIS_FILE), 'public');
 // HTML is never cached (on Vercel every file has the same old Last-Modified date, so a cached page could survive a deploy).
 const HTML_HEADERS = { 'Cache-Control': 'no-store, max-age=0' };
 const sendPublicHtml = (res, name) => res.sendFile(path.join(PUBLIC_DIR, name), { headers: HTML_HEADERS, etag: false, lastModified: false });
-// Public project status hub (shared content with GitHub Pages docs/hub/). No team password.
+// Public project status hub (content from docs/hub/). No team password.
 app.get(['/hub', '/hub/'], (req, res) => sendPublicHtml(res, 'hub.html'));
 // Brand/home and site root open Hub; screening stays on its stage tab at /swipe.
 app.get(['/', '/index.html'], (req, res) => res.redirect(302, '/hub'));
