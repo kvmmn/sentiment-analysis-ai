@@ -6,15 +6,10 @@
   "language": "fa",
   "summary": "پروژهٔ پژوهشی مشترک برای یک مقالهٔ علمی و یک پایان‌نامهٔ کارشناسی ارشد. این هاب نقشهٔ عمومی وضعیت فعلی، مراحل اپ تیم، دانلودها، محل فایل‌ها و موارد باز است. متن شخصی پست‌ها اینجا نیست.",
   "surfaces": {
-    "github_pages": {
-      "label": "هاب GitHub Pages",
-      "url": "https://kvmmn.github.io/sentiment-analysis-ai/",
-      "note": "هاب استاتیک عمومی. قرار است بعداً به نفع هاب Vercel کنار برود؛ تا وقتی تیم نگوید Pages را لغو نکنید، هر دو را نگه دارید."
-    },
     "vercel_hub": {
       "label": "زبانهٔ وضعیت Vercel",
       "url": "https://saintiment.vercel.app/hub",
-      "note": "همان محتوای مشترک این هاب. ریشهٔ https://saintiment.vercel.app/ به /hub هدایت می‌شود. جهت‌گیری: به‌تدریج Vercel مرکز پروژه شود."
+      "note": "تنها آدرس عمومی پروژه. ریشهٔ https://saintiment.vercel.app/ به /hub هدایت می‌شود. جهت‌گیری: به‌تدریج Vercel مرکز پروژه شود."
     },
     "github_repo": {
       "label": "مخزن GitHub",
@@ -173,8 +168,8 @@
     { "label": "آزمایش‌ها", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/README.md", "purpose": "طرح‌ها و ثبت اجراها" },
     { "label": "نمونه‌گیری مرحلهٔ ۳ (۵۰)", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/2026-11-25-initial-coding-sample-50.md", "purpose": "منشأ S01–S50" },
     { "label": "نمونه‌گیری مرحلهٔ ۴ (۸۰)", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/experiments/2026-12-07-main-coding-sample-80.md", "purpose": "منشأ C01–C80" },
-    { "label": "راهنمای جلسه ۲۵ سپتامبر", "url": "https://kvmmn.github.io/sentiment-analysis-ai/team-meeting-guide-2026-09-25.html", "purpose": "مواد جلسهٔ پایلوت" },
-    { "label": "خلاصهٔ بایگانی‌شدهٔ Apify (۱۸ اکتبر ۲۰۲۶)", "url": "https://kvmmn.github.io/sentiment-analysis-ai/archive/2026-10-18-three-layer-apify-summary.html", "purpose": "خلاصهٔ تاریخی فارسی اجرا؛ سلول‌های raw-hit خانواده آنجا با ارقام Neon این هاب جایگزین شده‌اند" },
+    { "label": "راهنمای جلسه ۲۵ سپتامبر", "url": "https://saintiment.vercel.app/archive/team-meeting-guide-2026-09-25.html", "purpose": "مواد جلسهٔ پایلوت" },
+    { "label": "خلاصهٔ بایگانی‌شدهٔ Apify (۱۸ اکتبر ۲۰۲۶)", "url": "https://saintiment.vercel.app/archive/2026-10-18-three-layer-apify-summary.html", "purpose": "خلاصهٔ تاریخی فارسی اجرا؛ سلول‌های raw-hit خانواده آنجا با ارقام Neon این هاب جایگزین شده‌اند" },
     { "label": "HTML محلی swipe-review", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/docs/swipe-review.html", "purpose": "صفحهٔ مرور محلی جدا؛ اپ Vercel نیست" },
     { "label": "سیاست حریم خصوصی", "url": "https://github.com/kvmmn/sentiment-analysis-ai/blob/main/PRIVACY.md", "purpose": "اطلاعیهٔ عمومی" }
   ],
@@ -195,7 +190,6 @@
     "renderer_path": "docs/hub/render.js",
     "styles_path": "docs/hub/hub.css",
     "mirrors": [
-      "GitHub Pages: docs/index.html loads ./hub/*",
       "Vercel: / and brand/home open /hub; /hub loads /hub-assets/* copied from docs/hub into web/swipe/public/hub-assets/; screening is /swipe"
     ],
     "rule": "Edit docs/hub/ only, then run node docs/hub/sync-public-copy.mjs so the Vercel public copy matches. Do not invent stats; re-verify Neon or cite dated recorded figures. UI chrome is Persian (language=fa); keep identifiers, paths, numbers, and query filenames in English."

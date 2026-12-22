@@ -1433,3 +1433,19 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Verification:** `web/coding` tests 19 pass, shell/swipe tests pass, Studio rebuilt. Playwright with a mocked API: list, entry, autosave (PATCH body), merge flow, paper view, phone width. Not yet run against Neon.
 
 **Open:** inclusion/exclusion are separate fields, joined as "Include: … / Exclude: …" in the paper table and Word export (to confirm with the team). Codebook text is not yet shown inside the review desk picker.
+
+## 99. One public address: saintiment.vercel.app (2026-12-19)
+
+**Request (Kaveh):** the project should be reachable from one link only, `https://saintiment.vercel.app/`. Remove the other addresses so nothing else stays public by accident.
+
+**Decision (Kaveh, 2026-12-19):** remove the old Vercel domain entirely (no redirect) and turn off GitHub Pages.
+
+**Changes:**
+- Vercel project `sentiment-analysis-ai` (team `kercel274`): domain `sentiment-analysis-ai.vercel.app` removed; `saintiment.vercel.app` is the only project domain. The generated `*-kercel274.vercel.app` URLs cannot be removed; they stay behind Vercel Authentication. The 15 other projects in the team are unrelated and untouched.
+- GitHub: Pages to be turned off (see the check below); repository "About" website set to `https://saintiment.vercel.app/`.
+- Hub (`docs/hub/status.json`, `render.js`): GitHub Pages surface and its button removed. The two Pages-only pages the hub linked (team meeting guide 2026-09-25, Apify summary 2026-10-18) are now served from `/archive/` on the same host, with self-hosted Estedad instead of Google Fonts.
+- README, `docs/hub/README.md`, `docs/project-map.md`: describe saintiment.vercel.app as the only public address.
+
+**Check before merge (2026-12-22):** `saintiment.vercel.app` answers and `sentiment-analysis-ai.vercel.app` returns 404. GitHub Pages is **not** off yet: the Pages API reports it as built from `main` `/docs`, and the site still returns 200. Turn it off after this change is deployed, so the archive links do not break in between.
+
+**Fixed while merging `main`:** this entry renumbered from 93 to 99; two links in the served Apify summary that opened HTML source on GitHub now open `/swipe`; a link to a file that is not in the repository was removed; leftover GitHub Pages wording removed from the hub sources.

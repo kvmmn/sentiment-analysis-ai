@@ -1,6 +1,6 @@
 /**
  * Saintiment shared status-hub renderer.
- * Consumes docs/hub/status.json (canonical) so GitHub Pages and the Vercel /hub tab stay aligned.
+ * Consumes docs/hub/status.json (canonical) for the Vercel /hub tab (docs/index.html is a local preview).
  * UI chrome is Persian (RTL); numbers, identifiers, paths, and query filenames stay Latin/LTR.
  */
 (function (global) {
@@ -36,8 +36,8 @@
 
     const surfaceNote =
       surface === 'vercel'
-        ? 'این زبانهٔ Vercel همان محتوای هاب مشترک GitHub Pages را از docs/hub/status.json نشان می‌دهد.'
-        : 'این هاب GitHub Pages یک منبع محتوا با زبانهٔ وضعیت Vercel دارد (docs/hub/status.json).';
+        ? 'محتوای این هاب از docs/hub/status.json می‌آید. تنها آدرس عمومی پروژه saintiment.vercel.app است.'
+        : 'این پیش‌نمایش محلی است. آدرس اصلی هاب: https://saintiment.vercel.app/hub';
 
     const stageCards = (data.stages || [])
       .map(
@@ -135,7 +135,7 @@
 
     const otherSurface =
       surface === 'vercel'
-        ? linkBtn(data.surfaces?.github_pages?.url, 'باز کردن هاب GitHub Pages', false)
+        ? ''
         : linkBtn(data.surfaces?.vercel_hub?.url, 'باز کردن زبانهٔ وضعیت Vercel', true);
 
     // Vercel /hub sits under the shared app shell, so skip the duplicate brand row there.

@@ -22,7 +22,7 @@ Structure adopted: 2026-09-17. Start at the [root README](../README.md) for curr
 | `writing/`                    | Article and thesis; both cite the same source and experiment IDs                             | Public drafts            |
 | `assets/`                     | Public artwork and its provenance, not data dumps                                            | Public                   |
 | `docs/`                       | Project navigation and public derived presentations; HTML catalog is dated                   | Public                   |
-| `docs/hub/`                   | Shared status-hub content (`status.json` + renderer) for GitHub Pages and Vercel `/hub`      | Public                   |
+| `docs/hub/`                   | Shared status-hub content (`status.json` + renderer) for Vercel `/hub`      | Public                   |
 | `web/swipe/`                  | Hosted team swipe-review app (Express + public UI on Vercel); post text stays in Neon        | Public code; data in Neon |
 | `web/swipe/public/hub-assets/`| Generated copy of `docs/hub/` assets for the Vercel status tab (refresh via sync script)     | Public                   |
 | `web/shared/app-shell/`       | Canonical sticky app header (hub-home icon + stage stepper + coding tools bar); sync into public copies | Public                |
@@ -42,8 +42,9 @@ Only `_local/README.md` is tracked under `_local/`. Local-only links are availab
 - **Find what was actually sent:** [15 September letter](../research/team/team-feedback-to-team-2026-09-15-FA.md); the September 10 local letter is a superseded draft.
 - **Start a run:** [experiment guide](../experiments/README.md), [per-invocation run guide](../experiments/runs/README.md), and [current live-pilot plan](../experiments/2026-09-17-iman-live-pilot.md). No run is implied by creating a folder or plan; user authorization is not platform permission.
 - **Locate earlier September scraper results:** [local archive index](../_local/README.md). These are engineering reports, not findings from an approved corpus.
+- **Served archive pages:** `web/swipe/public/archive/` holds the public copies (under `/archive/`) of the 25 September meeting guide and the 18 October Apify summary, with links and fonts adjusted for the site; the originals stay in `docs/`.
 - **Review 2026-09-25 Pilot Analysis & Team Meeting Materials:** [meeting guide](team-meeting-guide-2026-09-25.html) (minimalist interactive HTML), [technical benchmark](team-meeting-analysis-2026-09-25.html), [thesis methodology](kaveh-independent-methodology.md), and [analysis component](../src/analysis/README.md).
-- **Open the project status hub:** [GitHub Pages](index.html) and Vercel [`/hub`](https://saintiment.vercel.app/hub), both from [shared hub content](hub/README.md).
+- **Open the project status hub:** [`saintiment.vercel.app/hub`](https://saintiment.vercel.app/hub), from [shared hub content](hub/README.md). This is the project's only public address.
 - **Check access status:** [application record](../research/access/linkedin-application-worksheet.md). Last evidence is not a live inbox check.
 
 Current pilot private roots are `_local/work/2026-09-17-iman-live-pilot/runs/001-collector/` and `002-analysis/` under the same `runs/` directory. Public records are `experiments/runs/2026-09-17-iman-live-pilot/001-collector.md` and `002-analysis.md`; each invocation gets its own record and workspace. Collector 001 was interrupted; its original `manifest.json` is preserved with stale `running` status and a separate `interruption-note.md`, not silently finalized. Analysis remains blocked and not run pending a reviewed nonempty, consistent snapshot. The separate [offline collector record](../experiments/2026-09-17-iman-collector-offline.md) points to existing ignored `_local/work/2026-09-17-iman-collector-offline/runs/001-integration/` artifacts; it is not live-run validation. See the linked records for outcomes and evidence gaps.
