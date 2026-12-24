@@ -1516,6 +1516,7 @@ No DB or API change. Rows already saved at the wrong range must be removed (×) 
 After PR #64 the wider Triangle code was saved at the right range (Kawe's E10 screenshot shows the tint on the whole line), but the passage itself (focus box, passage list, parts) still followed the coders' narrower range, on every post. Root cause: `passages()` built passages from coders 1–3 only; the Triangle's own rows were only attached to them by overlap, so a final code could never change what the desk showed as the passage.
 
 Fix in `web/coding/public/review.html`: Triangle rows take part in grouping, so a final code on a wider range widens the passage (or joins it with a neighbour under the existing run rule). Options and agreement still come from coders 1–3. After a reload the desk finds the same passage by key, else by the most overlap on the same paragraph (`findZ`), so it does not jump when a passage grows. After coding a free selection the desk stays on the passage that now holds it. Spec updated (`docs/coding/review-desk-and-sentiment.md`). No DB/API change.
+<<<<<<< HEAD
 
 ## 106. Review of the day's PRs (#59–#65) and fixes (2026-12-24)
 
@@ -1535,3 +1536,5 @@ Fix in `web/coding/public/review.html`: Triangle rows take part in grouping, so 
 **Verification:** `web/coding` tests; 16 browser checks in Chromium against the real server on a local Postgres 16 with invented posts. No schema change. Not run against Neon.
 
 **Not changed:** in the Studio, two applications of one code that start at the same letter with different valence share a React key (rare, display only).
+=======
+>>>>>>> origin/main
