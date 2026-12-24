@@ -307,17 +307,19 @@ async function ensureAnonSchema(sql, dbKey) {
 
 async function carryCodebookOnMerge(sql, sourceId, targetId, sourceLabel) {
   const rows = await sql`
-    SELECT code_id, description, inclusion, exclusion, example, notes
+    SELECT code_id, description, inclusion, exclusion, example, notes, suggestions
     FROM codebook_entries WHERE code_id IN (${sourceId}, ${targetId})`;
   const src = rows.find(r => Number(r.code_id) === sourceId);
   const tgt = rows.find(r => Number(r.code_id) === targetId);
   if (!src) return;
   if (tgt) {
     const m = mergeCodebookText(tgt, src);
+    // drafts follow the same rule as text: the target's own first, gaps filled from the source
+    const drafts = src.suggestions || tgt.suggestions ? JSON.stringify({ ...src.suggestions, ...tgt.suggestions }) : null;
     await sql`
       UPDATE codebook_entries
       SET description = ${m.description}, inclusion = ${m.inclusion}, exclusion = ${m.exclusion},
-          example = ${m.example}, notes = ${m.notes}, updated_at = now()
+          example = ${m.example}, notes = ${m.notes}, suggestions = ${drafts}::jsonb, updated_at = now()
       WHERE code_id = ${targetId}`;
   }
   await sql`
@@ -636,7 +638,8 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
           AND segment_group_id IS NOT DISTINCT FROM ${segmentGroupId}
         LIMIT 1`;
       if (existing.length) {
-        if (sentiment !== undefined && existing[0].sentiment !== sentiment) {
+        // null here means "not set yet" (Studio sends it with every new code): it must not wipe a valence already given.
+        if (sentiment && existing[0].sentiment !== sentiment) {
           const upd = await sql`
             UPDATE coding_highlights SET sentiment = ${sentiment}, updated_at = now()
             WHERE id = ${existing[0].id} AND coder_id = ${coderId}
@@ -894,6 +897,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
       const codeId = Number(req.params.codeId);
       const f = pickCodebookFields(req.body);
       if (!codeId || !Object.keys(f).length) return res.status(400).json({ error: 'bad_request' });
+      const cleared = Object.keys(f).filter(k => !f[k]); // emptying a field also discards its draft, or the draft would come back
       try {
         const sql = await readySql();
         const rows = await sql`
@@ -903,6 +907,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
               exclusion = coalesce(${f.exclusion ?? null}, e.exclusion),
               example = coalesce(${f.example ?? null}, e.example),
               notes = coalesce(${f.notes ?? null}, e.notes),
+              suggestions = e.suggestions - ${cleared}::text[],
               updated_at = now()
           FROM coding_codes c
           WHERE e.code_id = ${codeId} AND c.id = e.code_id AND c.coder_id = ${codebookCoder}

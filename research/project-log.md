@@ -1516,3 +1516,22 @@ No DB or API change. Rows already saved at the wrong range must be removed (×) 
 After PR #64 the wider Triangle code was saved at the right range (Kawe's E10 screenshot shows the tint on the whole line), but the passage itself (focus box, passage list, parts) still followed the coders' narrower range, on every post. Root cause: `passages()` built passages from coders 1–3 only; the Triangle's own rows were only attached to them by overlap, so a final code could never change what the desk showed as the passage.
 
 Fix in `web/coding/public/review.html`: Triangle rows take part in grouping, so a final code on a wider range widens the passage (or joins it with a neighbour under the existing run rule). Options and agreement still come from coders 1–3. After a reload the desk finds the same passage by key, else by the most overlap on the same paragraph (`findZ`), so it does not jump when a passage grows. After coding a free selection the desk stays on the passage that now holds it. Spec updated (`docs/coding/review-desk-and-sentiment.md`). No DB/API change.
+
+## 106. Review of the day's PRs (#59–#65) and fixes (2026-12-24)
+
+**Request (Kaveh):** check all of today's PRs and fix what is wrong. Read #59–#64 on `main` and the open #65 together; this change sits on top of #65.
+
+**Checked, no problem:** the codebook lists only Triangle (coder 4) codes: entries, new-entry numbering, edits and exports all filter on coder 4. Other coders' labels appear only as the folded writing aid.
+
+**Fixed:**
+- Review desk: a teammate's new code arriving during the 30 s sync could shift the choices already picked, so another label would have been saved. Choices are now matched by coder and label, and dropped if the passage is gone.
+- Review desk: the same code picked from two coders was saved as two overlapping Triangle rows (double count in the codebook). Now one row over both spans, as the spec says.
+- Review desk: after a free selection, clicking a part or «کل تکه» still saved on the free selection. Selections further down no longer scroll out of view; whole-word snapping works for letters such as «ü»; Shift+arrow selection can be extended; coding a free selection elsewhere no longer clears the passage's «کد نمی‌خواهد» note.
+- Valence: on a multi-part passage with several codes, compare changed every code; the desk changed one piece only. Both now change all pieces of that one code.
+- API: adding a code that already exists on the same span with no valence (Studio always sends `null`) erased the valence already there.
+- Codebook: an emptied draft came back on the next sync, and merging lost the source's drafts. Emptying a field now discards its draft; drafts merge like text.
+- Desk, compare, codebook: a refresh after a save was skipped while the periodic sync was running, so the new state could be missing for up to 30 s; the codebook could briefly show the text from before a save. Compare no longer redraws over a code being typed, and a passage picked on one post is dropped when the address changes to another.
+
+**Verification:** `web/coding` tests; 16 browser checks in Chromium against the real server on a local Postgres 16 with invented posts. No schema change. Not run against Neon.
+
+**Not changed:** in the Studio, two applications of one code that start at the same letter with different valence share a React key (rare, display only).

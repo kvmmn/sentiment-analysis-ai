@@ -453,7 +453,8 @@ function prepare(d, cb) {
   S.data = { coders, codes, entries, byId:new Map(entries.map(e => [e.id, e])), archived };
 }
 
-let lastSig = '', lastAt = 0, busy = false;
+let lastSig = '', lastAt = 0, running = null;
+let edits = 0; // goes up when a text save ends; a read that overlapped one is stale
 const sigOf = (d, cb) => JSON.stringify([
   d.codes.filter(c => num(c.coder_id) === TRI).map(c => [c.id, c.label]),
   d.highlights.map(h => [h.id, h.code_id, h.sentiment, h.start_offset, h.end_offset]),
@@ -474,11 +475,18 @@ async function load() {
   }
 }
 // Live sync: codes created/picked in the review desk or Studio appear here; edits by teammates come in too.
-async function refresh(force) {
-  if (!S.data || busy) return;
-  busy = true;
+function refresh(force) {
+  if (!S.data) return Promise.resolve();
+  if (running) return force ? running.then(() => refresh(true)) : running;
+  running = pull(force).finally(() => { running = null; });
+  return running;
+}
+async function pull(force) {
   try {
-    const { d, cb } = await fetchAll(); lastAt = Date.now();
+    let at = edits, { d, cb } = await fetchAll();
+    for (let i = 0; force && at !== edits && i < 3; i++) { at = edits; ({ d, cb } = await fetchAll()); }
+    if (at !== edits) return; // would put the text from before the save back; the next poll reads it again
+    lastAt = Date.now();
     const sg = sigOf(d, cb);
     if (force || sg !== lastSig) {
       lastSig = sg; prepare(d, cb);
@@ -489,7 +497,7 @@ async function refresh(force) {
   } catch (e) {
     if (e.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
     syncText(true);
-  } finally { busy = false; }
+  }
 }
 function syncText(err) {
   const el = document.getElementById('syncTxt');
@@ -643,14 +651,20 @@ function nextCell(id, f, back) {
   return cells[i + (back ? -1 : 1)]?.dataset.cell.split(':');
 }
 // Save one or more fields at once (table cells, «تأیید»). Shows the new text right away; puts it back if saving fails.
+function setText(e, f, text) {
+  e[f] = text;
+  if (!text && e.sug[f]) { const { [f]:_, ...rest } = e.sug; e.sug = rest; } // clearing a draft discards it (the server does the same)
+}
 async function saveText(id, fields) {
   const e = S.data.byId.get(id); if (!e) return;
-  const before = Object.fromEntries(Object.keys(fields).map(f => [f, e[f]]));
+  const before = { sug:e.sug, ...Object.fromEntries(Object.keys(fields).map(f => [f, e[f]])) };
   const paint = () => { derive(e); if (S.view === 'paper') Object.keys(fields).forEach(f => redrawCell(id, f)); if (S.open === id) renderDrawer(true); };
-  Object.assign(e, fields); paint();
+  for (const f of Object.keys(fields)) setText(e, f, fields[f]);
+  paint();
   try {
     const r = await api(`${API}/codebook/${id}`, { method:'PATCH', body:JSON.stringify(fields) });
-    const now = S.data.byId.get(id); if (now) { for (const f of Object.keys(fields)) now[f] = r.entry[f]; }
+    edits += 1;
+    const now = S.data.byId.get(id); if (now) { for (const f of Object.keys(fields)) setText(now, f, r.entry[f]); }
     softUpdate(id);
   } catch (err) {
     if (err.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
@@ -790,9 +804,10 @@ async function saveField(id, f) {
   mark('در حال ذخیره…');
   try {
     const r = await api(`${API}/codebook/${id}`, { method:'PATCH', body:JSON.stringify({ [f]: text }) });
+    edits += 1;
     if (dirty.get(k) === text) dirty.delete(k);
     const e = S.data.byId.get(id);
-    if (e) { e[f] = r.entry[f]; e.updated_at = r.entry.updated_at; }
+    if (e) { setText(e, f, r.entry[f]); e.updated_at = r.entry.updated_at; }
     mark('ذخیره شد ✓');
     setTimeout(() => { if (!dirty.has(k)) mark(''); }, 1800);
     softUpdate(id);
