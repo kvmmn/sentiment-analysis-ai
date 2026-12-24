@@ -86,7 +86,7 @@ Layout (desktop; stacks on phones):
 - **Options**: one card per coder 1–3 with their code(s) on that passage, key 1/2/3.
   Several can be chosen. Plus `N` = new code / search all codes (every coder's labels),
   `0` = no code (passage is explicitly left uncoded by the Triangle), `S` = later.
-- **Valence** («والانس») 4-way control: click, or keys `Q W E R` (positive, negative, neutral, mixed; physical key positions, so they also work on a Persian keyboard layout). With nothing chosen yet, the control changes the tone of the Triangle rows already saved on the passage.
+- **Valence** («والانس»): a 4-way control on each chosen and each saved code (see §2); keys `Q W E R` (positive, negative, neutral, mixed; physical key positions, so they also work on a Persian keyboard layout) act on the highlighted code only.
 - `Enter` saves and moves to the next open passage (then to the next post with open passages). `↑/↓` previous/next passage.
 - **Passage map** of the post: each passage's status (agreed ✓, partly ◐, different ≠, single ○,
   done by Triangle, skipped). Button «تأیید همهٔ هم‌نظرها» saves every passage where all coders
