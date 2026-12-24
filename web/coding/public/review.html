@@ -120,12 +120,18 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 .chip4{display:inline-flex;align-items:center;gap:6px;padding:3px 5px 3px 10px;border-radius:7px;background:rgba(15,118,110,.13);color:var(--accent);font-size:12.5px;direction:ltr}
 .chip4 button{border:0;background:none;color:inherit;cursor:pointer;font-size:15px;line-height:1;padding:0 4px;opacity:.7}
 .chip4.saved{background:var(--accent);color:#fff}
-.tone{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap}
-.tone .h{font-size:12px;color:var(--muted);margin-inline-end:2px}
-.tone button{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
-.tone button b{font-family:var(--font-mono,ui-monospace,monospace);color:var(--t)}
-.tone button[aria-checked=true]{background:var(--t);border-color:var(--t);color:#fff}
-.tone button[aria-checked=true] b{color:#fff}
+/* valence («والانس») belongs to each code: a mini control on every chosen / saved code chip */
+.chip4 .lb{cursor:pointer}
+.chip4.act{box-shadow:0 0 0 2px var(--accent)}
+.chip4.saved.act{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--accent)}
+.vm{display:inline-flex;gap:2px;direction:ltr;margin-inline-start:2px}
+.vm button{width:21px;height:21px;padding:0;display:grid;place-items:center;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:var(--panel);color:var(--t);font:700 12px/1 var(--font-mono,ui-monospace,monospace);opacity:1}
+.vm button:hover{border-color:var(--t)}
+.vm button[aria-checked=true]{background:var(--t);border-color:var(--t);color:#fff}
+.chip4.saved .vm button{background:rgba(255,255,255,.16);border-color:transparent;color:#fff}
+.chip4.saved .vm button[aria-checked=true]{background:#fff;color:var(--t)}
+.vq{font-size:11px;color:var(--faint)}
+.chip4.saved .vq{color:#ffffffb0}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 13px;cursor:pointer;font-size:12.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .btn:hover{border-color:var(--faint)}
 .btn.ok{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -232,7 +238,7 @@ SaintimentShell.mount("#app-shell-root", SaintimentShell.autoOptions({
 <script>
 (() => {
 // Consensus («مثلث», coder 4) review desk: walk each post passage by passage, see what coders 1–3 used,
-// pick one or more of their codes or write a new one, set the tone, Enter = save and go to the next passage.
+// pick one or more of their codes or write a new one, set each code's valence, Enter = save and go to the next passage.
 // Reads /export (all coders); writes only coder-4 rows through the normal API. Spec: docs/coding/review-desk-and-sentiment.md
 const IS_80 = location.pathname.startsWith('/code-80');
 const BASE = IS_80 ? '/code-80' : '/code';
@@ -247,7 +253,7 @@ const TONES = [
   { key:'mixed', fa:'دوسویه', g:'±', c:'#b45309', k:'KeyR', kl:'R' },
 ];
 const toneOf = k => TONES.find(t => t.key === k) || null;
-const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], tone:null, free:null, pq:'', saving:false, open:false, parts:new Set(), why:null, whyOff:null };
+const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], vals:new Map(), act:null, free:null, pq:'', saving:false, open:false, parts:new Set(), why:null, whyOff:null };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 const num = v => v == null ? null : Number(v);
@@ -558,7 +564,7 @@ function firstOpenPost() {
   const p = D().posts.find(needsWork);
   return (p || D().posts[0])?.sample_id;
 }
-function resetDecision() { S.free = null; S.pick = new Set(); S.labels = []; S.tone = null; S.parts = new Set(); S.why = null; S.whyOff = null; }
+function resetDecision() { S.free = null; S.pick = new Set(); S.labels = []; S.vals = new Map(); S.act = null; S.parts = new Set(); S.why = null; S.whyOff = null; }
 
 // ---------- render
 function legend() {
@@ -686,9 +692,12 @@ function whyCard(p) {
     <div class="err" id="err" role="status"></div></section>`;
 }
 const whyReady = w => w.set.size > 0 && (!w.set.has('other') || !!w.note.trim());
-function toneBar(val, attr) {
-  return `<span class="tone" role="radiogroup" aria-label="والانس"><span class="h">والانس</span>${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${t.key}" style="--t:${t.c}" title="${t.fa} (${t.kl})"><b aria-hidden="true">${t.g}</b> ${t.fa} <kbd>${t.kl}</kbd></button>`).join('')}</span>`;
+// four-way valence for one code: chosen (pending) labels use data-cv="n|key", saved rows data-sv="id|key"
+function valMini(val, attr, id, label) {
+  return `<span class="vm" role="radiogroup" aria-label="والانس «${esc(label)}»">${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${esc(id)}|${t.key}" style="--t:${t.c}" title="والانس: ${t.fa} (${t.kl})">${t.g}</button>`).join('')}</span>${val ? '' : '<span class="vq">والانس؟</span>'}`;
 }
+// one valence shared by these rows, or null
+const commonVal = hs => { const v = hs.length ? (hs[0].sentiment || null) : null; return hs.every(h => (h.sentiment || null) === v) ? v : null; };
 
 function desk(p) {
   const pz = passages(p);
@@ -711,8 +720,7 @@ function desk(p) {
   const z = pz[S.pz];
   const zp = partsOf(p, z);
   const partNo = h => { const on = zp.filter(r => h.start_offset < r.b && h.end_offset > r.a); return zp.length > 1 && on.length < zp.length ? ` <small title="بخش">(${on.map(r => faN(r.k + 1)).join('،')})</small>` : ''; };
-  const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="والانس">${toneOf(h.sentiment)?.g}</b>` : ''}${partNo(h)}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
-  const savedTone = z.tri.length && z.tri.every(h => (h.sentiment || null) === (z.tri[0].sentiment || null)) ? z.tri[0].sentiment : null;
+  const savedChips = z.tri.map(h => `<span class="chip4 saved${S.act === 's' + h.id ? ' act' : ''}"><span class="lb" data-act="s${h.id}">${esc(codeOf(h)?.label || '؟')}${partNo(h)}</span>${valMini(h.sentiment || null, 'data-sv', h.id, codeOf(h)?.label || '')}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
   const tr = targetRanges(p, z);
   const col = c => {
     const os = z.opts.filter(o => o.c === c);
@@ -734,10 +742,10 @@ function desk(p) {
   <div class="card decide dock">
     ${S.free ? `<div class="row"><span class="hint">کد روی متن انتخابی</span><span class="freeq" title="${esc(p._P[S.free.pi].slice(S.free.start, S.free.end))}">“${esc(p._P[S.free.pi].slice(S.free.start, S.free.end))}”</span><button type="button" class="btn" data-freex title="لغو انتخاب (Esc)">×</button></div>` : `<div class="hint">برای کد روی هر جای پست (حتی متن کم‌رنگ)، همان‌جا را با ماوس انتخاب کنید.</div>`}
     ${z.tri.length ? `<div class="row"><span class="hint">ثبت‌شده</span><span class="chosen">${savedChips}</span></div>` : ''}
-    ${uniq.length ? `<div class="row"><span class="hint">انتخاب شما</span><span class="chosen">${uniq.map(l => `<span class="chip4">${esc(l)}<button type="button" data-unpick="${esc(norm(l))}" aria-label="برداشتن">×</button></span>`).join('')}</span></div>` : ''}
+    ${uniq.length ? `<div class="row"><span class="hint">انتخاب شما</span><span class="chosen">${uniq.map(l => `<span class="chip4${S.act === 'c' + norm(l) ? ' act' : ''}"><span class="lb" data-act="c${esc(norm(l))}">${esc(l)}</span>${valMini(S.vals.get(norm(l)) || null, 'data-cv', norm(l), l)}<button type="button" data-unpick="${esc(norm(l))}" aria-label="برداشتن">×</button></span>`).join('')}</span></div>` : ''}
     <div class="row">
       <div class="newbox"><input id="nw" autocomplete="off" placeholder="کد تازه یا جست‌وجو در همهٔ کدها…" enterkeyhint="enter"><kbd>N</kbd><div class="sugg" id="sugg" hidden></div></div>
-      ${toneBar(uniq.length ? S.tone : (z.tri.length ? savedTone : S.tone), 'data-tone')}
+      <span class="hint" title="والانس به هر کد جدا تعلق دارد">والانس کنار هر کد · کلیدهای <kbd>Q W E R</kbd> برای کد پررنگ</span>
     </div>
     <div class="row">
       <button type="button" class="btn ok" id="saveBtn"${uniq.length ? '' : ' disabled'}>ثبت و بعدی <kbd>Enter</kbd></button>
@@ -783,14 +791,25 @@ function showSugg() {
   box.innerHTML = items.map((r, i) => `<button type="button" data-sg="${i}" class="${r.nw ? 'nw ' : ''}${i === suggIdx ? 'on' : ''}"><b>${esc(r.label)}</b><small>${esc(r.who)}</small></button>`).join('') || '<div class="hint" style="padding:6px 9px">کدی نیست.</div>';
   box.hidden = false;
 }
+// pick / unpick a coder's option; its valence starts as the one that coder gave (if one), editable
+function togglePick(j, quiet) {
+  const z = curZ(), o = z?.opts[j]; if (!o) return;
+  if (S.pick.has(j)) { S.pick.delete(j); if (![...S.pick].some(k => z.opts[k]?.n === o.n)) { S.vals.delete(o.n); if (S.act === 'c' + o.n) S.act = null; } }
+  else {
+    S.pick.add(j); S.act = 'c' + o.n;
+    const v = commonVal(o.hls); if (v && !S.vals.has(o.n)) S.vals.set(o.n, v);
+  }
+  if (!quiet) render();
+}
 function addLabel(label) {
   label = String(label || '').trim(); if (!label) return;
   const known = allLabels().find(r => norm(r.label) === norm(label));
   const l = known ? known.label : label;
   const z = curZ();
   const opt = z?.opts.find(o => o.n === norm(l));
-  if (opt) S.pick.add(opt.j);
+  if (opt) { if (!S.pick.has(opt.j)) togglePick(opt.j, true); }
   else if (!S.labels.some(x => norm(x) === norm(l))) S.labels.push(l);
+  S.act = 'c' + norm(l);
   suggIdx = -1;
   render();
   document.getElementById('nw')?.focus();
@@ -805,14 +824,14 @@ async function codeId4(label) {
   D().codes.set(id, { ...r.code, id, coder_id:TRI });
   return id;
 }
-async function saveRows(p, z, plan, tone) {
-  // plan: [{label, start, end}] inside z.pi
+async function saveRows(p, z, plan) {
+  // plan: [{label, start, end, tone}] inside z.pi — every code application carries its own valence
   for (const x of plan) {
     const cid = await codeId4(x.label);
     await api(`${API}/highlights`, { method:'POST', body:JSON.stringify({
       coder_id:TRI, sample_id:p.sample_id, source:'post', paragraph_idx:x.pi ?? z.pi,
       start_offset:x.start, end_offset:x.end, quote:p._P[x.pi ?? z.pi].slice(x.start, x.end), code_id:cid,
-      ...(tone ? { sentiment:tone } : {}) }) });
+      ...(x.tone ? { sentiment:x.tone } : {}) }) });
   }
 }
 async function run(fn, okMsg) {
@@ -845,15 +864,14 @@ async function commit() {
   }
   const seen = new Set(), uniq = plan.filter(x => { const k = norm(x.label) + '|' + x.start + '|' + x.end; if (seen.has(k)) return false; seen.add(k); return true; });
   if (!uniq.length) return;
-  const tone = S.tone;
+  for (const x of uniq) x.tone = S.vals.get(norm(x.label)) || null;
   const ok = await run(async () => {
-    await saveRows(p, z, uniq, tone);
-    if (tone && !tr.length) for (const h of z.tri) if (h.sentiment !== tone) await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:tone }) });
+    await saveRows(p, z, uniq);
     delete notes[z.key]; saveNotes();
   }, `ثبت شد: ${[...new Set(uniq.map(x => x.label))].join('، ')}${S.free ? ' · متن انتخابی' : tr.length ? ' · بخش ' + [...S.parts].sort((a, b) => a - b).map(k => faN(k + 1)).join('، ') : ''}`);
   if (!ok) return;
   const key = z.key, lastK = tr.length ? Math.max(...S.parts) : -1;
-  if (S.free) { S.free = null; S.pick = new Set(); S.labels = []; S.tone = null; await refresh(true); render(); return; } // free selection: stay here
+  if (S.free) { S.free = null; S.pick = new Set(); S.labels = []; S.vals = new Map(); S.act = null; await refresh(true); render(); return; } // free selection: stay here
   await refresh(true);
   if (tr.length && stayOnParts(key, lastK)) return;
   goNextOpen(key);
@@ -935,12 +953,19 @@ function move(d) {
   const pz = passages(cur()); if (!pz.length) return;
   S.pz = (S.pz + d + pz.length) % pz.length; resetDecision(); render();
 }
-async function setSavedTone(tone) {
-  const z = curZ(); if (!z?.tri.length) return;
-  await run(async () => {
-    for (const h of z.tri) await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:tone }) });
-  }, tone ? `والانس: ${toneOf(tone).fa}` : 'والانس برداشته شد');
-  await refresh(true);
+// valence of ONE saved Triangle row; other codes on the passage keep theirs
+async function setSavedVal(id, key) {
+  const h = curZ()?.tri.find(x => x.id === Number(id)); if (!h) return;
+  const next = (h.sentiment || null) === key ? null : key;
+  S.act = 's' + h.id;
+  const ok = await run(async () => {
+    await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:next }) });
+  }, `${codeOf(h)?.label || ''} · ${next ? 'والانس: ' + toneOf(next).fa : 'والانس برداشته شد'}`);
+  if (ok) await refresh(true); else render();
+}
+function setChosenVal(n, key) {
+  S.vals.get(n) === key ? S.vals.delete(n) : S.vals.set(n, key);
+  S.act = 'c' + n; render();
 }
 async function bulkAgree() {
   const p = cur(); const pz = passages(p).filter(z => z.state === 'open' && z.ag === 'agree');
@@ -948,8 +973,9 @@ async function bulkAgree() {
   const ok = await run(async () => {
     for (const z of pz) {
       const byLabel = new Map();
-      for (const o of z.opts) { const x = byLabel.get(o.n); byLabel.set(o.n, x ? { label:x.label, start:Math.min(x.start, o.start), end:Math.max(x.end, o.end) } : { label:o.label, start:o.start, end:o.end }); }
-      await saveRows(p, z, [...byLabel.values()], null);
+      for (const o of z.opts) { const x = byLabel.get(o.n); byLabel.set(o.n, x ? { label:x.label, start:Math.min(x.start, o.start), end:Math.max(x.end, o.end), hls:[...x.hls, ...o.hls] } : { label:o.label, start:o.start, end:o.end, hls:[...o.hls] }); }
+      // valence carried over only when every coder gave this code the same one
+      await saveRows(p, z, [...byLabel.values()].map(x => ({ ...x, tone:commonVal(x.hls) })));
     }
   }, `${faN(pz.length)} تکهٔ هم‌نظر ثبت شد`);
   if (ok) { await refresh(true); goNextOpen(curZ()?.key); }
@@ -1000,10 +1026,12 @@ app.addEventListener('click', e => {
   if (t.closest('[data-nextopen]')) { nextOpenPost(); return; }
   if (t.closest('[data-openpost]')) { S.open = !S.open; render(); return; }
   const pzb = t.closest('[data-pz]'); if (pzb) { S.pz = Number(pzb.dataset.pz); resetDecision(); render(); return; }
-  const opt = t.closest('[data-opt]'); if (opt) { const j = Number(opt.dataset.opt); S.pick.has(j) ? S.pick.delete(j) : S.pick.add(j); render(); return; }
-  const un = t.closest('[data-unpick]'); if (un) { const n = un.dataset.unpick; const z = curZ(); for (const j of [...S.pick]) if (z.opts[j]?.n === n) S.pick.delete(j); S.labels = S.labels.filter(l => norm(l) !== n); render(); return; }
+  const opt = t.closest('[data-opt]'); if (opt) { togglePick(Number(opt.dataset.opt)); return; }
+  const un = t.closest('[data-unpick]'); if (un) { const n = un.dataset.unpick; const z = curZ(); for (const j of [...S.pick]) if (z.opts[j]?.n === n) S.pick.delete(j); S.labels = S.labels.filter(l => norm(l) !== n); S.vals.delete(n); if (S.act === 'c' + n) S.act = null; render(); return; }
   const sg = t.closest('[data-sg]'); if (sg) { const it = document.getElementById('sugg')._items[Number(sg.dataset.sg)]; addLabel(it.label); return; }
-  const tn = t.closest('[data-tone]'); if (tn) { setTone(tn.dataset.tone); return; }
+  const cv = t.closest('[data-cv]'); if (cv) { const [n, k] = cv.dataset.cv.split('|'); setChosenVal(n, k); return; }
+  const sv = t.closest('[data-sv]'); if (sv) { const [id, k] = sv.dataset.sv.split('|'); setSavedVal(id, k); return; }
+  const ac = t.closest('[data-act]'); if (ac) { S.act = ac.dataset.act; render(); return; }
   const del = t.closest('[data-del]'); if (del) { run(() => api(`${API}/highlights/${del.dataset.del}?coder=${TRI}`, { method:'DELETE' }), 'کد مثلث برداشته شد').then(() => refresh(true)); return; }
   if (t.closest('#saveBtn')) { commit(); return; }
   if (t.closest('[data-none]')) { markNone(); return; }
@@ -1013,15 +1041,16 @@ app.addEventListener('click', e => {
   if (t.closest('[data-nextpost]')) { const i = D().posts.findIndex(x => x.sample_id === S.sid); S.sid = D().posts[(i + 1) % D().posts.length].sample_id; S.pz = 0; resetDecision(); render(); return; }
   if (t.closest('#bulkAgree')) { bulkAgree(); return; }
 });
+// Q W E R: valence of the highlighted code (the last one picked or clicked)
 function setTone(key) {
   const z = curZ(); if (!z) return;
-  const next = S.tone === key ? null : key;
-  const pending = S.pick.size || S.labels.length;
-  if (!pending && z.tri.length) {
-    const savedTone = z.tri.every(h => (h.sentiment || null) === (z.tri[0].sentiment || null)) ? z.tri[0].sentiment : null;
-    setSavedTone(savedTone === key ? null : key); return;
+  const chosen = [...[...S.pick].map(j => z.opts[j]?.n).filter(Boolean), ...S.labels.map(norm)];
+  let a = S.act;
+  if (!(a && ((a[0] === 'c' && chosen.includes(a.slice(1))) || (a[0] === 's' && z.tri.some(h => 's' + h.id === a))))) {
+    a = chosen.length ? 'c' + chosen[chosen.length - 1] : z.tri.length === 1 ? 's' + z.tri[0].id : null;
   }
-  S.tone = next; render();
+  if (!a) { toast(z.tri.length ? 'اول روی کدی که والانسش را می‌خواهید کلیک کنید.' : 'اول کد را انتخاب کنید؛ والانس مال هر کد است.'); return; }
+  if (a[0] === 'c') setChosenVal(a.slice(1), key); else setSavedVal(a.slice(1), key);
 }
 function markNone() {
   const z = curZ(); if (!z) return;
@@ -1083,7 +1112,7 @@ document.addEventListener('keydown', e => {
   }
   if (e.code === 'Digit0' || e.code === 'Numpad0') { markNone(); return; }
   const tn = TONES.find(t => t.k === e.code); if (tn) { setTone(tn.key); return; }
-  if (n && z) { const j = Number(n[1]) - 1; if (z.opts[j]) { S.pick.has(j) ? S.pick.delete(j) : S.pick.add(j); render(); } }
+  if (n && z) { const j = Number(n[1]) - 1; if (z.opts[j]) togglePick(j); }
 });
 
 document.addEventListener('click', e => { const h = document.getElementById('help'); if (h.open && !h.contains(e.target)) h.open = false; });

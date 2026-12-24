@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { sentimentOf } from '@/lib/sentiment';
 import type { Code } from '@/lib/types';
 import type { Studio } from '@/lib/useStudio';
 import { COLOR_IDS, colorVar, fa } from '@/lib/text';
@@ -211,6 +212,7 @@ function CodeRow({ code, studio, confirm, onJump, open, toggle, count, focused, 
                   <li key={h.id}>
                     <button type="button" onClick={() => onJump(h.sample_id, h.id)} className="flex w-full gap-2 rounded-[3px] px-1.5 py-1 text-start hover:bg-[var(--sunk)]">
                       <span className="sid flex-none">{h.sample_id}</span>
+                      {sentimentOf(h.sentiment) && <span className="tone-mark flex-none" style={{ color: sentimentOf(h.sentiment)!.color }} title={`والانس: ${sentimentOf(h.sentiment)!.fa}`}>{sentimentOf(h.sentiment)!.glyph}</span>}
                       <span className="ltr line-clamp-2 text-[12px] text-[var(--muted)]" dir="auto">{formatQuote(h.quote)}</span>
                     </button>
                   </li>

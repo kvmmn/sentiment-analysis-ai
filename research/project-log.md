@@ -1487,3 +1487,15 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Fix (`review.html` only):** a mouse/touch selection anywhere in the post text (faded or not) becomes the target «کد روی متن انتخابی» (snapped to whole words, one paragraph, shown with a CSS highlight, Esc/× cancels). Coder options, existing codes or a new code are saved on exactly that span; the desk stays on the passage. A drag no longer counts as a click on a faded passage. Playwright (mocked API): selecting "now spend less time" in faded text saves paragraph 0, 48–67 with the exact quote; plain clicks still navigate.
 
+## 103. Valence per code application, everywhere (2026-12-24)
+
+**Ask (Kawe):** every code has its own valence («والانس»), not every post or passage; make it consistent, stable, clean and complete across the service.
+
+**Found:** DB already per highlight row. But Studio picker and review desk set one value for the whole passage and wrote it to every row (the desk could overwrite saved Triangle codes' valence); Studio runs showed the first piece's value; compare and the code map showed none; bulk-agree saved none.
+
+**Built (no schema/API change):** Studio per-code mini control in the picker, runs split on valence, glyphs in the post's coded list and codebook quotes; review desk per chosen/saved code controls, QWER on the highlighted code, single-row PATCH, prefill from the proposing coder, bulk-agree keeps agreed valence; compare glyphs + per-code control on Triangle chips; code map counts + per-quote glyph. Spec §2 rewritten.
+
+**Verification:** Studio `npm test` 35 pass (new runs test), typecheck, build; `web/coding` 21 pass. Playwright with mocked API: desk saves two codes on one passage with different valence (null / mixed) and PATCHes one saved row only; compare ledger glyph + Triangle chip PATCH; code map counts; Studio demo: two codes on one passage stored negative / positive, captions show each.
+
+**Open:** space graph (tab ۶) does not show valence.
+

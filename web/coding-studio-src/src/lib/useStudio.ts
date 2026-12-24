@@ -183,7 +183,7 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
     } catch (e) { fail(e); }
   }
 
-  /** Set the valence («والانس») on every row of a passage. One undo restores each row's previous tone. */
+  /** Set the valence («والانس») on the given rows (one code on one passage). One undo restores each row's previous value. */
   async function setSentiment(ids: number[], sentiment: Sentiment | null) {
     const rows = (wsRef.current?.highlights || []).filter(h => ids.includes(h.id) && h.id > 0);
     if (!rows.length) return;

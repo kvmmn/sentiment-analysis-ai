@@ -8,6 +8,8 @@ export interface RunInput {
   code_id: number;
   start_offset: number;
   end_offset: number;
+  /** Valence of this code application; neighbours only join into one run when it matches. */
+  sentiment?: string | null;
 }
 
 export interface Run {
@@ -15,6 +17,7 @@ export interface Run {
   start: number;
   end: number;
   hlIds: number[];
+  sentiment: string | null;
 }
 
 // Whitespace and punctuation (Latin + Persian) that may separate two parts of one run.
@@ -30,15 +33,17 @@ export function buildRuns(text: string, hls: RunInput[]): Run[] {
   const runs: Run[] = [];
   for (const [code_id, list] of byCode) {
     list.sort((a, b) => a.start_offset - b.start_offset || a.end_offset - b.end_offset);
+    // A run is one code with one valence: pieces with another valence start a run of their own.
     let cur: Run | null = null;
     for (const h of list) {
       const s = Math.max(0, h.start_offset);
       const e = Math.min(text.length, h.end_offset);
-      if (cur && (s <= cur.end || GAP.test(text.slice(cur.end, s)))) {
+      const val = h.sentiment ?? null;
+      if (cur && cur.sentiment === val && (s <= cur.end || GAP.test(text.slice(cur.end, s)))) {
         cur.end = Math.max(cur.end, e);
         cur.hlIds.push(h.id);
       } else {
-        cur = { code_id, start: s, end: e, hlIds: [h.id] };
+        cur = { code_id, start: s, end: e, hlIds: [h.id], sentiment: val };
         runs.push(cur);
       }
     }

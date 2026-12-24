@@ -1,5 +1,5 @@
 import { memo, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import type { Code, Highlight } from '@/lib/types';
+import type { Code, Highlight, Sentiment } from '@/lib/types';
 import { colorVar, splitSentences } from '@/lib/text';
 import { assignLanes, buildRuns } from '@/lib/runs';
 import { sentimentOf } from '@/lib/sentiment';
@@ -91,7 +91,7 @@ function ParagraphImpl({ pIdx, text, hls, codeById, drafts, activeHlIds, showTag
             const code = codeById.get(r.code_id);
             return (
               <Caption key={r.code_id} label={code?.label ?? '…'} color={colorVar(code?.color_idx).fg}
-                tone={sentimentOf(hls.find(h => h.id === r.hlIds[0])?.sentiment)}
+                tone={sentimentOf(r.sentiment as Sentiment | null)}
                 onOpen={el => { if (r.hlIds[0] !== undefined) onHighlight(r.hlIds[0], el); }} />
             );
           })}

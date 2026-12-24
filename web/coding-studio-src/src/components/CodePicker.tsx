@@ -25,9 +25,9 @@ interface Props {
   formatQuote?: (quote: string) => string;
   /** Triangle (consensus) only: every other coder's code labels, so any of them can be picked in one tap. */
   team?: { label: string; who: string }[];
-  /** Valence («والانس»): current shared value (null = not set) and setter. */
-  tone?: Sentiment | null;
-  onTone?: (s: Sentiment | null) => void;
+  /** Valence («والانس») belongs to each code application: value of one applied code on this passage, and its setter. */
+  toneOf?: (codeId: number) => Sentiment | null;
+  onCodeTone?: (codeId: number, s: Sentiment | null) => void;
 }
 
 const norm = (l: string) => l.trim().toLowerCase().replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/\s+/g, ' ');
@@ -41,7 +41,7 @@ export function CodePicker({
   codes, themes, counts, applied, onToggle, onClose, focusToken, dropUp, sheet = false,
   spans = [], collecting = false, canAddSpan = false, onStartCollect, onRemoveSpan,
   formatQuote = (q: string) => q,
-  team, tone = null, onTone,
+  team, toneOf, onCodeTone,
 }: Props) {
   const [q, setQ] = useState('');
   const [active, setActive] = useState(0);
@@ -174,9 +174,17 @@ export function CodePicker({
 
       <div className="code-picker-body">
         {pinned.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1" aria-label="کدهای این عبارت">{pinned.map(c => chip(c, true))}</div>
+          <div className="flex flex-col items-stretch gap-1" aria-label="کدهای این عبارت و والانس هر کد">
+            {pinned.map(c => (
+              <div key={c.id} className="code-val-row">
+                {chip(c, true)}
+                {onCodeTone && toneOf && !collecting && (
+                  <ToneMini value={toneOf(c.id)} onChange={s => onCodeTone(c.id, s)} label={c.label} />
+                )}
+              </div>
+            ))}
+          </div>
         )}
-        {onTone && !collecting && <ToneBar value={tone} onChange={onTone} />}
         {!q && !collecting && recent.length > 0 && (
           <div className="flex flex-wrap items-center gap-1" aria-label="کدهای اخیر">
             {recent.map((c, i) => chip(c, false, i + 1))}
@@ -252,18 +260,19 @@ export function CodePicker({
   );
 }
 
-/** Four-way valence control («والانس»). Tapping the current value clears it. */
-export function ToneBar({ value, onChange, compact = false }: { value: Sentiment | null; onChange: (s: Sentiment | null) => void; compact?: boolean }) {
+/** Four-way valence («والانس») for one code on this passage. Tapping the current value clears it. */
+export function ToneMini({ value, onChange, label }: { value: Sentiment | null; onChange: (s: Sentiment | null) => void; label: string }) {
   return (
-    <div className={`tone-bar ${compact ? 'tone-compact' : ''}`} role="radiogroup" aria-label="والانس (Valence)">
-      <span className="tone-h">والانس</span>
+    <div className="tone-mini" role="radiogroup" aria-label={`والانس «${label}»`}>
       {SENTIMENTS.map(s => (
         <button key={s.key} type="button" role="radio" aria-checked={value === s.key}
-          className={`tone-opt ${value === s.key ? 'is-on' : ''}`} style={{ ['--tone' as string]: s.color }}
+          title={`والانس: ${s.fa}`} aria-label={s.fa}
+          className={`tone-mini-opt ${value === s.key ? 'is-on' : ''}`} style={{ ['--tone' as string]: s.color }}
           onClick={() => onChange(value === s.key ? null : s.key)}>
-          <b aria-hidden="true">{s.glyph}</b> {s.fa}
+          {s.glyph}
         </button>
       ))}
+      {!value && <span className="tone-mini-unset">والانس؟</span>}
     </div>
   );
 }
