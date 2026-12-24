@@ -211,7 +211,7 @@ const app = document.getElementById('app');
 const TONES = [
   { key:'positive', fa:'مثبت', g:'+', c:'#0f766e', k:'KeyQ', kl:'Q' },
   { key:'negative', fa:'منفی', g:'−', c:'#be2e2e', k:'KeyW', kl:'W' },
-  { key:'neutral', fa:'خنثی', g:'○', c:'#5f6672', k:'KeyE', kl:'E' },
+  { key:'neutral', fa:'خنثی', g:'0', c:'#5f6672', k:'KeyE', kl:'E' },
   { key:'mixed', fa:'دوسویه', g:'±', c:'#b45309', k:'KeyR', kl:'R' },
 ];
 const toneOf = k => TONES.find(t => t.key === k) || null;
@@ -547,7 +547,7 @@ function partsCard(p, z) {
   </div>`;
 }
 function toneBar(val, attr) {
-  return `<span class="tone" role="radiogroup" aria-label="لحن"><span class="h">لحن</span>${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${t.key}" style="--t:${t.c}" title="${t.fa} (${t.kl})"><b aria-hidden="true">${t.g}</b> ${t.fa} <kbd>${t.kl}</kbd></button>`).join('')}</span>`;
+  return `<span class="tone" role="radiogroup" aria-label="والانس"><span class="h">والانس</span>${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${t.key}" style="--t:${t.c}" title="${t.fa} (${t.kl})"><b aria-hidden="true">${t.g}</b> ${t.fa} <kbd>${t.kl}</kbd></button>`).join('')}</span>`;
 }
 
 function desk(p) {
@@ -569,14 +569,14 @@ function desk(p) {
   if (!pz.length) return meta + relBar + `<div class="card decide"><b>هیچ‌کدام از کدگذارها روی این پست کدی نزده‌اند.</b><div class="hint">چیزی برای جمع‌بندی نیست. اگر لازم است، در «استودیوی مثلث» مستقیم کد بزنید.</div><div class="row"><button class="btn" type="button" data-nextpost>پست بعدی ←</button></div></div>` + full;
   const z = pz[S.pz];
   const bad = AG[z.ag];
-  const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="لحن">${toneOf(h.sentiment)?.g}</b>` : ''}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
+  const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="والانس">${toneOf(h.sentiment)?.g}</b>` : ''}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
   const savedTone = z.tri.length && z.tri.every(h => (h.sentiment || null) === (z.tri[0].sentiment || null)) ? z.tri[0].sentiment : null;
   const tr = targetRanges(p, z);
   const col = c => {
     const os = z.opts.filter(o => o.c === c);
     return `<div class="ocol"><h3>${CS.nameTag(c, esc(name(c)))}</h3>${os.length ? os.map(o => `<button type="button" class="opt${tr.length && !o.hls.some(h => tr.some(r => h.start_offset < r.end && h.end_offset > r.start)) ? ' far' : ''}" data-opt="${o.j}" aria-pressed="${S.pick.has(o.j)}">
       <span class="l"><span class="lab">${esc(o.label)}</span><kbd>${o.j + 1}</kbd></span>
-      <span class="sub">${o.hls.length > 1 ? faN(o.hls.length) + ' تکه · ' : ''}${o.hls.some(h => h.sentiment) ? 'لحن: ' + [...new Set(o.hls.map(h => toneOf(h.sentiment)?.fa).filter(Boolean))].join('، ') : ''}</span></button>`).join('') : '<div class="none">کدی نزده</div>'}</div>`;
+      <span class="sub">${o.hls.length > 1 ? faN(o.hls.length) + ' تکه · ' : ''}${o.hls.some(h => h.sentiment) ? 'والانس: ' + [...new Set(o.hls.map(h => toneOf(h.sentiment)?.fa).filter(Boolean))].join('، ') : ''}</span></button>`).join('') : '<div class="none">کدی نزده</div>'}</div>`;
   };
   const chosen = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
   const uniq = [...new Map(chosen.map(l => [norm(l), l])).values()];
@@ -603,7 +603,7 @@ function desk(p) {
       <button type="button" class="btn" data-next title="تکهٔ بعدی">← <kbd>↓</kbd></button>
     </div>
     <div class="err" id="err" role="status"></div>
-    <div class="hint">چند گزینه را با هم می‌شود زد. هر کد روی همان تکه‌ای ثبت می‌شود که آن نفر زده؛ کد تازه روی کل تکه. ${z.tri.length ? 'لحن بالا برای کدهای ثبت‌شدهٔ مثلث هم اعمال می‌شود.' : ''}</div>
+    <div class="hint">چند گزینه را با هم می‌شود زد. هر کد روی همان تکه‌ای ثبت می‌شود که آن نفر زده؛ کد تازه روی کل تکه. ${z.tri.length ? 'والانس بالا برای کدهای ثبت‌شدهٔ مثلث هم اعمال می‌شود.' : ''}</div>
   </div>`;
 }
 
@@ -614,7 +614,7 @@ function side(p) {
     const st = z.state === 'done' ? '✓ مثلث' : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
     return `<button type="button" class="pz ${z.state === 'done' ? 'is-done' : z.state === 'none' ? 'is-none' : ''}" data-pz="${z.i}" aria-current="${z.i === S.pz}" title="${esc(z.text)}"><span class="d"></span><span class="t" dir="ltr">${faN(z.i + 1)}. ${esc(z.text)}</span><span class="st">${st}</span></button>`;
   }).join('') : '<div class="hint">تکه‌ای نیست.</div>') +
-  (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button><div class="hint">کد مشترک همه را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون لحن).</div>` : '') +
+  (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button><div class="hint">کد مشترک همه را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون والانس).</div>` : '') +
   `<div class="hint" style="margin-top:8px">تکه = جایی که دست‌کم یک نفر کد زده؛ هم‌پوشانی‌ها یکی می‌شوند. «بی‌کد» و «بعداً» فقط در همین مرورگر یادداشت می‌شوند.</div>`;
 }
 
@@ -765,7 +765,7 @@ async function setSavedTone(tone) {
   const z = curZ(); if (!z?.tri.length) return;
   await run(async () => {
     for (const h of z.tri) await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:tone }) });
-  }, tone ? `لحن: ${toneOf(tone).fa}` : 'لحن برداشته شد');
+  }, tone ? `والانس: ${toneOf(tone).fa}` : 'والانس برداشته شد');
   await refresh(true);
 }
 async function bulkAgree() {

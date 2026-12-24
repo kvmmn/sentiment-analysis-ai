@@ -150,7 +150,7 @@ function Caption({ label, color, onOpen, tone }: { label: string; color: string;
       <span dir="auto" className="hl-cap-item" style={{ color }} title={label} onClick={open}>
         {label}
       </span>
-      {tone && <span className="tone-mark" style={{ color: tone.color }} title={`لحن: ${tone.fa}`} onClick={open}>{tone.glyph}</span>}
+      {tone && <span className="tone-mark" style={{ color: tone.color }} title={`والانس: ${tone.fa}`} onClick={open}>{tone.glyph}</span>}
     </>
   );
 }

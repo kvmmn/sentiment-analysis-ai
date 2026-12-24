@@ -24,6 +24,7 @@ a{color:inherit}
 .mono{font-family:var(--font-mono,ui-monospace,monospace);direction:ltr;unicode-bidi:isolate}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
+#app-shell-root{display:contents}
 /* work bar */
 .work-bar{position:sticky;top:var(--shell-nav-h,52px);z-index:30;min-height:50px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 22px;background:var(--subbar);border-bottom:1px solid var(--line)}
 .work-bar h1{font-size:15px;margin:0;white-space:nowrap;display:flex;align-items:center;gap:8px}
@@ -66,60 +67,99 @@ main{max-width:1240px;margin:0 auto;padding:20px 22px 90px}
 .pop{position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:330px;z-index:45;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(24,27,32,.12);padding:12px 14px;font-size:12.5px;line-height:1.85;color:var(--muted);text-align:start;font-weight:400}
 .pop[hidden]{display:none}
 
-/* index list */
+/* list + docked editor */
+.wrap{max-width:1360px;margin:0 auto}
 .list{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.lrow{display:grid;grid-template-columns:62px minmax(0,1.25fr) minmax(0,1.2fr) 92px 116px 82px;gap:16px;align-items:center;padding:12px 18px;border-top:1px solid var(--line-soft)}
-.lhead{border-top:0;background:var(--subbar);font-size:11.5px;font-weight:700;color:var(--muted);padding-top:9px;padding-bottom:9px}
+.lrow{display:grid;grid-template-columns:44px minmax(0,1fr) 104px 14px;gap:14px;align-items:center;padding:11px 16px;border-top:1px solid var(--line-soft)}
+.list>.lrow:first-child{border-top:0}
 button.lrow{width:100%;border-inline:0;border-bottom:0;background:none;text-align:start;cursor:pointer;font:inherit}
 button.lrow:hover{background:#fbfaf7}
-button.lrow[aria-current=true]{background:var(--accent-soft)}
+button.lrow[aria-current=true]{background:var(--accent-soft);box-shadow:inset -3px 0 0 var(--accent)}
 button.lrow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ref{font:600 12px/1 var(--font-mono,monospace);color:var(--muted);background:var(--sunk);border-radius:5px;padding:4px 7px;direction:ltr;justify-self:start}
-.lname{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lname{display:flex;flex-direction:column;gap:1px;min-width:0}
 .lname .en{font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
 .lname .desc{font-size:12.5px;color:var(--muted);line-height:1.5;direction:ltr;text-align:left;font-family:var(--font-read,Georgia,serif);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .lname .desc.none{direction:rtl;text-align:right;font-family:var(--font-ui);color:var(--faint);font-size:12px}
-.srcs{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
 .src{display:inline-flex;align-items:center;gap:5px;max-width:100%;border:1px solid var(--line);border-radius:999px;padding:1px 9px 1px 8px;background:var(--panel);font-size:12px;line-height:20px}
 .src .en{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px;font-size:12.5px}
-.src .cs-mark{width:15px}
 .src.same{border-color:var(--accent-line);background:var(--accent-soft)}
 .src small{color:var(--faint);font:11px var(--font-mono,monospace)}
 .more{font-size:11.5px;color:var(--faint);align-self:center}
-.use{font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.4}
-.use small{display:block;color:var(--faint);font-size:11.5px}
-.tone{display:flex;flex-direction:column;gap:4px}
-.tbar{display:flex;height:8px;width:100%;border-radius:5px;overflow:hidden;background:var(--sunk)}
+.val{display:flex;flex-direction:column;gap:5px;min-width:0}
+.val small{font-size:11.5px;color:var(--faint);white-space:nowrap}
+.tbar{display:flex;gap:1px;height:7px;width:100%;border-radius:5px;overflow:hidden;background:var(--sunk)}
 .tbar i{display:block;height:100%}
 .tbar .positive{background:var(--t-pos)}.tbar .negative{background:var(--t-neg)}.tbar .neutral{background:var(--t-neu)}
 .tbar .none{background:repeating-linear-gradient(135deg,#d9d5cc 0 2px,transparent 2px 4px)}
-.tbar .mixed{background:repeating-linear-gradient(135deg,var(--t-pos) 0 2px,var(--t-mix) 2px 4px)}
-.tnum{font:10.5px var(--font-mono,monospace);color:var(--faint);direction:ltr;text-align:right;white-space:nowrap}
+.tbar .mixed{background:var(--t-mix)}
+.vnums{display:inline-flex;gap:9px;direction:ltr;font:600 12px var(--font-mono,monospace);font-variant-numeric:tabular-nums}
+.vnums i{font-style:normal;font-weight:400;margin-left:2px;opacity:.8}
+.vnums .positive{color:var(--t-pos)}.vnums .negative{color:var(--t-neg)}.vnums .neutral{color:var(--muted)}.vnums .mixed{color:var(--t-mix)}.vnums .none{color:var(--faint);font-weight:400}
+.dot{width:10px;height:10px;border-radius:50%;justify-self:center;border:1.5px solid var(--faint);background:none}
+.dot.done{background:var(--accent);border-color:var(--accent)}
+.dot.draft{border-color:#c98a1b;background:linear-gradient(90deg,#c98a1b 50%,transparent 50%)}
+.dot.part{border-color:#c98a1b}
 .st{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;justify-self:start}
 .st::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
 .st.done{color:var(--accent);background:var(--accent-soft)}
-.st.part{color:var(--warn);background:var(--warn-soft)}
+.st.draft,.st.part{color:var(--warn);background:var(--warn-soft)}
 .st.empty{color:var(--muted);background:var(--sunk)}
-.lfoot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 18px;border-top:1px solid var(--line-soft);background:var(--subbar);font-size:12px;color:var(--muted)}
+.unused{margin-top:16px}
+.unused h2{font-size:13px;margin:0 2px 7px;display:flex;gap:8px;align-items:baseline}
+.unused h2 small{font-weight:400;color:var(--faint);font-size:12px}
+.unused .urow{display:flex;align-items:center;gap:10px;padding:8px 16px;border-top:1px solid var(--line-soft)}
+.unused .urow:first-child{border-top:0}
+.unused .urow .en{flex:1;min-width:0;font-size:14px;color:var(--muted);overflow-wrap:anywhere;border:0;background:none;cursor:pointer;padding:0}
+.unused .urow .en:hover{color:var(--ink);text-decoration:underline}
+.btn.sm{height:27px;padding:0 9px;font-size:12px}
 .empty-state{padding:46px 24px;text-align:center;color:var(--muted);line-height:2}
 .empty-state b{display:block;color:var(--ink);font-size:15px}
 
-/* paper view (Appendix 1) */
-.paper{max-width:1080px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 3px rgba(24,27,32,.05);padding:40px 48px 34px}
-.paper h2{font:400 26px/1.2 var(--font-read,Georgia,serif);margin:0 0 4px;direction:ltr;text-align:left}
-.paper .sub{direction:ltr;text-align:left;font-size:12px;color:var(--faint);margin:0 0 18px;font-family:var(--font-read,Georgia,serif)}
-.paper table{width:100%;border-collapse:collapse;table-layout:fixed;direction:ltr;font:13.5px/1.6 var(--font-read,Georgia,serif)}
-.paper th,.paper td{border:1px solid #2b2f36;padding:10px 12px;vertical-align:top;text-align:left;overflow-wrap:anywhere}
-.paper th{font-weight:400;font-size:15px}
-.paper td .rf{display:block;font:600 10.5px var(--font-mono,monospace);color:var(--faint);margin-bottom:3px}
-.paper td.code{font-weight:600;cursor:pointer}
-.paper td.code:hover .nm{text-decoration:underline}
-.paper td p{margin:0 0 6px}.paper td p:last-child{margin:0}
-.paper td b{font-weight:600}
-.hole{display:block;width:100%;border:1px dashed #cdc8bd;border-radius:6px;padding:8px;background:none;color:var(--faint);font:12px var(--font-ui);direction:rtl;text-align:right;cursor:pointer}
-.hole:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
-.paper .fn{font:12px/1.6 var(--font-read,Georgia,serif);color:var(--muted);margin-top:12px;direction:ltr;text-align:left}
-.paper-note{max-width:1080px;margin:12px auto 0;font-size:12px;color:var(--faint)}
+/* paper view (Appendix 1): booktabs-style table, every text cell editable in place */
+.paper{max-width:1240px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 2px rgba(24,27,32,.04),0 18px 44px -28px rgba(24,27,32,.22);padding:44px 48px 34px;direction:ltr;text-align:left;font-family:var(--font-read,Georgia,serif)}
+.paper header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}
+.paper .eyebrow{font-size:12.5px;color:var(--muted);margin:0 0 2px}
+.paper h2{font:500 32px/1.15 var(--font-read,Georgia,serif);margin:0;letter-spacing:-.01em}
+.paper .key{display:flex;gap:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;justify-content:flex-end}
+.paper .key b{font:700 13px var(--font-mono,monospace);margin-inline-end:4px}
+.paper table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:14px;line-height:1.6;border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.paper th{position:sticky;top:calc(var(--shell-nav-h,52px) + 50px);z-index:5;background:#fff;font-weight:600;font-size:13.5px;text-align:left;vertical-align:bottom;padding:11px 14px 9px;box-shadow:inset 0 -1px 0 var(--ink)}
+.paper td{padding:15px 14px 17px;vertical-align:top;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.paper tbody tr:first-child td{border-top:0}
+.paper tr>:first-child{padding-left:0}.paper tr>:last-child{padding-right:0}
+.paper tbody tr:hover td{background:#fcfbf9}
+.paper .rf{display:block;font:600 11px var(--font-mono,monospace);color:var(--faint);margin-bottom:4px}
+.paper .nm{border:0;background:none;padding:0;font:600 15.5px/1.4 var(--font-read,Georgia,serif);text-align:left;cursor:pointer}
+.paper .nm:hover{color:var(--accent)}
+.cell{position:relative;border-radius:7px;margin:-5px -7px;padding:5px 7px;cursor:text;transition:background .12s}
+.cell+.cell{margin-top:5px}
+.cell:hover{background:var(--accent-soft)}
+.cell:focus-visible{outline:2px solid var(--accent)}
+.cell b{font-weight:600}
+.cell.is-draft{color:#5b616b}
+.cell.is-draft::before{content:"";position:absolute;left:-1px;top:8px;bottom:8px;width:2px;border-radius:2px;background:#e0b152}
+.cell.is-verbatim{font-style:italic}
+.cell .tagline{display:block;font:500 11.5px/1.5 var(--font-ui);font-style:normal;color:var(--warn);direction:rtl;text-align:left;margin-top:4px}
+.cell .okc{position:absolute;right:4px;bottom:-12px;z-index:2;display:none;font:600 11.5px/1 var(--font-ui);border:1px solid var(--accent-line);background:#fff;color:var(--accent);border-radius:7px;padding:6px 9px;cursor:pointer;box-shadow:0 3px 10px rgba(24,27,32,.1)}
+.cell:hover .okc,.cell:focus-within .okc,.cell:focus .okc{display:block}
+.cell.hole{border:1px dashed #cdc8bd;color:var(--faint);font:12.5px var(--font-ui);padding:7px 9px;margin:0}
+.cell.hole+.cell.hole{margin-top:6px}
+.cell.hole:hover{border-color:var(--accent);color:var(--accent)}
+.cell.editing{background:#fff;box-shadow:0 0 0 1.5px var(--accent),0 0 0 5px #0f766e1f;z-index:3}
+.cell textarea{display:block;width:100%;border:0;outline:0;resize:none;background:none;padding:0;font:14px/1.6 var(--font-read,Georgia,serif);direction:ltr;overflow:hidden}
+.cell .keys{display:block;font:11px/1.6 var(--font-ui);color:var(--faint);direction:rtl;text-align:right;margin-top:5px}
+.vcell{display:flex;flex-direction:column;gap:7px;font-size:12.5px}
+.vline small{font:600 11.5px var(--font-mono,monospace);color:var(--ink);margin-right:4px}
+.vline{display:grid;grid-template-columns:14px 1fr;gap:6px;align-items:baseline}
+.vline b{font:700 13px var(--font-mono,monospace)}
+.vline.positive b{color:var(--t-pos)}.vline.negative b{color:var(--t-neg)}.vline.neutral b{color:var(--muted)}.vline.mixed b{color:var(--t-mix)}.vline.none b{color:var(--faint);font-weight:500}
+.vline span{color:var(--muted);line-height:1.5}
+.vline a{text-decoration:none;font:11.5px var(--font-mono,monospace)}.vline a:hover{color:var(--accent);text-decoration:underline}
+.paper .fn{font-size:12.5px;line-height:1.65;color:var(--muted);margin:14px 0 0;max-width:92ch}
+.paper .fn+.fn{margin-top:3px}
+.paper-note{max-width:1240px;margin:12px auto 0;font-size:12.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.paper-note i{width:3px;height:15px;border-radius:2px;background:#e0b152;flex:none}
 
 /* archive */
 details.arch{margin-top:22px;font-size:12.5px;color:var(--muted)}
@@ -149,6 +189,12 @@ details.arch summary{cursor:pointer;width:max-content}
 .fld label .saved.err{color:var(--danger)}
 .fld textarea{display:block;width:100%;border:0;outline:0;resize:none;background:none;padding:6px 0 2px;font:15px/1.65 var(--font-read,Georgia,serif);direction:ltr;text-align:left;min-height:30px;overflow:hidden}
 .fld textarea::placeholder{color:#b4b8bf;font-family:var(--font-ui);direction:rtl;text-align:right;font-size:13px}
+.fld .ok{border:1px solid var(--accent-line);background:var(--accent-soft);color:var(--accent);border-radius:7px;font-size:11.5px;font-weight:650;padding:2px 9px;cursor:pointer;white-space:nowrap}
+.fld .ok:hover{background:var(--accent);color:#fff}
+.fld .kind{font-weight:500;font-size:11.5px;color:var(--warn)}
+.fld.is-draft{border-inline-start:3px solid #e0b152}
+.fld.is-draft textarea{color:#5b616b}
+.fld .push{margin-inline-start:auto}
 .fld.notes textarea{font:13.5px/1.7 var(--font-ui);direction:auto;text-align:start}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sec{display:flex;flex-direction:column;gap:8px;margin-top:6px}
@@ -170,6 +216,16 @@ details.arch summary{cursor:pointer;width:max-content}
 .tg{display:inline-grid;place-items:center;min-width:22px;height:20px;padding:0 5px;border-radius:5px;font:700 11.5px var(--font-mono,monospace);border:1px solid var(--line);background:var(--panel);margin-inline-start:auto}
 .tg.positive{color:var(--t-pos);border-color:#b8ded9}.tg.negative{color:var(--t-neg);border-color:#ecc9c9}.tg.neutral{color:var(--muted)}.tg.mixed{color:var(--t-mix);border-color:#f0d6b8}
 .tg.none{color:#c2c5cb;border-style:dashed}
+.draftbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--warn-soft);border-radius:10px;padding:8px 14px;font-size:12.5px;color:var(--warn)}
+details.help-who summary{cursor:pointer;font-size:12.5px;color:var(--muted);width:max-content}
+details.help-who[open] summary{margin-bottom:8px}
+body.docked .wrap{display:grid;grid-template-columns:minmax(0,9fr) minmax(0,11fr);align-items:start}
+body.docked main{max-width:none;padding-inline-end:10px;margin:0}
+body.docked .drawer{position:sticky;top:calc(var(--shell-nav-h,52px) + 50px);bottom:auto;inset-inline-end:auto;width:auto;z-index:2;height:calc(100vh - var(--shell-nav-h,52px) - 50px);box-shadow:none;border:0;background:none;padding:20px 10px 20px 22px}
+body.docked .drawer .dhead{border:1px solid var(--line);border-radius:12px 12px 0 0}
+body.docked .drawer .dbody{border:1px solid var(--line);border-top:0;border-radius:0 0 12px 12px;background:#fcfbf9;padding:18px 20px 30px}
+body.docked .drawer [data-close]{display:none}
+body.docked .drawer.is-new [data-close]{display:inline-grid}
 .mgmt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px dashed var(--line);padding-top:14px;margin-top:8px}
 .picker{background:var(--panel);border:1px solid var(--accent-line);border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px}
 .picker .opts{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:2px}
@@ -188,10 +244,11 @@ details.arch summary{cursor:pointer;width:max-content}
 .err{color:#c92a2a;font-size:12.5px;min-height:1em}
 mark{background:#fde68a;color:inherit;border-radius:2px}
 
-@media (max-width:980px){
-  .lrow{grid-template-columns:56px minmax(0,1fr) 84px 76px}
-  .lrow .srcs,.lrow .tone{display:none}
-  .lhead .h-src,.lhead .h-tone{display:none}
+@media (max-width:900px){
+  .paper{padding:24px 18px;overflow-x:auto}
+  .paper table{min-width:940px}
+  .paper th{position:static}
+  .paper header{flex-direction:column;align-items:flex-start}
 }
 @media (max-width:640px){
   :root{--nav-h:50px}
@@ -199,20 +256,20 @@ mark{background:#fde68a;color:inherit;border-radius:2px}
   .sec h3 small{display:none}
   main{padding:14px 10px 70px}
   .search{flex:1 1 100%}
-  .lrow{grid-template-columns:52px minmax(0,1fr) 70px;gap:10px;padding:11px 12px}
-  .lrow .use{display:none}.lhead .h-use{display:none}
-  .paper{padding:20px 14px;overflow-x:auto}
-  .paper table{min-width:720px}
+  .lrow{grid-template-columns:44px minmax(0,1fr) 72px 12px;gap:10px;padding:11px 12px}
   .pair{grid-template-columns:1fr}
   .dbody{padding:14px 14px 60px}
   .title-row h2{font-size:22px}
 }
+@media (hover:none){.cell .okc{display:inline-block;position:static;margin-top:6px}}
 @media print{
-  #app-shell-root,.global-header,.tools-subnav,.work-bar,.stats,.paper-note,details.arch,.hole,.drawer,.scrim,.toast{display:none!important}
+  #app-shell-root,.global-header,.tools-subnav,.work-bar,.stats,.paper-note,details.arch,.unused,.cell .okc,.cell .tagline,.cell::before,.drawer,.scrim,.toast{display:none!important}
   body{background:#fff}
   main{padding:0;max-width:none}
-  .paper{border:0;box-shadow:none;padding:0}
+  .paper{border:0;box-shadow:none;padding:0;max-width:none}
+  .paper th{position:static}
   .paper tr{break-inside:avoid}
+  .cell.hole{visibility:hidden}
 }
 </style>
 </head>
@@ -230,16 +287,16 @@ mark{background:#fde68a;color:inherit;border-radius:2px}
   <span class="menu-wrap">
     <button type="button" class="btn" id="expBtn" aria-haspopup="true" aria-expanded="false"><svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> خروجی</button>
     <div class="menu" id="expMenu" hidden>
-      <button type="button" data-exp="doc">Word <small>جدول چهارستونی پیوست ۱</small></button>
+      <button type="button" data-exp="doc">Word <small>جدول پیوست ۱ با ستون Valence</small></button>
       <button type="button" data-exp="csv">CSV <small>همهٔ ستون‌ها، با شناسه و کاربرد</small></button>
       <button type="button" data-exp="print">چاپ / PDF <small>فقط جدول مقاله</small></button>
     </div>
   </span>
   <button type="button" class="sync-btn" id="syncBtn" title="هر ۲۰ ثانیه خودکار با پایگاه داده هماهنگ می‌شود؛ برای به‌روزرسانی فوری بزنید"><i aria-hidden="true"></i><span id="syncTxt">—</span></button>
 </div>
-<main id="app"><div class="center empty">در حال بارگذاری…</div></main>
 <div class="scrim" id="scrim" hidden></div>
-<aside class="drawer" id="drawer" hidden aria-label="مدخل دفترچه"></aside>
+<div class="wrap"><main id="app"><div class="center empty">در حال بارگذاری…</div></main>
+<aside class="drawer" id="drawer" hidden aria-label="مدخل دفترچه"></aside></div>
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="/code/app-shell/app-shell.js"></script>
@@ -255,7 +312,10 @@ SaintimentShell.mount("#app-shell-root", SaintimentShell.autoOptions({
 // Stage tab ۵ «دفترچهٔ کد»: the codebook of the consensus coder («مثلث», coder 4) in Coding 80.
 // Every entry IS a Triangle code (coding_codes row), so codes made or picked in the review desk / Studio
 // appear here on the next sync, and a rename/merge/delete here is the same code everywhere.
-// Reads /export (codes, highlights, all coders) + /codebook (entry text, stable C-numbers).
+// Other coders' codes are never entries; they show only as a folded writing aid inside an entry.
+// Text shown for a field = the team's own text, else a stored draft (codebook_entries.suggestions), else, for the
+// example only, a passage the Triangle coded (verbatim, flagged for rephrasing). Drafts count only once confirmed.
+// Reads /export (codes, highlights, all coders) + /codebook (entry text, drafts, stable C-numbers).
 // Writes: PATCH /codebook/:id (text), PATCH /codes/:id (rename), POST /codes/:id/merge, DELETE /codes/:id, POST /codes.
 const API = '/api/coding-80';
 const BASE = '/code-80';
@@ -266,20 +326,22 @@ const drawer = document.getElementById('drawer');
 const scrim = document.getElementById('scrim');
 document.querySelector('.work-bar h1 .c4').innerHTML = CS.mark(TRI) + ' مثلث';
 
+// Valence = magnitude coding (Saldaña): the author's expressed stance toward the coded idea, per code application.
 const TONES = [
-  { key:'positive', fa:'مثبت', g:'+' },
-  { key:'negative', fa:'منفی', g:'−' },
-  { key:'neutral', fa:'خنثی', g:'○' },
-  { key:'mixed', fa:'دوسویه', g:'±' },
+  { key:'positive', fa:'مثبت', en:'favourable', g:'+' },
+  { key:'negative', fa:'منفی', en:'unfavourable', g:'−' },
+  { key:'neutral', fa:'خنثی', en:'neutral', g:'0' },
+  { key:'mixed', fa:'دوسویه', en:'mixed', g:'±' },
 ];
+const UNSET = { key:'none', fa:'بی‌والانس', en:'not set', g:'?' };
 const FIELDS = [
   { key:'description', fa:'توضیح', en:'Description', ph:'این کد دقیقاً چه چیزی را می‌گیرد؟ (به انگلیسی، برای مقاله)' },
   { key:'inclusion', fa:'معیار ورود', en:'Inclusion', ph:'کی این کد را بزنیم؟' },
   { key:'exclusion', fa:'معیار خروج', en:'Exclusion', ph:'کی نزنیم؟ و به‌جایش کدام کد (مثلاً C04)' },
-  { key:'example', fa:'مثال *', en:'Example', ph:'یک جملهٔ ساختگی که کاربرد کد را روشن کند', hint:'ساختگی، نه نقل‌قول واقعی' },
+  { key:'example', fa:'مثال *', en:'Example', ph:'یک جملهٔ بازنویسی‌شده که کاربرد کد را روشن کند' },
 ];
 
-const S = { data:null, view:'list', q:'', filter:'all', sort:'ref', open:null, tone:'all', mode:null, mergeQ:'' };
+const S = { data:null, view:'list', q:'', filter:'all', sort:'ref', open:null, tone:'all', mode:null, mergeQ:'', cell:null };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
 const num = v => v == null ? null : Number(v);
@@ -308,6 +370,43 @@ function showLogin(msg) {
 }
 
 // ---------- data ----------
+// A passage of this code to stand in as the example: prefer a self-contained sentence of readable length.
+function autoExample(hs) {
+  let best = null;
+  for (const h of hs) {
+    let t = h.quote.replace(/\s+/g, ' ').trim(); if (!t) continue;
+    if (t.length > 240) {
+      const cut = t.slice(0, 240), end = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '));
+      t = end > 60 ? cut.slice(0, end + 1) : cut.slice(0, cut.lastIndexOf(' ')) + ' …';
+    }
+    const score = Math.abs(t.length - 130) + (/[.?!]$/.test(t) ? 0 : 40);
+    if (!best || score < best.score) best = { text:t, sid:h.sid, score };
+  }
+  return best;
+}
+// What a field shows and where it comes from: team (written/confirmed) > draft > auto (verbatim passage) > nothing.
+function shown(e, f) {
+  if (e[f].trim()) return { text:e[f], kind:'team', verbatim:f === 'example' && isVerbatim(e) };
+  const d = typeof e.sug[f] === 'string' ? e.sug[f].trim() : '';
+  if (d) return { text:d, kind:'draft', from:f === 'example' ? e.sug.example_from || '' : '' };
+  if (f === 'example' && e.auto) return { text:e.auto.text, kind:'auto', from:e.auto.sid, verbatim:true };
+  return { text:'', kind:'' };
+}
+function isVerbatim(e) {
+  const t = norm(e.example).replace(/ …$/, '');
+  return t.length > 12 && e.hs.some(h => norm(h.quote).includes(t));
+}
+// Final = the team wrote or confirmed a description, a criterion and a rephrased example.
+function derive(e) {
+  const d = shown(e, 'description'), i = shown(e, 'inclusion'), x = shown(e, 'exclusion'), ex = shown(e, 'example');
+  const all = [d, i, x, ex];
+  e.pending = all.filter(v => v.kind === 'draft').length;
+  const has = v => v.text !== '';
+  if (d.kind === 'team' && (i.kind === 'team' || x.kind === 'team') && ex.kind === 'team' && !ex.verbatim && !e.pending) e.status = 'done';
+  else if (has(d) && (has(i) || has(x)) && has(ex)) e.status = 'draft';
+  else e.status = all.some(v => v.kind === 'team' || v.kind === 'draft') ? 'part' : 'empty';
+  e.hay = norm([e.label, ...all.map(v => v.text), refOf(e.ref)].join(' '));
+}
 function prepare(d, cb) {
   const coders = new Map(d.coders.map(c => [num(c.id), c.name]));
   const codes = new Map(d.codes.map(c => [num(c.id), { id:num(c.id), coder_id:num(c.coder_id), label:c.label }]));
@@ -344,15 +443,12 @@ function prepare(d, cb) {
     }
     const same = labelUse.get(norm(e.label)) || new Map();
     return {
+      sug:e.suggestions && typeof e.suggestions === 'object' ? e.suggestions : {}, auto:autoExample(mine),
       id, ref:num(e.ref_no), label:e.label, description:e.description || '', inclusion:e.inclusion || '', exclusion:e.exclusion || '',
       example:e.example || '', notes:e.notes || '', updated_at:e.updated_at, hs:mine, posts:new Set(mine.map(h => h.sid)).size, tones, over, same,
     };
   });
-  for (const e of entries) {
-    const filled = [e.description, e.inclusion || e.exclusion, e.example].filter(v => v.trim()).length;
-    e.status = filled === 3 ? 'done' : (filled || e.notes.trim()) ? 'part' : 'empty';
-    e.hay = norm([e.label, e.description, e.inclusion, e.exclusion, e.example, refOf(e.ref)].join(' '));
-  }
+  entries.forEach(derive);
   const archived = (cb.archived || []).map(a => ({ id:num(a.code_id), ref:num(a.ref_no), label:a.label_snapshot || '', merged:num(a.merged_into), at:a.archived_at }));
   S.data = { coders, codes, entries, byId:new Map(entries.map(e => [e.id, e])), archived };
 }
@@ -361,7 +457,7 @@ let lastSig = '', lastAt = 0, busy = false;
 const sigOf = (d, cb) => JSON.stringify([
   d.codes.filter(c => num(c.coder_id) === TRI).map(c => [c.id, c.label]),
   d.highlights.map(h => [h.id, h.code_id, h.sentiment, h.start_offset, h.end_offset]),
-  cb.entries.map(e => [e.code_id, e.ref_no, e.updated_at]), (cb.archived || []).length,
+  cb.entries.map(e => [e.code_id, e.ref_no, e.updated_at, e.suggestions]), (cb.archived || []).length,
 ]);
 async function fetchAll() { const [d, cb] = await Promise.all([api(`${API}/export`), api(`${API}/codebook`)]); return { d, cb }; }
 
@@ -386,8 +482,8 @@ async function refresh(force) {
     const sg = sigOf(d, cb);
     if (force || sg !== lastSig) {
       lastSig = sg; prepare(d, cb);
-      const y = scrollY; renderMain(); scrollTo(0, y);
-      if (S.open != null) { if (S.data.byId.has(S.open)) renderDrawer(true); else { closeDrawer(); toast('این کد دیگر در دفترچه نیست (ادغام یا حذف شد).'); } }
+      if (!S.cell) { const y = scrollY; renderMain(); scrollTo(0, y); }
+      if (S.open != null) { if (S.data.byId.has(S.open)) renderDrawer(true); else { closeDrawer(); dockDefault(); toast('این کد دیگر در دفترچه نیست (ادغام یا حذف شد).'); } }
     }
     syncText();
   } catch (e) {
@@ -420,76 +516,73 @@ function writeHash() {
 }
 window.addEventListener('hashchange', () => { readHash(); render(); });
 
+// On wide screens the list keeps the entry editor open beside it; elsewhere it is an overlay drawer.
+const wide = matchMedia('(min-width:1100px)');
+const docked = () => wide.matches && S.view === 'list' && Boolean(S.data?.entries.length);
+function setDock() { document.body.classList.toggle('docked', docked()); }
+function dockDefault() {
+  if (docked() && S.open == null) { const l = visible(); const first = l.find(e => e.hs.length) || l[0]; if (first) { S.open = first.id; renderDrawer(); markCurrent(); } }
+}
+function markCurrent() { document.querySelectorAll('button.lrow').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.open) === S.open))); }
+wide.addEventListener('change', () => { if (S.data) { if (!wide.matches) closeDrawer(); render(); } });
+
 // ---------- view helpers ----------
 const hi = (text, q) => {
   const t = String(text || ''); if (!q) return esc(t);
   const i = t.toLowerCase().indexOf(q.toLowerCase()); if (i < 0) return esc(t);
   return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length));
 };
-const stBadge = s => ({ done:'<span class="st done">کامل</span>', part:'<span class="st part">ناقص</span>', empty:'<span class="st empty">بی‌تعریف</span>' })[s];
+const ST = { done:'نهایی', draft:'پیش‌نویس', part:'ناقص', empty:'بی‌تعریف' };
+const stBadge = s => `<span class="st ${s}">${ST[s]}</span>`;
 function toneBar(t) {
-  const tot = t.positive + t.negative + t.neutral + t.mixed + t.none;
-  if (!tot) return '<div class="tbar"></div>';
-  return '<div class="tbar">' + [...TONES, { key:'none', fa:'بی‌لحن' }].map(x => t[x.key] ? `<i class="${x.key}" style="width:${(t[x.key] / tot * 100).toFixed(1)}%" title="${x.fa}: ${fa(t[x.key])}"></i>` : '').join('') + '</div>';
+  const all = [...TONES, UNSET], tot = all.reduce((n, x) => n + t[x.key], 0);
+  return '<div class="tbar">' + (tot ? all.map(x => t[x.key] ? `<i class="${x.key}" style="width:${(t[x.key] / tot * 100).toFixed(1)}%" title="${x.fa}: ${fa(t[x.key])}"></i>` : '').join('') : '') + '</div>';
 }
-const toneNums = t => TONES.filter(x => t[x.key]).map(x => `${x.g}${fa(t[x.key])}`).join('  ') + (t.none ? `  ?${fa(t.none)}` : '');
-function srcChips(e, max) {
-  const items = [];
-  for (const p of PEOPLE) for (const v of e.over.get(p).values()) items.push({ p, ...v, same: norm(v.label) === norm(e.label) });
-  items.sort((a, b) => b.same - a.same || b.n - a.n);
-  const shown = items.slice(0, max);
-  const html = shown.map(v => `<span class="src${v.same ? ' same' : ''}" title="${esc(S.data.coders.get(v.p) || '')} · ${fa(v.n)} بار هم‌جا">${CS.mark(v.p)}<span class="en">${esc(v.label)}</span></span>`).join('');
-  return items.length > max ? html + `<span class="more">+${fa(items.length - max)}</span>` : (html || '<span class="more">—</span>');
-}
+const toneNums = t => `<span class="vnums">${[...TONES, UNSET].filter(x => t[x.key]).map(x => `<span class="${x.key}" title="${x.fa}">${x.g}<i>×${t[x.key]}</i></span>`).join('')}</span>`;
 function visible() {
   const q = norm(S.q);
-  let list = S.data.entries.filter(e => (!q || e.hay.includes(q)) && (S.filter === 'all' || (S.filter === 'todo' ? e.status !== 'done' : e.status === 'done')));
+  const list = S.data.entries.filter(e => (!q || e.hay.includes(q)) && (S.filter === 'all' || (S.filter === 'done') === (e.status === 'done')));
   const by = { ref:(a, b) => a.ref - b.ref, use:(a, b) => b.hs.length - a.hs.length || a.ref - b.ref, abc:(a, b) => a.label.localeCompare(b.label) }[S.sort];
-  return list.sort(by);
+  // Codes on no passage come last: they are leftovers to merge or delete and stay out of the paper table.
+  return list.sort((a, b) => !a.hs.length - !b.hs.length || by(a, b));
 }
 
 // ---------- render ----------
 function render() {
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === S.view)));
+  setDock(); S.cell = null;
   renderMain();
   if (S.open != null && S.data.byId.has(S.open)) renderDrawer(); else closeDrawer(true);
+  dockDefault();
 }
 function renderMain() {
-  const D = S.data, all = D.entries;
-  const done = all.filter(e => e.status === 'done').length, part = all.filter(e => e.status === 'part').length;
-  const uses = all.reduce((n, e) => n + e.hs.length, 0);
+  const D = S.data, all = D.entries, used = all.filter(e => e.hs.length);
+  const done = used.filter(e => e.status === 'done').length;
   const stats = `<div class="stats">
-    <span class="stat"><b>${fa(all.length)}</b> کد</span>
-    <span class="stat ok"><b>${fa(done)}</b> کامل <span class="bar"><i style="width:${all.length ? done / all.length * 100 : 0}%"></i></span></span>
-    <span class="stat"><b>${fa(part)}</b> ناقص</span>
-    <span class="stat"><b>${fa(all.length - done - part)}</b> بی‌تعریف</span>
-    <span class="stat"><b>${fa(uses)}</b> کاربرد در متن</span>
-    <span class="seg" role="group" aria-label="وضعیت">${[['all','همه'],['todo','ناتمام‌ها'],['done','کامل‌ها']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}</span>
+    <span class="stat ok"><b>${fa(done)}</b> از ${fa(used.length)} کد نهایی <span class="bar"><i style="width:${used.length ? done / used.length * 100 : 0}%"></i></span></span>
+    <span class="seg" role="group" aria-label="وضعیت">${[['all','همه'],['todo','نهایی‌نشده'],['done','نهایی']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${S.filter === k}">${l}</button>`).join('')}</span>
+    <span class="seg" role="group" aria-label="مرتب‌سازی">${[['ref','شناسه'],['use','کاربرد'],['abc','الفبا']].map(([k, l]) => `<button type="button" data-sort="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join('')}</span>
     <span class="help" style="position:relative">
       <button type="button" class="qbtn" id="qHelp" aria-expanded="false" aria-label="راهنما">؟</button>
-      <span class="pop" id="qPop" hidden>هر مدخل همان کدی است که «مثلث» در میز جمع‌بندی یا استودیو ساخته یا انتخاب کرده؛ کد تازه خودش اینجا می‌آید. شمارهٔ C ثابت است و در مقاله همین می‌ماند. تغییر نام، ادغام و حذف اینجا همه‌جا اعمال می‌شود. «کامل» یعنی توضیح، معیار و مثال دارد. ستون «از کدگذارها» نشان می‌دهد سه نفر در همان تکه‌ها چه کدی زده بودند.</span>
+      <span class="pop" id="qPop" hidden>دفترچه فقط از کدهای «مثلث» ساخته می‌شود و شمارهٔ C هر کد ثابت است.<br>متنِ با خط زرد پیش‌نویس است: ویرایشش کنید یا «تأیید» بزنید تا متن تیم شود.<br>والانس (Valence) موضع خود نویسنده نسبت به ایدهٔ کد است، نه نظر ما: <span class="mono">+</span> موافق، <span class="mono">−</span> مخالف، <span class="mono">0</span> بی‌طرف، <span class="mono">±</span> دوسویه.<br>تغییر نام، ادغام و حذف در میز جمع‌بندی و استودیو هم اعمال می‌شود.</span>
     </span>
   </div>`;
-  const list = visible();
+  const list = visible(), live = list.filter(e => e.hs.length), idle = list.filter(e => !e.hs.length);
+  const nothing = '<div class="empty-state">با این جست‌وجو و فیلتر کدی پیدا نشد.</div>';
   let body;
   if (!all.length) {
     body = `<div class="list"><div class="empty-state"><b>هنوز کدی برای «مثلث» نیست</b>از <a href="${BASE}/review">میز جمع‌بندی</a> کد بزنید، یا همین‌جا «کد تازه» بسازید؛ هر کد خودش یک مدخل دفترچه می‌شود.</div></div>`;
   } else if (S.view === 'paper') {
-    body = paperHtml(list);
+    body = live.length ? paperHtml(live, all.length - used.length) : `<div class="list">${nothing}</div>`;
   } else {
-    body = `<div class="list" role="list">
-      <div class="lrow lhead"><span>شناسه</span><span>کد و توضیح</span><span class="h-src">از کدگذارها، در همان تکه‌ها</span><span class="h-use">کاربرد</span><span class="h-tone">لحن</span><span>وضعیت</span></div>
-      ${list.map(e => `<button type="button" class="lrow" data-open="${e.id}" aria-current="${S.open === e.id}" role="listitem">
+    body = (live.length ? `<div class="list">${live.map(e => { const d = shown(e, 'description'); return `<button type="button" class="lrow" data-open="${e.id}" aria-current="${S.open === e.id}">
         <span class="ref">${refOf(e.ref)}</span>
-        <span class="lname"><span class="en">${hi(e.label, S.q)}</span>${e.description ? `<span class="desc">${hi(e.description, S.q)}</span>` : '<span class="desc none">هنوز توضیح ندارد</span>'}</span>
-        <span class="srcs">${srcChips(e, 3)}</span>
-        <span class="use">${fa(e.hs.length)} بار<small>${fa(e.posts)} پست</small></span>
-        <span class="tone">${toneBar(e.tones)}<span class="tnum">${esc(toneNums(e.tones))}</span></span>
-        ${stBadge(e.status)}
-      </button>`).join('') || '<div class="empty-state">چیزی با این جست‌وجو پیدا نشد.</div>'}
-      <div class="lfoot"><span>${fa(list.length)} از ${fa(all.length)}</span><span class="spacer"></span><span>مرتب‌سازی</span>
-        <span class="seg" role="group" aria-label="مرتب‌سازی">${[['ref','شناسه'],['use','کاربرد'],['abc','الفبا']].map(([k, l]) => `<button type="button" data-sort="${k}" aria-pressed="${S.sort === k}">${l}</button>`).join('')}</span></div>
-    </div>`;
+        <span class="lname"><span class="en">${hi(e.label, S.q)}</span>${d.text ? `<span class="desc">${hi(d.text, S.q)}</span>` : '<span class="desc none">هنوز توضیح ندارد</span>'}</span>
+        <span class="val">${toneBar(e.tones)}<small>${fa(e.hs.length)} بار · ${fa(e.posts)} پست</small></span>
+        <span class="dot ${e.status}" title="${ST[e.status]}"><span class="sr">${ST[e.status]}</span></span>
+      </button>`; }).join('')}</div>` : idle.length ? '' : `<div class="list">${nothing}</div>`)
+      + (idle.length ? `<section class="unused"><h2>بی‌کاربرد <small>روی هیچ متنی نیستند و در جدول مقاله نمی‌آیند</small></h2><div class="list">${idle.map(e => `<div class="urow"><span class="ref">${refOf(e.ref)}</span><button type="button" class="en" data-open="${e.id}">${hi(e.label, S.q)}</button>
+        <button type="button" class="btn sm" data-open="${e.id}" data-mode="merge">ادغام</button><button type="button" class="btn sm danger" data-open="${e.id}" data-mode="delete">حذف</button></div>`).join('')}</div></section>` : '');
   }
   const arch = D.archived.length ? `<details class="arch"><summary>بایگانی: ${fa(D.archived.length)} کد ادغام‌شده یا حذف‌شده</summary>${D.archived.map(a => {
     const tgt = a.merged != null ? D.byId.get(a.merged) : null;
@@ -498,41 +591,98 @@ function renderMain() {
   app.innerHTML = stats + body + arch;
 }
 
-function paraHtml(e) {
-  const parts = [];
-  if (e.inclusion.trim()) parts.push(`<p><b>Include:</b> ${esc(e.inclusion)}</p>`);
-  if (e.exclusion.trim()) parts.push(`<p><b>Exclude:</b> ${esc(e.exclusion)}</p>`);
-  return parts.join('');
+// ---------- paper table: read like the article, edit in place ----------
+const PREFIX = { inclusion:'Include:', exclusion:'Exclude:' };
+function cellHtml(e, f) {
+  const v = shown(e, f), attr = `data-cell="${e.id}:${f}" tabindex="0" role="button"`;
+  const name = FIELDS.find(x => x.key === f);
+  if (!v.text) return `<div class="cell hole" ${attr} dir="rtl">+ ${name.fa.replace(' *', '')}</div>`;
+  const tag = v.verbatim ? `<span class="tagline">عین متن پست${v.from ? ' ' + v.from : ''}؛ پیش از انتشار بازنویسی شود</span>` : '';
+  return `<div class="cell${v.kind === 'team' ? '' : ' is-draft'}${v.verbatim ? ' is-verbatim' : ''}" ${attr} title="${v.kind === 'draft' ? 'پیش‌نویس' + (v.from ? '، بازنویسی از کاربرد در ' + esc(v.from) : '') + '؛ ' : ''}برای ویرایش بزنید">${PREFIX[f] ? `<b>${PREFIX[f]}</b> ` : ''}${hi(v.text, S.q)}${tag}${v.kind === 'draft' ? `<button type="button" class="okc" data-ok="${e.id}:${f}">✓ تأیید</button>` : ''}</div>`;
 }
-function paperHtml(list) {
-  const cell = (e, f, html) => html || `<button type="button" class="hole" data-open="${e.id}" data-field="${f}">+ ${FIELDS.find(x => x.key === f).fa.replace(' *', '')}</button>`;
-  return `<div class="paper"><h2>Codebook</h2><div class="sub">Appendix 1 · ${list.length} codes · consensus coding (Coding 80)</div>
-    <table><colgroup><col style="width:20%"><col style="width:27%"><col style="width:29%"><col style="width:24%"></colgroup>
-    <thead><tr><th>Code</th><th>Description</th><th>Inclusion or/and Exclusion Criteria</th><th>Example *</th></tr></thead>
+function valenceHtml(e) {
+  return '<div class="vcell">' + [...TONES, UNSET].filter(t => e.tones[t.key]).map(t => {
+    const ids = [...new Set(e.hs.filter(h => (h.tone || 'none') === t.key).map(h => h.sid))];
+    return `<div class="vline ${t.key}" title="${t.fa}"><b>${t.g}</b><span><small>×${e.tones[t.key]}</small> ${ids.slice(0, 8).map(i => `<a href="${BASE}/review#${encodeURIComponent(i)}">${esc(i)}</a>`).join(', ')}${ids.length > 8 ? ` +${ids.length - 8}` : ''}</span></div>`;
+  }).join('') + '</div>';
+}
+const FOOT = '* Examples are constructed or rephrased by the research team to clarify code application; they are not verbatim excerpts from LinkedIn posts.';
+const VFOOT = 'Valence follows magnitude coding (Saldaña, 2016) and records the stance expressed by the author of the post: + favourable, − unfavourable, 0 neutral, ± mixed. Numbers count code applications; letters and digits are post identifiers.';
+function paperHtml(list, idle) {
+  const drafts = list.filter(e => e.status !== 'done').length;
+  return `<div class="paper"><header><div><p class="eyebrow">Appendix 1</p><h2>Codebook</h2></div>
+      <div class="key">${TONES.map(t => `<span><b style="color:var(--t-${{ positive:'pos', negative:'neg', neutral:'neu', mixed:'mix' }[t.key]})">${t.g}</b>${t.en}</span>`).join('')}</div></header>
+    <table><colgroup><col style="width:17%"><col style="width:23%"><col style="width:28%"><col style="width:20%"><col style="width:12%"></colgroup>
+    <thead><tr><th scope="col">Code</th><th scope="col">Description</th><th scope="col">Inclusion or/and Exclusion Criteria</th><th scope="col">Example *</th><th scope="col">Valence</th></tr></thead>
     <tbody>${list.map(e => `<tr>
-      <td class="code" data-open="${e.id}"><span class="rf">${refOf(e.ref)}</span><span class="nm">${hi(e.label, S.q)}</span></td>
-      <td>${cell(e, 'description', e.description ? esc(e.description) : '')}</td>
-      <td>${cell(e, 'inclusion', paraHtml(e))}</td>
-      <td>${cell(e, 'example', e.example ? esc(e.example) : '')}</td></tr>`).join('')}</tbody></table>
-    <div class="fn">*Examples are constructed by the research team to clarify code application; they are not verbatim excerpts from LinkedIn posts.</div></div>
-    <div class="paper-note">خانهٔ خالی را بزنید تا همان فیلد باز شود. خروجی Word همین جدول را می‌دهد.</div>`;
+      <td><span class="rf">${refOf(e.ref)}</span><button type="button" class="nm" data-open="${e.id}" title="باز کردن صفحهٔ کد">${hi(e.label, S.q)}</button></td>
+      <td>${cellHtml(e, 'description')}</td><td>${cellHtml(e, 'inclusion')}${cellHtml(e, 'exclusion')}</td><td>${cellHtml(e, 'example')}</td><td>${valenceHtml(e)}</td></tr>`).join('')}</tbody></table>
+    <p class="fn">${FOOT}</p><p class="fn">${VFOOT}</p></div>
+    <div class="paper-note">${drafts ? '<i></i> خط زرد یعنی پیش‌نویس. روی متن بزنید و ویرایش کنید، یا «تأیید» را بزنید.' : ''}${idle ? ` ${fa(idle)} کد بی‌کاربرد در جدول نیامده.` : ''}</div>`;
 }
+const cellEl = (id, f) => app.querySelector(`[data-cell="${id}:${f}"]`);
+function redrawCell(id, f) { const el = cellEl(id, f), e = S.data.byId.get(id); if (el && e) el.outerHTML = cellHtml(e, f); }
+function editCell(id, f) {
+  if (S.cell) commitCell();
+  const e = S.data.byId.get(id), el = cellEl(id, f); if (!e || !el) return;
+  const start = shown(e, f).text;
+  S.cell = { id, f, start };
+  el.className = 'cell editing'; el.removeAttribute('role'); el.removeAttribute('tabindex'); el.removeAttribute('title'); el.removeAttribute('dir');
+  el.innerHTML = `${PREFIX[f] ? `<b>${PREFIX[f]}</b>` : ''}<textarea rows="1" aria-label="${refOf(e.ref)} ${FIELDS.find(x => x.key === f).en}">${esc(start)}</textarea><span class="keys">Ctrl+Enter ثبت · Tab بعدی · Esc انصراف</span>`;
+  const ta = el.querySelector('textarea'); autosize(ta); ta.focus(); ta.setSelectionRange(start.length, start.length);
+}
+// Leaving a cell saves it only if the text changed; Ctrl+Enter also confirms an untouched draft.
+function commitCell(confirm) {
+  const c = S.cell; if (!c) return;
+  const ta = cellEl(c.id, c.f)?.querySelector('textarea'); S.cell = null;
+  const text = ta ? ta.value.trim() : c.start;
+  if (text !== c.start || confirm) saveText(c.id, { [c.f]: text }); else redrawCell(c.id, c.f);
+}
+function nextCell(id, f, back) {
+  const cells = [...app.querySelectorAll('[data-cell]')], i = cells.findIndex(x => x.dataset.cell === `${id}:${f}`);
+  return cells[i + (back ? -1 : 1)]?.dataset.cell.split(':');
+}
+// Save one or more fields at once (table cells, «تأیید»). Shows the new text right away; puts it back if saving fails.
+async function saveText(id, fields) {
+  const e = S.data.byId.get(id); if (!e) return;
+  const before = Object.fromEntries(Object.keys(fields).map(f => [f, e[f]]));
+  const paint = () => { derive(e); if (S.view === 'paper') Object.keys(fields).forEach(f => redrawCell(id, f)); if (S.open === id) renderDrawer(true); };
+  Object.assign(e, fields); paint();
+  try {
+    const r = await api(`${API}/codebook/${id}`, { method:'PATCH', body:JSON.stringify(fields) });
+    const now = S.data.byId.get(id); if (now) { for (const f of Object.keys(fields)) now[f] = r.entry[f]; }
+    softUpdate(id);
+  } catch (err) {
+    if (err.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
+    Object.assign(e, before); paint();
+    const f = Object.keys(fields)[0];
+    if (S.view === 'paper' && Object.keys(fields).length === 1 && !S.cell) { editCell(id, f); const ta = cellEl(id, f)?.querySelector('textarea'); if (ta) { ta.value = fields[f]; autosize(ta); } }
+    toast('ذخیره نشد؛ اتصال را بررسی کنید و دوباره ثبت کنید.', 4000);
+  }
+}
+const confirmDrafts = (id, only) => {
+  const e = S.data.byId.get(id); if (!e) return;
+  const fields = {};
+  for (const { key } of FIELDS) { const v = shown(e, key); if ((!only || only === key) && v.kind === 'draft' && !dirty.has(`${id}:${key}`)) fields[key] = v.text; }
+  if (Object.keys(fields).length) saveText(id, fields);
+};
 
 // ---------- drawer ----------
-const dirty = new Map();   // field -> text not yet saved (kept across live refreshes)
+const dirty = new Map();   // 'codeId:field' -> text not yet saved (kept across live refreshes and while moving between entries)
+const sending = new Map(); // 'codeId:field' -> text of the request in flight
 let saveTimers = {};
 function openEntry(id, field) {
   if (S.open !== id) { flushAll(); S.mode = null; S.tone = 'all'; }
   S.open = id; writeHash(); renderDrawer();
   const ta = field && drawer.querySelector(`textarea[data-f="${field}"]`);
-  (ta || drawer.querySelector('.dhead .iconbtn[data-close]'))?.focus();
-  document.querySelectorAll('button.lrow').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.open) === id)));
+  (ta || (docked() ? null : drawer.querySelector('.dhead .iconbtn[data-close]')))?.focus({ preventScroll:true });
+  markCurrent();
 }
 function closeDrawer(silent) {
   if (!silent) flushAll();
   const was = S.open; S.open = null; S.mode = null;
-  drawer.hidden = true; scrim.hidden = true; drawer.innerHTML = '';
-  if (!silent && S.data) { writeHash(); document.querySelectorAll('button.lrow').forEach(b => b.setAttribute('aria-current', 'false')); document.querySelector(`button.lrow[data-open="${was}"]`)?.focus(); }
+  drawer.hidden = true; scrim.hidden = true; drawer.innerHTML = ''; drawer.classList.remove('is-new');
+  if (!silent && S.data) { writeHash(); markCurrent(); document.querySelector(`button.lrow[data-open="${was}"]`)?.focus(); }
 }
 function neighbours(id) {
   const list = visible(); const i = list.findIndex(e => e.id === id);
@@ -546,11 +696,17 @@ function renderDrawer(live) {
   const act = document.activeElement, actF = act && drawer.contains(act) ? (act.dataset.f || act.id) : null;
   const caret = act && 'selectionStart' in act ? [act.selectionStart, act.selectionEnd] : null;
   if (live && (S.mode === 'rename')) return;
+  const top = drawer.querySelector('.dbody')?.scrollTop || 0;
   const { prev, next } = neighbours(e.id);
-  const val = f => dirty.has(f) ? dirty.get(f) : e[f];
-  const fld = f => `<div class="fld"><label for="f-${f.key}">${f.fa} <span class="en-name">${f.en}</span><span class="saved" data-saved="${f.key}"></span>${f.hint ? `<span class="hint">${f.hint}</span>` : ''}</label>
+  const dk = f => `${e.id}:${f}`;
+  const val = f => dirty.has(dk(f)) ? dirty.get(dk(f)) : f === 'notes' ? e.notes : shown(e, f).text;
+  const fld = f => {
+    const v = dirty.has(dk(f.key)) ? { kind:'team' } : shown(e, f.key), draft = v.kind === 'draft' || v.kind === 'auto';
+    const kind = v.verbatim ? `عین متن پست${v.from ? ' ' + v.from : ''}؛ بازنویسی کنید` : v.kind === 'draft' ? (v.from ? `پیش‌نویس، بازنویسی از ${v.from}` : 'پیش‌نویس') : '';
+    return `<div class="fld${draft ? ' is-draft' : ''}"><label for="f-${f.key}">${f.fa} <span class="en-name">${f.en}</span><span class="saved" data-saved="${f.key}"></span><span class="push"></span>${kind ? `<span class="kind">${esc(kind)}</span>` : ''}${v.kind === 'draft' ? `<button type="button" class="ok" data-ok="${dk(f.key)}">✓ تأیید</button>` : ''}</label>
       <textarea id="f-${f.key}" data-f="${f.key}" rows="1" placeholder="${esc(f.ph)}" spellcheck="true">${esc(val(f.key))}</textarea></div>`;
-  const toneFilter = `<span class="seg" role="group" aria-label="لحن">${[['all','همه'], ...TONES.map(t => [t.key, t.g])].map(([k, l]) => `<button type="button" data-tone="${k}" aria-pressed="${S.tone === k}" title="${k === 'all' ? 'همه' : TONES.find(t => t.key === k).fa}">${k === 'all' ? l : `<span class="mono">${l}</span> ${fa(e.tones[k])}`}</button>`).join('')}</span>`;
+  };
+  const toneFilter = `<span class="seg" role="group" aria-label="والانس">${[['all','همه'], ...TONES.filter(t => e.tones[t.key]).map(t => [t.key, t.g])].map(([k, l]) => `<button type="button" data-tone="${k}" aria-pressed="${S.tone === k}" title="${k === 'all' ? 'همه' : TONES.find(t => t.key === k).fa}">${k === 'all' ? l : `<span class="mono">${l} ×${e.tones[k]}</span>`}</button>`).join('')}</span>`;
   const refs = e.hs.filter(h => S.tone === 'all' || h.tone === S.tone);
   const who = PEOPLE.map(p => {
     const items = [...e.over.get(p).values()].sort((a, b) => b.n - a.n);
@@ -590,24 +746,25 @@ function renderDrawer(live) {
     </div>
     <div class="dbody">
       <div class="title-row">${title}</div>
-      <div class="meta-row"><span>${fa(e.hs.length)} کاربرد در ${fa(e.posts)} پست</span><span style="width:120px;display:inline-block">${toneBar(e.tones)}</span><span class="tnum">${esc(toneNums(e.tones))}</span></div>
-      ${sameNote}
+      <div class="meta-row"><span>${fa(e.hs.length)} کاربرد در ${fa(e.posts)} پست</span><span style="width:120px;display:inline-block">${toneBar(e.tones)}</span>${toneNums(e.tones)}</div>
+      ${e.pending > 1 ? `<div class="draftbar"><span>${fa(e.pending)} فیلد پیش‌نویس است. ویرایش کنید یا اگر درست‌اند تأیید بزنید.</span><span class="spacer"></span><button type="button" class="btn sm" data-okall>✓ تأیید همه</button></div>` : ''}
       ${fld(FIELDS[0])}
       <div class="pair">${fld(FIELDS[1])}${fld(FIELDS[2])}</div>
       ${fld(FIELDS[3])}
-      <div class="sec"><h3>کدگذارها در همین تکه‌ها <small>برای نوشتن تعریف و مرزها</small></h3><div class="who">${who}</div></div>
-      <div class="sec"><h3>ارجاع‌ها <small>تکه‌هایی که مثلث با این کد زده</small><span class="spacer"></span>${toneFilter}</h3>
+      <div class="sec"><h3>کاربردها <small>تکه‌هایی که مثلث با این کد زده</small><span class="spacer"></span>${toneFilter}</h3>
         <div class="refs">${refs.map(h => {
           const t = TONES.find(x => x.key === h.tone);
           return `<div class="refq"><div class="top"><span class="sid">${esc(h.sid)}</span><span>بند ${fa(h.pi + 1)}${h.source === 'external' ? ' · منبع پیوند' : ''}</span>
             <a href="${BASE}/review#${encodeURIComponent(h.sid)}">جمع‌بندی</a><a href="${BASE}/compare#${encodeURIComponent(h.sid)}">مقایسه</a>
-            <span class="tg ${t ? t.key : 'none'}" title="${t ? 'لحن: ' + t.fa : 'لحن ثبت نشده'}">${t ? t.g : '?'}</span></div><q>${esc(h.quote)}</q></div>`;
-        }).join('') || '<div class="more">' + (e.hs.length ? 'با این لحن ارجاعی نیست.' : 'این کد هنوز روی متنی زده نشده.') + '</div>'}</div></div>
+            <span class="tg ${t ? t.key : 'none'}" title="${t ? 'والانس: ' + t.fa : 'والانس ثبت نشده'}">${t ? t.g : '?'}</span></div><q>${esc(h.quote)}</q></div>`;
+        }).join('') || '<div class="more">' + (e.hs.length ? 'با این والانس کاربردی نیست.' : 'این کد هنوز روی متنی زده نشده.') + '</div>'}</div></div>
+      ${e.hs.length ? `<details class="help-who"${S.who ? ' open' : ''}><summary>کمک برای نوشتن: سه کدگذار در همین تکه‌ها چه زده بودند</summary><div class="who">${who}</div>${sameNote}</details>` : ''}
       <div class="fld notes"><label for="f-notes">یادداشت تیم <span class="hint">در خروجی مقاله نمی‌آید</span><span class="saved" data-saved="notes"></span></label>
         <textarea id="f-notes" data-f="notes" rows="1" placeholder="تصمیم‌های جلسه، سؤال‌های باز…">${esc(val('notes'))}</textarea></div>
       ${mgmt}
     </div>`;
-  drawer.hidden = false; scrim.hidden = false;
+  drawer.classList.remove('is-new'); drawer.hidden = false; scrim.hidden = docked();
+  drawer.querySelector('.dbody').scrollTop = live ? top : 0;
   drawer.querySelectorAll('textarea').forEach(autosize);
   if (actF) {
     const el = drawer.querySelector(`[data-f="${actF}"]`) || document.getElementById(actF);
@@ -623,40 +780,50 @@ function setSaved(f, txt, err) {
   el.textContent = txt; el.classList.toggle('err', Boolean(err));
 }
 async function saveField(id, f) {
-  clearTimeout(saveTimers[f]); delete saveTimers[f];
-  if (!dirty.has(f)) return;
-  const text = dirty.get(f);
-  setSaved(f, 'در حال ذخیره…');
+  const k = `${id}:${f}`;
+  clearTimeout(saveTimers[k]); delete saveTimers[k];
+  if (!dirty.has(k)) return;
+  const text = dirty.get(k);
+  if (sending.get(k) === text) return;   // the same text is already on its way
+  sending.set(k, text);
+  const mark = (txt, err) => { if (S.open === id) setSaved(f, txt, err); };
+  mark('در حال ذخیره…');
   try {
     const r = await api(`${API}/codebook/${id}`, { method:'PATCH', body:JSON.stringify({ [f]: text }) });
-    if (dirty.get(f) === text) dirty.delete(f);
+    if (dirty.get(k) === text) dirty.delete(k);
     const e = S.data.byId.get(id);
     if (e) { e[f] = r.entry[f]; e.updated_at = r.entry.updated_at; }
-    if (S.open === id) setSaved(f, 'ذخیره شد ✓');
-    setTimeout(() => { if (S.open === id && !dirty.has(f)) setSaved(f, ''); }, 1800);
+    mark('ذخیره شد ✓');
+    setTimeout(() => { if (!dirty.has(k)) mark(''); }, 1800);
     softUpdate(id);
   } catch (err) {
     if (err.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید. متن ذخیره‌نشده: ' + text.slice(0, 60));
-    setSaved(f, 'ذخیره نشد؛ دوباره تلاش می‌کنم', true);
-    saveTimers[f] = setTimeout(() => saveField(id, f), 4000);
-  }
+    if (err.status === 404) { dirty.delete(k); return toast('این کد دیگر در دفترچه نیست؛ متن ذخیره نشد.'); }
+    mark('ذخیره نشد؛ دوباره تلاش می‌کنم', true);
+    saveTimers[k] = setTimeout(() => saveField(id, f), 4000);
+  } finally { if (sending.get(k) === text) sending.delete(k); }
 }
-function flushAll() { if (S.open == null) return; for (const f of [...dirty.keys()]) saveField(S.open, f); }
+function flushAll() { for (const k of [...dirty.keys()]) { const [id, f] = k.split(':'); saveField(Number(id), f); } }
 // Update status/derived bits without redrawing the drawer the user is typing in.
 function softUpdate(id) {
   const e = S.data.byId.get(id); if (!e) return;
-  const filled = [e.description, e.inclusion || e.exclusion, e.example].filter(v => String(v).trim()).length;
-  e.status = filled === 3 ? 'done' : (filled || String(e.notes).trim()) ? 'part' : 'empty';
-  e.hay = norm([e.label, e.description, e.inclusion, e.exclusion, e.example, refOf(e.ref)].join(' '));
-  const y = scrollY; renderMain(); scrollTo(0, y);
-  const st = drawer.querySelector('.dhead .st'); if (st) st.outerHTML = stBadge(e.status);
+  derive(e);
+  if (!S.cell) { const y = scrollY; renderMain(); scrollTo(0, y); }
+  if (S.open === id) { const st = drawer.querySelector('.dhead .st'); if (st) st.outerHTML = stBadge(e.status); }
 }
 drawer.addEventListener('input', ev => {
   const ta = ev.target.closest('textarea[data-f]');
-  if (ta) { autosize(ta); const f = ta.dataset.f; dirty.set(f, ta.value); setSaved(f, '…'); clearTimeout(saveTimers[f]); const id = S.open; saveTimers[f] = setTimeout(() => saveField(id, f), 900); return; }
-  if (ev.target.id === 'mergeQ') { S.mergeQ = ev.target.value; const pos = ev.target.selectionStart; renderDrawer(); const i = document.getElementById('mergeQ'); i.focus(); i.setSelectionRange(pos, pos); }
+  if (ta) {
+    autosize(ta);
+    const f = ta.dataset.f, id = S.open, k = `${id}:${f}`, box = ta.closest('.fld');
+    dirty.set(k, ta.value); setSaved(f, '…');
+    box.classList.remove('is-draft'); box.querySelectorAll('.kind,.ok').forEach(x => x.remove());
+    clearTimeout(saveTimers[k]); saveTimers[k] = setTimeout(() => saveField(id, f), 900);
+    return;
+  }
+  if (ev.target.id === 'mergeQ') { S.mergeQ = ev.target.value; const pos = ev.target.selectionStart; renderDrawer(true); const i = document.getElementById('mergeQ'); i.focus(); i.setSelectionRange(pos, pos); }
 });
-drawer.addEventListener('focusout', ev => { const ta = ev.target.closest?.('textarea[data-f]'); if (ta && dirty.has(ta.dataset.f)) saveField(S.open, ta.dataset.f); });
+drawer.addEventListener('focusout', ev => { const ta = ev.target.closest?.('textarea[data-f]'); if (ta) saveField(S.open, ta.dataset.f); });
 window.addEventListener('beforeunload', ev => { if (dirty.size) { flushAll(); ev.preventDefault(); } });
 
 // ---------- management: rename / merge / delete / new ----------
@@ -687,7 +854,7 @@ async function doDelete() {
   const e = S.data.byId.get(S.open); if (!e || e.hs.length) return;
   try {
     await api(`${API}/codes/${e.id}?coder=${TRI}`, { method:'DELETE' });
-    dirty.clear(); closeDrawer(true); writeHash(); toast(`${refOf(e.ref)} حذف و بایگانی شد.`); await refresh(true);
+    dirty.clear(); closeDrawer(true); writeHash(); toast(`${refOf(e.ref)} حذف و بایگانی شد.`); await refresh(true); dockDefault();
   } catch (err) { if (err.status === 401) return showLogin(); toast('حذف انجام نشد: ' + err.message); }
 }
 async function newCode() {
@@ -696,7 +863,7 @@ async function newCode() {
     <form class="dbody" id="newForm"><div class="fld"><label for="newLabel">نام کد <span class="en-name">Code</span></label><textarea id="newLabel" rows="1" maxlength="120" placeholder="مثلاً Human judgment stays essential" style="font-size:18px"></textarea></div>
     <div class="meta-row">کد تازه یک کد واقعی «مثلث» است: در میز جمع‌بندی و استودیو هم در فهرست کدها می‌آید.</div>
     <div><button type="submit" class="btn primary">ساخت و باز کردن مدخل</button></div></form>`;
-  drawer.hidden = false; scrim.hidden = false;
+  drawer.classList.add('is-new'); drawer.hidden = false; scrim.hidden = docked();
   const ta = document.getElementById('newLabel'); ta.focus();
   ta.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); document.getElementById('newForm').requestSubmit(); } });
   document.getElementById('newForm').onsubmit = async ev => {
@@ -717,43 +884,59 @@ async function newCode() {
 // ---------- events ----------
 app.addEventListener('click', ev => {
   const t = ev.target;
-  const o = t.closest('[data-open]'); if (o) { openEntry(Number(o.dataset.open), o.dataset.field); return; }
+  const ok = t.closest('[data-ok]'); if (ok) { const [id, f] = ok.dataset.ok.split(':'); confirmDrafts(Number(id), f); return; }
+  if (t.closest('.vline a')) return;
+  const c = t.closest('[data-cell]'); if (c) { if (!c.classList.contains('editing')) { const [id, f] = c.dataset.cell.split(':'); editCell(Number(id), f); } return; }
+  const o = t.closest('[data-open]'); if (o) { openEntry(Number(o.dataset.open)); if (o.dataset.mode) { S.mode = o.dataset.mode; S.mergeQ = ''; renderDrawer(true); drawer.querySelector('.mgmt')?.scrollIntoView({ block:'start' }); } return; }
   const f = t.closest('[data-filter]'); if (f) { S.filter = f.dataset.filter; renderMain(); return; }
   const s = t.closest('[data-sort]'); if (s) { S.sort = s.dataset.sort; renderMain(); return; }
   if (t.closest('#qHelp')) { const p = document.getElementById('qPop'); p.hidden = !p.hidden; t.closest('#qHelp').setAttribute('aria-expanded', String(!p.hidden)); return; }
 });
+app.addEventListener('input', ev => { if (S.cell && ev.target.matches('.cell textarea')) autosize(ev.target); });
+app.addEventListener('focusout', ev => { if (S.cell && ev.target.matches('.cell.editing textarea')) commitCell(); });
+app.addEventListener('keydown', ev => {
+  if (S.cell && ev.target.matches('.cell textarea')) {
+    const { id, f } = S.cell;
+    if (ev.key === 'Escape') { ev.stopPropagation(); S.cell = null; redrawCell(id, f); cellEl(id, f)?.focus(); }
+    else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); commitCell(true); cellEl(id, f)?.focus(); }
+    else if (ev.key === 'Tab') { const n = nextCell(id, f, ev.shiftKey); if (n) { ev.preventDefault(); commitCell(); editCell(Number(n[0]), n[1]); } }
+  } else if (ev.target.matches('[data-cell]') && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); const [id, f] = ev.target.dataset.cell.split(':'); editCell(Number(id), f); }
+});
+drawer.addEventListener('toggle', ev => { if (ev.target.matches('.help-who')) S.who = ev.target.open; }, true);
 drawer.addEventListener('click', ev => {
   const t = ev.target;
-  if (t.closest('[data-close]')) { if (!S.open && S.data) { drawer.hidden = true; scrim.hidden = true; return; } closeDrawer(); return; }
+  const ok = t.closest('[data-ok]'); if (ok) { ev.preventDefault(); const [id, f] = ok.dataset.ok.split(':'); confirmDrafts(Number(id), f); return; }
+  if (t.closest('[data-okall]')) { confirmDrafts(S.open); return; }
+  if (t.closest('[data-close]')) { if (S.open == null && S.data) { drawer.hidden = true; scrim.hidden = true; drawer.classList.remove('is-new'); dockDefault(); return; } closeDrawer(); return; }
   const g = t.closest('[data-go]'); if (g && g.dataset.go) { openEntry(Number(g.dataset.go)); return; }
-  const tn = t.closest('[data-tone]'); if (tn) { S.tone = tn.dataset.tone; renderDrawer(); return; }
-  const mt = t.closest('[data-merge-to]'); if (mt) { S.mode = 'confirm-merge:' + mt.dataset.mergeTo; renderDrawer(); return; }
+  const tn = t.closest('[data-tone]'); if (tn) { S.tone = tn.dataset.tone; renderDrawer(true); return; }
+  const mt = t.closest('[data-merge-to]'); if (mt) { S.mode = 'confirm-merge:' + mt.dataset.mergeTo; renderDrawer(true); return; }
   const mg = t.closest('[data-merge-go]'); if (mg) { doMerge(Number(mg.dataset.mergeGo)); return; }
   const a = t.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
   if (act === 'rename') { S.mode = 'rename'; renderDrawer(); }
   else if (act === 'rename-go') doRename();
-  else if (act === 'merge') { S.mode = 'merge'; S.mergeQ = ''; renderDrawer(); }
-  else if (act === 'delete') { S.mode = 'delete'; renderDrawer(); }
+  else if (act === 'merge') { S.mode = 'merge'; S.mergeQ = ''; renderDrawer(true); }
+  else if (act === 'delete') { S.mode = 'delete'; renderDrawer(true); }
   else if (act === 'delete-go') doDelete();
-  else if (act === 'cancel') { S.mode = null; renderDrawer(); }
+  else if (act === 'cancel') { S.mode = null; renderDrawer(true); }
 });
 drawer.addEventListener('keydown', ev => {
   if (ev.target.id === 'renameIn') { if (ev.key === 'Enter') { ev.preventDefault(); doRename(); } else if (ev.key === 'Escape') { ev.stopPropagation(); S.mode = null; renderDrawer(); } }
 });
 scrim.addEventListener('click', () => { if (S.open != null) closeDrawer(); else { drawer.hidden = true; scrim.hidden = true; } });
 document.addEventListener('keydown', ev => {
-  if (drawer.hidden) {
-    if (ev.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) { ev.preventDefault(); document.getElementById('q').focus(); }
-    return;
+  if (drawer.hidden || docked()) {
+    if (ev.key === '/' && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || '')) { ev.preventDefault(); document.getElementById('q').focus(); return; }
+    if (drawer.hidden) return;
   }
-  if (ev.key === 'Escape') { if (S.mode) { S.mode = null; renderDrawer(); } else if (S.open != null) closeDrawer(); else { drawer.hidden = true; scrim.hidden = true; } }
+  if (ev.key === 'Escape') { if (S.mode) { S.mode = null; renderDrawer(); } else if (S.open != null) { if (docked()) document.activeElement?.blur(); else closeDrawer(); } else { drawer.hidden = true; scrim.hidden = true; dockDefault(); } }
   else if (ev.altKey && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && S.open != null) {
     ev.preventDefault(); const n = neighbours(S.open); const to = ev.key === 'ArrowUp' ? n.prev : n.next; if (to) openEntry(to.id);
   }
 });
-document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { S.view = b.dataset.view; writeHash(); render(); });
-document.getElementById('q').addEventListener('input', ev => { S.q = ev.target.value.trim(); renderMain(); });
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => { if (S.cell) commitCell(); flushAll(); S.view = b.dataset.view; S.open = null; writeHash(); render(); scrollTo(0, 0); });
+document.getElementById('q').addEventListener('input', ev => { S.q = ev.target.value.trim(); S.cell = null; renderMain(); });
 document.getElementById('newBtn').onclick = newCode;
 const expBtn = document.getElementById('expBtn'), expMenu = document.getElementById('expMenu');
 expBtn.onclick = () => { expMenu.hidden = !expMenu.hidden; expBtn.setAttribute('aria-expanded', String(!expMenu.hidden)); };
@@ -770,22 +953,35 @@ const stamp = () => new Date().toISOString().slice(0, 10);
 function exportAs(kind) {
   if (!S.data) return;
   flushAll();
-  const list = [...S.data.entries].sort((a, b) => a.ref - b.ref);
-  if (kind === 'print') { S.view = 'paper'; writeHash(); render(); setTimeout(() => window.print(), 50); return; }
+  if (S.cell) commitCell();
+  const all = [...S.data.entries].sort((a, b) => a.ref - b.ref), list = all.filter(e => e.hs.length);
+  if (kind === 'print') { S.view = 'paper'; S.open = null; writeHash(); render(); setTimeout(() => window.print(), 50); return; }
+  const idsOf = (e, k) => [...new Set(e.hs.filter(h => (h.tone || 'none') === k).map(h => h.sid))];
   if (kind === 'csv') {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['ref', 'code', 'description', 'inclusion', 'exclusion', 'example', 'uses', 'posts', 'positive', 'negative', 'neutral', 'mixed', 'tone_unset', 'status', 'team_notes']];
-    for (const e of list) rows.push([refOf(e.ref), e.label, e.description, e.inclusion, e.exclusion, e.example, e.hs.length, e.posts, e.tones.positive, e.tones.negative, e.tones.neutral, e.tones.mixed, e.tones.none, e.status, e.notes]);
+    const keys = [...TONES, UNSET].map(t => t.key);
+    const rows = [['ref', 'code', 'description', 'inclusion', 'exclusion', 'example', 'uses', 'posts', ...keys.flatMap(k => { const n = k === 'none' ? 'unset' : k; return [`valence_${n}`, `valence_${n}_posts`]; }), 'status', 'draft_fields', 'example_is_verbatim', 'team_notes']];
+    for (const e of all) {
+      const v = Object.fromEntries(FIELDS.map(f => [f.key, shown(e, f.key)]));
+      rows.push([refOf(e.ref), e.label, ...FIELDS.map(f => v[f.key].text), e.hs.length, e.posts, ...keys.flatMap(k => [e.tones[k], idsOf(e, k).join(' ')]),
+        e.status, FIELDS.filter(f => ['draft', 'auto'].includes(v[f.key].kind)).map(f => f.key).join(' '), v.example.verbatim ? 'yes' : 'no', e.notes]);
+    }
     download(`saintiment_codebook_${stamp()}.csv`, 'text/csv;charset=utf-8', '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'));
     return;
   }
-  // Word opens an HTML table saved as .doc; same four columns as the paper's Appendix 1.
+  // Word opens an HTML table saved as .doc; the paper's Appendix 1 columns plus Valence. Unconfirmed text is grey and tagged.
   const td = 'style="border:1px solid #000;padding:6pt;vertical-align:top"';
-  const body = list.map(e => `<tr><td ${td}><b>${esc(e.label)}</b><br><span style="color:#666;font-size:9pt">${refOf(e.ref)}</span></td><td ${td}>${esc(e.description)}</td><td ${td}>${paraHtml(e)}</td><td ${td}>${esc(e.example)}</td></tr>`).join('');
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Codebook</title></head>
-    <body style="font-family:'Times New Roman',serif;font-size:11pt"><h2 style="font-weight:normal">Codebook</h2>
-    <table style="border-collapse:collapse;width:100%"><tr><td ${td}>Code</td><td ${td}>Description</td><td ${td}>Inclusion or/and Exclusion Criteria</td><td ${td}>Example *</td></tr>${body}</table>
-    <p style="font-size:9pt">*Examples are constructed by the research team to clarify code application; they are not verbatim excerpts from LinkedIn posts.</p></body></html>`;
+  const txt = (e, f) => {
+    const v = shown(e, f); if (!v.text) return '';
+    const tag = v.verbatim ? `[verbatim${v.from ? ' from ' + v.from : ''}, rephrase]` : v.kind === 'draft' ? '[draft]' : '';
+    return `${PREFIX[f] ? `<b>${PREFIX[f]}</b> ` : ''}${tag ? `<span style="color:#666">${esc(v.text)} <i>${esc(tag)}</i></span>` : esc(v.text)}`;
+  };
+  const val = e => [...TONES, UNSET].filter(t => e.tones[t.key]).map(t => `${t.g} ×${e.tones[t.key]} (${esc(idsOf(e, t.key).join(', '))})`).join('<br>');
+  const body = list.map(e => `<tr><td ${td}><b>${esc(e.label)}</b><br><span style="color:#666;font-size:9pt">${refOf(e.ref)}</span></td><td ${td}>${txt(e, 'description')}</td><td ${td}>${[txt(e, 'inclusion'), txt(e, 'exclusion')].filter(Boolean).join('<br>')}</td><td ${td}>${txt(e, 'example')}</td><td ${td}>${val(e)}</td></tr>`).join('');
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Codebook</title><style>@page S{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:56pt}div.S{page:S}</style></head>
+    <body style="font-family:'Times New Roman',serif;font-size:11pt"><div class="S"><h2 style="font-weight:normal">Codebook</h2>
+    <table style="border-collapse:collapse;width:100%"><tr><td ${td}>Code</td><td ${td}>Description</td><td ${td}>Inclusion or/and Exclusion Criteria</td><td ${td}>Example *</td><td ${td}>Valence</td></tr>${body}</table>
+    <p style="font-size:9pt">${FOOT}</p><p style="font-size:9pt">${VFOOT}</p></div></body></html>`;
   download(`saintiment_codebook_${stamp()}.doc`, 'application/msword', '\ufeff' + html);
 }
 

@@ -1,10 +1,10 @@
 import type { Sentiment } from './types';
 
-/** Passage tone («لحن»). Order = the order of the picker buttons. Mirrors SENTIMENTS in web/coding/server.js. */
+/** Valence («والانس»), the author's stance toward the coded idea. Order = the order of the picker buttons. Mirrors SENTIMENTS in web/coding/server.js. */
 export const SENTIMENTS: { key: Sentiment; fa: string; glyph: string; color: string }[] = [
   { key: 'positive', fa: 'مثبت', glyph: '+', color: '#0f766e' },
   { key: 'negative', fa: 'منفی', glyph: '−', color: '#be2e2e' },
-  { key: 'neutral', fa: 'خنثی', glyph: '○', color: '#5f6672' },
+  { key: 'neutral', fa: 'خنثی', glyph: '0', color: '#5f6672' },
   { key: 'mixed', fa: 'دوسویه', glyph: '±', color: '#b45309' },
 ];
 
