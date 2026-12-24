@@ -127,9 +127,10 @@ use to us." A post-level call, separate from passage codes.
 - **API:** `PUT {api}/post-relevance` `{coder_id, sample_id, relevance}` (null clears). Only this
   column is touched; `is_coded`, `link_reviewed`, `coder_notes` of an existing row are kept.
   400 `bad_relevance` for other values, 404 for unknown posts. Workspace + export include it.
-- **UI (review desk):** «✓ مرتبط / ✕ نامرتبط» sits in the post's head line. «نامرتبط» (key `X`) asks
+- **UI (review desk):** one button, «✕ نامرتبط» (key `X`), sits in the post's head line and asks
   for the reason (§3c) before anything is saved. A post that is out shows only its struck-through number
-  and a small ✕ in the list (reasons in the tooltip; Kawe, 2026-12-24: keep it minimal), skipped by "next open", and opens as a plain readable post with «ویرایش دلیل».
+  and a small ✕ in the list (reasons in the tooltip; Kawe, 2026-12-24: keep it minimal), skipped by "next open", and opens as a plain readable post with «ویرایش دلیل» and
+  «برداشتن علامت». There is no «مرتبط» button (Kawe, 2026-12-24); `relevant` stays valid in the API and in old rows.
   Triangle codes already on it are kept and the card says so.
 
 ## 3c. Why a post is out («دلیل نامرتبط بودن»)
@@ -165,7 +166,7 @@ which posts are out **and why**.
   cancels and saves nothing. The post stays readable above the choices, with what coders 1–3 already noted
   (`No code: …`, `relevance_flag: No`) as a hint, never prefilled. The toast offers undo. «n بی‌دلیل» above the
   post list steps through posts marked out without a reason. A post nobody coded now counts as open until it
-  is marked relevant or given a reason, and opens with the reasons showing.
+  gets a Triangle code or a reason, and opens with the reasons showing.
 
 ## 3d. Quieter desk (2026-12-24)
 
