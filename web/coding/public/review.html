@@ -356,14 +356,15 @@ function stats(p) {
   return { counts, avg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null, total: pz.length, done: pz.filter(z => z.state !== 'open').length };
 }
 
-// ---------- passages: overlapping highlights of coders 1–3 in one paragraph form one passage;
+// ---------- passages: overlapping highlights of coders 1–3 and the Triangle in one paragraph form one passage;
 // neighbours joined only by spaces/punctuation are merged when they share a coder's code (a run).
 function passages(p) {
   if (p._pz) return p._pz;
   const hs = anchored(p);
   const out = [];
   p._P.forEach((t, pi) => {
-    const mine = hs.filter(h => h.paragraph_idx === pi && PEOPLE.includes(h.coder_id)).sort((a, b) => a.start_offset - b.start_offset || b.end_offset - a.end_offset);
+    // the Triangle's own codes shape the passage too: a final code on a wider range widens it
+    const mine = hs.filter(h => h.paragraph_idx === pi && (PEOPLE.includes(h.coder_id) || h.coder_id === TRI)).sort((a, b) => a.start_offset - b.start_offset || b.end_offset - a.end_offset);
     const groups = [];
     for (const h of mine) {
       const g = groups[groups.length - 1];
@@ -383,6 +384,7 @@ function passages(p) {
   const tri = hs.filter(h => h.coder_id === TRI);
   out.forEach((z, i) => {
     z.i = i;
+    z.hls = z.hls.filter(h => h.coder_id !== TRI); // options and agreement come from coders 1–3 only
     z.key = `${p.sample_id}|${z.pi}|${z.start}|${z.end}`;
     z.text = p._P[z.pi].slice(z.start, z.end);
     z.tri = tri.filter(h => h.paragraph_idx === z.pi && h.start_offset < z.end && h.end_offset > z.start);
@@ -552,6 +554,17 @@ async function load() {
     document.getElementById('rt').onclick = load;
   }
 }
+// the same passage after a reload: by key, else the one on the same paragraph that overlaps it most
+// (a new Triangle code can widen a passage or join two)
+function findZ(pz, old) {
+  if (!old) return -1;
+  if (typeof old === 'string') return pz.findIndex(z => z.key === old);
+  const k = pz.findIndex(z => z.key === old.key);
+  if (k >= 0) return k;
+  let best = -1, most = 0;
+  pz.forEach((z, i) => { const o = z.pi === old.pi ? Math.min(z.end, old.end) - Math.max(z.start, old.start) : 0; if (o > most) { most = o; best = i; } });
+  return best;
+}
 async function refresh(force) {
   if (!D() || busy) return;
   busy = true;
@@ -560,11 +573,11 @@ async function refresh(force) {
     lastAt = Date.now();
     const sg = sig(d);
     if (force || sg !== lastSig) {
-      const keepKey = curZ()?.key;
+      const keep = curZ();
       lastSig = sg; prepare(d);
       if (!D().posts.some(p => p.sample_id === S.sid)) S.sid = D().posts[0]?.sample_id;
       const pz = passages(cur());
-      const at = pz.findIndex(z => z.key === keepKey);
+      const at = findZ(pz, keep);
       if (at >= 0) S.pz = at; else S.pz = Math.min(S.pz, Math.max(0, pz.length - 1));
       render();
     }
@@ -891,15 +904,21 @@ async function commit() {
     delete notes[z.key]; saveNotes();
   }, `ثبت شد: ${[...new Set(uniq.map(x => x.label))].join('، ')}${S.free ? ' · متن انتخابی' : tr.length ? ' · بخش ' + [...S.parts].sort((a, b) => a - b).map(k => faN(k + 1)).join('، ') : ''}`);
   if (!ok) return;
-  const key = z.key, lastK = tr.length ? Math.max(...S.parts) : -1;
-  if (S.free) { S.free = null; S.pick = new Set(); S.labels = []; S.vals = new Map(); S.act = null; await refresh(true); render(); return; } // free selection: stay here
+  const key = z, lastK = tr.length ? Math.max(...S.parts) : -1;
+  if (S.free) { // free selection: stay on the passage that now holds the new code (it may have grown or merged)
+    const f = S.free; S.free = null; S.pick = new Set(); S.labels = []; S.vals = new Map(); S.act = null;
+    await refresh(true);
+    const at = passages(cur()).findIndex(y => y.pi === f.pi && y.start <= f.start && y.end >= f.end);
+    if (at >= 0) S.pz = at;
+    render(); return;
+  }
   await refresh(true);
   if (tr.length && stayOnParts(key, lastK)) return;
   goNextOpen(key);
 }
 // after coding a part: stay in the passage and select the next uncoded part, if any
 function stayOnParts(key, lastK) {
-  const p = cur(), pz = passages(p), at = pz.findIndex(z => z.key === key);
+  const p = cur(), pz = passages(p), at = findZ(pz, key);
   if (at < 0) return false;
   const ps = partsOf(p, pz[at]);
   const nx = ps.find(r => r.k > lastK && r.state === 'open') || ps.find(r => r.state === 'open');
@@ -909,7 +928,7 @@ function stayOnParts(key, lastK) {
 }
 function goNextOpen(fromKey) {
   const pz = passages(cur());
-  const at = Math.max(0, pz.findIndex(z => z.key === fromKey));
+  const at = Math.max(0, findZ(pz, fromKey));
   const nxt = pz.findIndex((z, i) => i > at && z.state === 'open');
   resetDecision();
   if (nxt >= 0) { S.pz = nxt; render(); return; }
