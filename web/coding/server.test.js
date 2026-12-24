@@ -262,6 +262,30 @@ test('post relevance («ربط»): parser, schema guard, and 400s before any DB 
   });
 });
 
+test('exclusion reasons: canonical list, unknown keys and a missing note are refused before any DB access', async () => {
+  const { parseReasons, EXCLUSION_REASONS } = await import('./server.js');
+  assert.equal(new Set(EXCLUSION_REASONS.map(r => r.key)).size, EXCLUSION_REASONS.length);
+  for (const r of EXCLUSION_REASONS) for (const f of ['key', 'group', 'fa', 'hint_fa', 'en', 'definition']) assert.ok(r[f], `${r.key}.${f}`);
+  assert.equal(parseReasons(undefined), null);
+  assert.equal(parseReasons([]), null);
+  assert.deepEqual(parseReasons(['promotion', 'outside_aec', 'promotion']), ['outside_aec', 'promotion']);
+  assert.equal(parseReasons(['promotion', 'boring']), false);
+  assert.equal(parseReasons('promotion'), false);
+  await withServer(async base => {
+    for (const apiBase of ['/api/coding', '/api/coding-80']) {
+      const headers = { cookie: await loginCookie(base, apiBase), 'Content-Type': 'application/json' };
+      const put = async extra => {
+        const r = await fetch(`${base}${apiBase}/post-relevance`, { method: 'PUT', headers, body: JSON.stringify({ coder_id: 4, sample_id: 'S01', relevance: 'not_relevant', ...extra }) });
+        return [r.status, (await r.json()).error];
+      };
+      // Stage 3 has no consensus coder, so coder 4 is refused there first.
+      if (apiBase === '/api/coding') { assert.deepEqual(await put({ reasons: ['boring'] }), [400, 'bad_request']); continue; }
+      assert.deepEqual(await put({ reasons: ['boring'] }), [400, 'bad_reason']);
+      assert.deepEqual(await put({ reasons: ['other'], note: '  ' }), [400, 'missing_note']);
+    }
+  });
+});
+
 test('review desk («جمع‌بندی») is served on both bases and linked as a Stage-4 tool tab', async () => {
   const reviewHtml = readFileSync(new URL('./public/review.html', import.meta.url), 'utf8');
   assert.match(reviewHtml, /codingSubnav: "review"/);

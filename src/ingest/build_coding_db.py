@@ -151,6 +151,8 @@ CREATE TABLE IF NOT EXISTS coding_post_status (
     coder_notes TEXT DEFAULT '',
     relevance TEXT CONSTRAINT coding_post_status_relevance_chk
         CHECK (relevance IS NULL OR relevance IN ('relevant', 'not_relevant')),
+    relevance_reasons TEXT[], -- keys of EXCLUSION_REASONS in web/coding/server.js
+    relevance_note TEXT,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (coder_id, sample_id)
 );

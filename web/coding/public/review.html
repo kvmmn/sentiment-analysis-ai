@@ -12,7 +12,7 @@
 <style>
 :root{
   --bg:#f7f6f2;--panel:#fff;--subbar:#faf9f6;--sunk:#f1efe9;--line:#e5e2da;--ink:#181b20;--muted:#5f6672;--faint:#8b919c;
-  --accent:#0f766e;--accent-soft:#edf6f5;--accent-line:#b8ded9;--danger:#be2e2e;--nav-h:52px;color-scheme:light;
+  --accent:#0f766e;--accent-soft:#edf6f5;--accent-line:#b8ded9;--danger:#be2e2e;--out:#9a3b3b;--out-soft:#fbf5f5;--out-line:#e6c9c9;--nav-h:52px;color-scheme:light;
 }
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip}
@@ -46,30 +46,56 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 .prog.done{color:var(--accent);font-weight:600}
 .plist button.is-out .sid,.plist button.is-out .bars{opacity:.45}
 .plist button.is-out .sid{text-decoration:line-through}
-.prog.out{color:#9a3b3b;font-weight:600}
-/* post relevance («ربط») — a post-level call made once, before passages */
-.rel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 14px}
-.rel .q{font-size:12.5px;color:var(--muted);margin-inline-end:4px}
-.rel button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer}
-.rel button:hover{border-color:var(--faint)}
-.rel button.yes[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
-.rel button.no[aria-pressed=true]{background:#9a3b3b;border-color:#9a3b3b;color:#fff}
+.prog.out{color:var(--out);font-weight:600}
+.prog.out span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* post head: which post, and is it in the study («ربط») */
+.phead{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
+.phead .meta{flex:1;min-width:200px}
+.rel{display:inline-flex;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+.rel button{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:6px 14px;border:0;background:none;cursor:pointer;color:var(--muted)}
+.rel button+button{border-inline-start:1px solid var(--line)}
+.rel button:hover{background:var(--sunk);color:var(--ink)}
+.rel .yes[aria-pressed=true]{background:var(--accent);color:#fff}
+.rel .no[aria-pressed=true]{background:var(--out);color:#fff}
 .rel button[aria-pressed=true] kbd{background:#ffffff22;color:#fff;border-color:#ffffff55}
-.rel .who{font-size:11.5px;color:var(--faint)}
-.outcard{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-color:#e6c9c9;background:#fbf5f5}
-.outcard b{color:#9a3b3b}
+/* why a post is out */
+.why{padding:13px 18px;display:flex;flex-direction:column;gap:10px;border-color:var(--out-line)}
+.why h2{margin:0;font-size:15px}
+.why .cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 18px}
+.why h3{margin:0 0 4px;font-size:12px;font-weight:500;color:var(--muted)}
+.why .col{display:flex;flex-direction:column;gap:5px}
+.rsn{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:2px 10px;width:100%;text-align:start;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:5px 11px;cursor:pointer}
+.rsn:hover{border-color:var(--out-line);background:var(--out-soft)}
+.rsn[aria-pressed=true]{border-color:var(--out);background:var(--out-soft);box-shadow:inset 0 0 0 1px var(--out)}
+.rsn b{display:block;font-size:13.5px;line-height:1.5}
+.rsn small{display:block;font-size:11.5px;line-height:1.5;color:var(--muted)}
+.rsn .ck{color:var(--out);font-weight:700;visibility:hidden}
+.rsn[aria-pressed=true] .ck{visibility:visible}
+.why .foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.why .foot input{flex:1;min-width:200px;border:1px solid var(--line);border-radius:9px;padding:8px 12px;background:var(--bg);font-size:13px}
+.why .said{display:flex;flex-wrap:wrap;gap:6px 22px;padding-bottom:4px;font-size:12px;color:var(--muted)}
+.why .said p{margin:0;display:flex;gap:10px;align-items:baseline}
+.why .said bdi{color:var(--ink)}
+.btn.bad{background:var(--out);border-color:var(--out);color:#fff}
+.btn.bad kbd{background:#ffffff22;color:#fff;border-color:#ffffff55}
+.outcard{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:12px 16px;border-color:var(--out-line);background:var(--out-soft)}
+.outcard .rs{display:flex;gap:6px;flex-wrap:wrap}
+.outcard .rs span{background:var(--panel);border:1px solid var(--out-line);color:var(--out);border-radius:7px;padding:2px 10px;font-size:12.5px;font-weight:600}
+.outcard .nt{color:var(--ink);font-size:13px}
+.miss{border:1px solid var(--out-line);background:var(--out-soft);color:var(--out);border-radius:999px;font-size:11px;padding:1px 9px;cursor:pointer}
 
-.main{overflow:auto;padding:18px 28px 80px}
-.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.main{overflow:auto;padding:14px 28px 0}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:11px;padding-bottom:20px}
 .meta{color:var(--muted);font-size:12.5px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .meta b{color:var(--ink);font-size:15px}
-.meta a{color:var(--accent)}
+.meta a{color:var(--muted);text-decoration:none}
+.meta a:hover{color:var(--accent);text-decoration:underline}
 .top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .top b{font-size:15px}
 .bigbar{flex:1;min-width:120px;height:6px;border-radius:9px;background:#ebe8e1;overflow:hidden}
 .bigbar i{display:block;height:100%;background:var(--accent)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px}
-.ptext{direction:ltr;text-align:left;padding:18px 26px;font:17px/2.5 var(--font-read,Georgia,serif);color:#24282e;white-space:pre-wrap}
+.ptext{direction:ltr;text-align:left;padding:18px 26px;font:17px/2.3 var(--font-read,Georgia,serif);color:#24282e;white-space:pre-wrap}
 .ptext .s{padding-bottom:14px}
 .ptext .cur{box-shadow:0 0 0 2px var(--accent);border-radius:3px}
 .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -82,13 +108,16 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 .opt .l{display:flex;align-items:flex-start;gap:8px}
 .opt .lab{flex:1;min-width:0;direction:ltr;text-align:left;font-weight:600;font-size:13.5px;overflow-wrap:anywhere}
 .opt .sub{font-size:11px;color:var(--faint)}
+.opt .sub:empty{display:none}
 .opt .tm{font-family:var(--font-mono,ui-monospace,monospace);font-weight:700}
-.decide{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
+/* the decision stays in reach: it sticks to the bottom while the post scrolls */
+.decide{display:flex;flex-direction:column;gap:9px;padding:12px 14px}
+.decide.dock{position:sticky;bottom:12px;z-index:10;box-shadow:0 6px 24px rgba(24,27,32,.10)}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .newbox{position:relative;flex:1;min-width:220px}
 .newbox input{width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 12px 8px 40px;background:var(--bg);font-size:13px}
 .newbox kbd{position:absolute;left:10px;top:9px}
-.sugg{position:absolute;inset-inline:0;top:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.10);max-height:240px;overflow:auto;padding:3px}
+.sugg{position:absolute;inset-inline:0;bottom:calc(100% + 4px);z-index:20;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 -8px 24px rgba(0,0,0,.10);max-height:240px;overflow:auto;padding:3px}
 .sugg button{display:flex;gap:8px;align-items:center;width:100%;border:0;background:none;text-align:left;direction:ltr;padding:6px 9px;border-radius:6px;cursor:pointer;font-size:12.5px}
 .sugg button b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
 .sugg button small{flex:none;direction:rtl;color:var(--faint);font-size:10.5px}
@@ -110,7 +139,8 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 .btn.ok kbd{background:#ffffff22;color:#fff;border-color:#ffffff55}
 .btn:disabled{opacity:.5;cursor:default}
 .hint{font-size:12px;color:var(--muted);line-height:1.8}
-.err{color:#c92a2a;font-size:12.5px;min-height:1em}
+.err{color:#c92a2a;font-size:12.5px}
+.err:empty{display:none}
 .side{border-right:1px solid var(--line);background:var(--subbar);overflow:auto;padding:16px;display:flex;flex-direction:column;gap:7px}
 .side h2{font-size:13px;margin:0 0 2px}
 .pz{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:8px;background:var(--panel);border:1px solid #ece9e2;font-size:12px;cursor:pointer;text-align:start;width:100%}
@@ -123,7 +153,7 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:10px 16px}
 /* whole post stays visible behind the passage under review: masked, focus in plain sight */
 .postv{position:relative;padding:0}
-.postv .ptext{max-height:min(46vh,420px);overflow:auto;padding:40px 26px 26px;color:#c4c7cd;
+.postv .ptext{max-height:max(190px,min(36vh,400px));overflow:auto;padding:26px 26px 22px;color:#c4c7cd;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%);
   mask-image:linear-gradient(to bottom,transparent 0,#000 34px,#000 calc(100% - 34px),transparent 100%)}
 .postv.is-open .ptext{max-height:none;-webkit-mask-image:none;mask-image:none}
@@ -137,30 +167,29 @@ details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:
 .postv .part:hover{background:rgba(15,118,110,.10)}
 .postv .part.is-sel{background:rgba(15,118,110,.20);box-shadow:0 0 0 2px var(--accent)}
 .postv .focus.has-sel .part:not(.is-sel){color:#6b7078}
-.parts{display:flex;flex-direction:column;gap:5px;padding:10px 12px}
-.parts .ph{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:0 2px 2px}
-.parts .ph b{color:var(--ink)}
-.prt{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;text-align:start;border:1px solid #ece9e2;background:var(--panel);border-radius:9px;padding:7px 10px;cursor:pointer;font-size:12.5px}
-.prt:hover{border-color:var(--accent-line)}
-.prt[aria-pressed=true]{border:2px solid var(--accent);background:var(--accent-soft);padding:6px 9px}
-.prt .bx{width:15px;height:15px;border-radius:4px;border:1.5px solid var(--faint);display:grid;place-items:center;font-size:11px;color:#fff}
-.prt[aria-pressed=true] .bx{background:var(--accent);border-color:var(--accent)}
-.prt .no{font-family:var(--font-mono,ui-monospace,monospace);color:var(--faint);font-size:11.5px}
-.prt .tx{direction:ltr;text-align:left;color:#2b3036;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-family:var(--font-read,Georgia,serif);font-size:13.5px;line-height:1.55}
-.prt .who{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;font-size:11px;color:var(--muted)}
-.prt .who .c4{direction:ltr;background:var(--accent);color:#fff;border-radius:6px;padding:1px 7px;font-size:11px}
-.prt .who .nn{color:#9a3b3b}
-.prt.is-done .no{color:var(--accent)}
+/* parts of a passage: small numbers in the text, the same numbers as buttons */
+.parts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
+.prt{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:32px;height:28px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:0 10px;cursor:pointer;font-size:12.5px;color:var(--ink)}
+.prt:hover{border-color:var(--accent)}
+.prt.is-done{color:var(--accent);border-color:var(--accent-line)}
+.prt.is-none{color:var(--faint);text-decoration:line-through}
+.prt[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+.pno{font:600 10px/1 var(--font-ui,system-ui);color:var(--accent);vertical-align:super;margin-inline-end:3px;user-select:none}
+.help{position:relative}
+.help summary{list-style:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;cursor:pointer;color:var(--muted);font-size:12.5px;background:var(--panel)}
+.help summary::-webkit-details-marker{display:none}
+.help div{position:absolute;inset-inline-end:0;top:32px;z-index:40;width:330px;max-width:86vw;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.12);padding:12px 14px;font-size:12.5px;line-height:1.9}
+.help p{margin:0 0 6px}
 .opt.far{opacity:.5}
 .opt.far:hover{opacity:1}
-.postv .tog{position:absolute;top:8px;inset-inline-end:10px;z-index:2;font-size:11.5px;color:var(--muted);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:2px 10px;cursor:pointer}
-.postv .tog:hover{color:var(--ink)}
 .center{display:grid;place-items:center;height:calc(100vh - var(--shell-chrome-h, 136px))}
 .login{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:24px;width:320px;display:grid;gap:10px}
 .login input{border:1px solid var(--line);border-radius:6px;padding:8px 10px}
 .login button{border:0;border-radius:6px;padding:8px 12px;background:var(--ink);color:#fff;cursor:pointer}
 .empty{color:var(--muted)}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:9px;padding:8px 14px;font-size:13px;z-index:90;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+@media (min-width:1151px){.toast{left:16px;transform:none;max-width:258px}}
+.toast button{border:0;background:none;color:#9fe0d8;font-weight:600;cursor:pointer;margin-inline-start:10px;padding:0 4px}
 .toast[hidden]{display:none}
 @media (max-width:1150px){.layout{grid-template-columns:200px minmax(0,1fr);height:auto}.side{grid-column:1/-1;border-right:0;border-top:1px solid var(--line)}}
 @media (max-width:820px){
@@ -171,7 +200,9 @@ details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:
   .plist button{width:auto;flex:none;border:1px solid var(--line);border-radius:10px;min-width:150px;padding:6px 10px}
   .plist .bars .n:last-child{display:none}
   .posts .head{display:none}
-  .opts{grid-template-columns:minmax(0,1fr)}
+  .opts,.why .cols{grid-template-columns:minmax(0,1fr)}
+  .decide.dock{position:static;box-shadow:none}
+  .rel{width:100%}.rel button{flex:1;justify-content:center;min-height:42px}
   .main{padding:12px 12px 60px}
   .ptext{padding:14px;font-size:16px}
   kbd{display:none}
@@ -184,6 +215,11 @@ details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:
   <h1>جمع‌بندی «مثلث»</h1>
   <div class="legend" id="legend"></div>
   <span class="spacer"></span>
+  <details class="help" id="help"><summary aria-label="راهنما" title="راهنما">؟</summary><div>
+    <p><kbd>1</kbd>…<kbd>9</kbd> برداشتن کد یک نفر، <kbd>N</kbd> کد تازه، <kbd>Enter</kbd> ثبت و بعدی.</p>
+    <p>تکه = جایی که دست‌کم یک نفر کد زده. اگر چند جمله است، روی هر بخش کلیک کنید یا <kbd>[</kbd> <kbd>]</kbd> بزنید تا کد فقط روی همان بنشیند.</p>
+    <p><kbd>0</kbd> این تکه کد نمی‌خواهد و <kbd>S</kbd> بعداً؛ این دو فقط در همین مرورگر می‌مانند.</p>
+    <p><kbd>X</kbd> کل پست نامرتبط است؛ دلیلش را با عدد انتخاب کنید و <kbd>Enter</kbd> بزنید.</p></div></details>
   <button type="button" class="sync-btn" id="syncBtn" title="هر ۳۰ ثانیه خودکار به‌روز می‌شود؛ برای به‌روزرسانی فوری بزنید"><i aria-hidden="true"></i><span id="syncTxt">—</span></button>
 </div>
 <div id="app"><div class="center empty">در حال بارگذاری…</div></div>
@@ -215,7 +251,7 @@ const TONES = [
   { key:'mixed', fa:'دوسویه', g:'±', c:'#b45309', k:'KeyR', kl:'R' },
 ];
 const toneOf = k => TONES.find(t => t.key === k) || null;
-const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], tone:null, pq:'', saving:false, open:false, parts:new Set() };
+const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], tone:null, pq:'', saving:false, open:false, parts:new Set(), why:null, whyOff:null };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 const num = v => v == null ? null : Number(v);
@@ -233,7 +269,11 @@ const notes = (() => { try { return JSON.parse(localStorage.getItem(NOTE_KEY) ||
 const saveNotes = () => { try { localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); } catch {} };
 
 let toastT;
-function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+function toast(msg, undo) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT);
+  if (undo) { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'برگرداندن'; b.onclick = () => { t.hidden = true; undo(); }; t.append(' ', b); }
+  toastT = setTimeout(() => { t.hidden = true; }, undo ? 7000 : 2600);
+}
 
 async function api(path, opts) {
   const r = await fetch(path, { credentials:'same-origin', headers:{'Content-Type':'application/json'}, ...opts });
@@ -254,7 +294,7 @@ function showLogin(msg) {
 
 // ---------- data
 let lastSig = '', lastAt = 0, busy = false;
-const sig = d => JSON.stringify([d.posts.length, d.codes, d.highlights, (d.post_status || []).map(r => [r.coder_id, r.sample_id, r.relevance || null])]);
+const sig = d => JSON.stringify([d.posts.length, d.codes, d.highlights, (d.post_status || []).map(r => [r.coder_id, r.sample_id, r.relevance || null, r.relevance_reasons || null, r.relevance_note || null])]);
 function syncText(err) {
   const el = document.getElementById('syncTxt'); if (!el) return;
   if (err) { el.textContent = 'به‌روزرسانی نشد'; el.style.color = '#c92a2a'; return; }
@@ -270,15 +310,33 @@ function prepare(d) {
     if (!byPost.has(h.sample_id)) byPost.set(h.sample_id, []);
     byPost.get(h.sample_id).push(h);
   }
-  const rel = new Map((d.post_status || []).filter(r => num(r.coder_id) === TRI && r.relevance).map(r => [r.sample_id, r.relevance]));
-  S.data = { coders, codes, posts:d.posts, byPost, rel };
+  const rel = new Map((d.post_status || []).filter(r => num(r.coder_id) === TRI && r.relevance).map(r => [r.sample_id, { val:r.relevance, reasons:r.relevance_reasons || [], note:r.relevance_note || '' }]));
+  // what coders 1–3 already wrote about leaving a post out (memo «No code: …», sheet flag «relevance_flag: No»)
+  const said = new Map();
+  for (const r of d.post_status || []) {
+    const c = num(r.coder_id), t = String(r.coder_notes || '');
+    const m = /^No code:\s*(.+)/m.exec(t), flag = /^relevance_flag:\s*no\b/im.test(t);
+    if (!PEOPLE.includes(c) || !(m || flag)) continue;
+    if (!said.has(r.sample_id)) said.set(r.sample_id, []);
+    said.get(r.sample_id).push({ c, text: m ? m[1].trim() : 'نامرتبط' });
+  }
+  S.data = { coders, codes, posts:d.posts, byPost, rel, said, reasons:d.exclusion_reasons || [] };
   for (const p of d.posts) { p._P = paras(p.post_text); p._pz = null; }
   for (const p of d.posts) { p._stats = stats(p); }
 }
-const relOf = p => D().rel.get(p.sample_id) || null;
+const relRow = p => D().rel.get(p.sample_id) || null;
+const relOf = p => relRow(p)?.val || null;
 const isOut = p => relOf(p) === 'not_relevant';
-// a post still needs the Triangle when it is not marked irrelevant and has open passages
-const needsWork = p => !isOut(p) && p._stats.total && p._stats.done < p._stats.total;
+const reasonFa = k => D().reasons.find(r => r.key === k)?.fa || k;
+const noReason = p => isOut(p) && !relRow(p).reasons.length;
+// a post still needs the Triangle when it has open passages, or when nobody coded it and its relevance is undecided
+const needsWork = p => !isOut(p) && (p._stats.total ? p._stats.done < p._stats.total : !relOf(p));
+// The reasons panel opens on X, and by itself where a reason is the only thing missing.
+const whyOpen = p => !!p && (S.why?.sid === p.sample_id || (S.whyOff !== p.sample_id && (noReason(p) || (!p._stats.total && !relOf(p)))));
+function draft(p) {
+  if (S.why?.sid !== p.sample_id) S.why = { sid:p.sample_id, set:new Set(isOut(p) ? relRow(p).reasons : []), note:isOut(p) ? relRow(p).note : '' };
+  return S.why;
+}
 const anchored = p => (D().byPost.get(p.sample_id) || []).filter(h => h.source === 'post' && h.paragraph_idx >= 0 && h.paragraph_idx < p._P.length && h.end_offset > h.start_offset);
 
 function stats(p) {
@@ -431,7 +489,7 @@ async function refresh(force) {
     syncText(true);
   } finally { busy = false; }
 }
-setInterval(() => { if (document.visibilityState === 'visible' && !S.saving && !document.activeElement?.closest?.('.newbox')) refresh(); }, 30000);
+setInterval(() => { if (document.visibilityState === 'visible' && !S.saving && !document.activeElement?.closest?.('.newbox,.why input')) refresh(); }, 30000);
 window.addEventListener('focus', () => { if (Date.now() - lastAt > 5000) refresh(); });
 document.getElementById('syncBtn').onclick = () => refresh(true);
 
@@ -441,7 +499,7 @@ function firstOpenPost() {
   const p = D().posts.find(needsWork);
   return (p || D().posts[0])?.sample_id;
 }
-function resetDecision() { S.pick = new Set(); S.labels = []; S.tone = null; S.parts = new Set(); }
+function resetDecision() { S.pick = new Set(); S.labels = []; S.tone = null; S.parts = new Set(); S.why = null; S.whyOff = null; }
 
 // ---------- render
 function legend() {
@@ -449,6 +507,7 @@ function legend() {
 }
 function render() {
   if (!D()) return;
+  const noteAt = document.activeElement?.id === 'whyNote' ? document.activeElement.selectionStart : null;
   legend();
   const p = cur();
   location.hash ? history.replaceState(null, '', `#${encodeURIComponent(S.sid)}/${S.pz + 1}`) : history.replaceState(null, '', `#${encodeURIComponent(S.sid)}/${S.pz + 1}`);
@@ -461,17 +520,32 @@ function render() {
     return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}"${out ? ' class="is-out" title="نامرتبط (مثلث)"' : ''}>
       <span class="sid">${esc(x.sample_id)}</span>
       <span class="bars">${PEOPLE.map(c => `<span class="n${s.counts[c] ? '' : ' z'}" title="${esc(name(c))}: ${s.counts[c]} هایلایت">${CS.mark(c)}${s.counts[c] || '·'}</span>`).join('')}<span class="n" title="میانگین هم‌پوشانی" style="color:var(--muted)">${pct(s.avg)}</span></span>
-      ${out ? '<span class="prog out">✕ نامرتبط</span>' : `<span class="prog${done ? ' done' : ''}"><span class="pb"><i style="width:${s.total ? Math.round(100 * s.done / s.total) : 0}%"></i></span>${s.total ? (done ? '✓ ' : '') + faN(s.done) + '/' + faN(s.total) : 'بی‌کد'}${relOf(x) === 'relevant' ? ' · مرتبط' : ''}</span>`}
+      ${out ? `<span class="prog out"><span>✕ ${noReason(x) ? 'نامرتبط · بی‌دلیل' : esc(relRow(x).reasons.map(reasonFa).join('، '))}</span></span>` : `<span class="prog${done ? ' done' : ''}"><span class="pb"><i style="width:${s.total ? Math.round(100 * s.done / s.total) : 0}%"></i></span>${s.total ? (done ? '✓ ' : '') + faN(s.done) + '/' + faN(s.total) : 'بی‌کد'}${relOf(x) === 'relevant' ? ' · مرتبط' : ''}</span>`}
     </button>`;
   }).join('') || '<p class="empty" style="padding:12px">پستی پیدا نشد.</p>';
+  const nMiss = D().posts.filter(noReason).length;
+  const main = document.getElementById('main'), posts = app.querySelector('.posts'), strip = app.querySelector('.plist');
+  const at = main && { sid:main.dataset.at, main:main.scrollTop, post:main.querySelector('.ptext')?.scrollTop || 0, list:posts.scrollTop, strip:strip.scrollLeft };
   app.innerHTML = `<div class="layout">
-    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${faN(D().posts.length)})</span><span>مثلث</span></div>
+    <aside class="posts" aria-label="پست‌ها"><div class="head"><span style="flex:1">پست (${faN(D().posts.length)})</span>${nMiss ? `<button type="button" class="miss" data-miss title="رفتن به پست نامرتبط بعدی که دلیلش ثبت نشده">${faN(nMiss)} بی‌دلیل</button>` : ''}</div>
       <div class="psearch"><input type="search" id="pq" placeholder="جست‌وجو (${IS_80 ? 'E12' : 'S12'})…" value="${esc(S.pq)}"></div><div class="plist">${list}</div></aside>
-    <main class="main" id="main"><div class="wrap">${p ? desk(p) : '<p class="empty">پستی نیست.</p>'}</div></main>
+    <main class="main" id="main" data-at="${esc(S.sid)}"><div class="wrap">${p ? desk(p) : '<p class="empty">پستی نیست.</p>'}</div></main>
     <aside class="side" aria-label="تکه‌های این پست">${p ? side(p) : ''}</aside></div>`;
+  keepScroll(at);
   wire();
+  if (noteAt != null) { const n = document.getElementById('whyNote'); n?.focus(); n?.setSelectionRange(noteAt, noteAt); }
 }
 
+// Every render rebuilds the page: put the scroll positions back, and keep the current post in the list in view.
+function keepScroll(at) {
+  if (!at) return;
+  const main = document.getElementById('main'), posts = app.querySelector('.posts');
+  posts.scrollTop = at.list; app.querySelector('.plist').scrollLeft = at.strip;
+  if (at.sid === S.sid) {
+    main.scrollTop = at.main;
+    const t = main.querySelector('.ptext'); if (t) t.scrollTop = at.post;
+  } else if (matchMedia('(min-width:821px)').matches) app.querySelector('.plist [aria-current=true]')?.scrollIntoView({ block:'nearest' });
+}
 function markText(p, pi, from, to, hl) {
   // Text of paragraph pi between from..to with coder marks; [hl.start,hl.end) outlined.
   const t = p._P[pi];
@@ -524,28 +598,35 @@ function focusText(p, z) {
   let html = '', pos = z.start;
   for (const r of ps) {
     if (r.a > pos) html += markText(p, z.pi, pos, r.a, null);
-    html += `<span class="part${S.parts.has(r.k) ? ' is-sel' : ''}" data-part="${r.k}" title="بخش ${faN(r.k + 1)}">${markText(p, z.pi, r.a, r.b, null)}</span>`;
+    html += `<span class="part${S.parts.has(r.k) ? ' is-sel' : ''}" data-part="${r.k}" title="بخش ${faN(r.k + 1)}"><span class="pno" aria-hidden="true">${faN(r.k + 1)}</span>${markText(p, z.pi, r.a, r.b, null)}</span>`;
     pos = r.b;
   }
   if (z.end > pos) html += markText(p, z.pi, pos, z.end, null);
   return html;
 }
-function partsCard(p, z) {
+function partsBar(p, z) {
   const ps = partsOf(p, z);
   if (ps.length < 2) return '';
-  const sel = [...S.parts].sort((a, b) => a - b);
-  const target = sel.length ? 'بخش ' + sel.map(k => faN(k + 1)).join('، ') : 'کل تکه';
-  return `<div class="card parts" aria-label="بخش‌های این تکه">
-    <div class="ph"><span>کد روی:</span> <b>${target}</b>
-      ${sel.length ? '<button type="button" class="btn" data-allparts style="padding:3px 10px">کل تکه</button>' : ''}
-      <span class="hint">هر بخش را جدا انتخاب کنید (کلیک روی متن یا اینجا، کلیدهای <kbd>[</kbd> <kbd>]</kbd>)؛ چند بخش هم با هم می‌شود.</span></div>
-    ${ps.map(r => `<button type="button" class="prt${r.state === 'done' ? ' is-done' : ''}" data-part="${r.k}" aria-pressed="${S.parts.has(r.k)}">
-      <span class="bx">${S.parts.has(r.k) ? '✓' : ''}</span><span class="no">${faN(r.k + 1)}</span>
-      <span class="tx">${esc(r.text)}</span>
-      <span class="who">${r.coders.map(c => `<span title="${esc(name(c))}">${CS.mark(c)}</span>`).join('')}${r.tri.length ? r.tri.map(h => `<span class="c4">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ' ' + toneOf(h.sentiment)?.g : ''}</span>`).join('') : r.state === 'none' ? '<span class="nn">بی‌ربط</span>' : ''}</span>
-    </button>`).join('')}
-  </div>`;
+  return `<div class="parts" role="group" aria-label="کد روی کدام بخش"><span>کد روی</span>
+    <button type="button" class="prt" data-allparts aria-pressed="${!S.parts.size}">کل تکه</button>
+    ${ps.map(r => `<button type="button" class="prt${r.state === 'done' ? ' is-done' : r.state === 'none' ? ' is-none' : ''}" data-part="${r.k}" aria-pressed="${S.parts.has(r.k)}" title="${esc(r.text)}">${r.state === 'done' ? '✓ ' : ''}${faN(r.k + 1)}</button>`).join(' ')}</div>`;
 }
+// Why is this post out? One or more reasons (keys 1–8), an optional note, Enter = save and go on.
+function whyCard(p) {
+  const w = draft(p), rs = D().reasons, empty = !p._stats.total && !isOut(p);
+  const said = D().said.get(p.sample_id) || [];
+  const btn = r => `<button type="button" class="rsn" data-rsn="${esc(r.key)}" aria-pressed="${w.set.has(r.key)}"><kbd>${rs.indexOf(r) + 1}</kbd><span><b>${esc(r.fa)}</b><small>${esc(r.hint_fa)}</small></span><span class="ck" aria-hidden="true">✓</span></button>`;
+  const col = (g, title, also) => `<div class="col"><h3>${title}</h3>${rs.filter(r => r.group === g || r.group === also).map(btn).join('')}</div>`;
+  return `<section class="card why" aria-labelledby="whyT">
+    <h2 id="whyT">${empty ? 'هیچ‌کس روی این پست کد نزده. چرا نامرتبط است؟' : 'چرا نامرتبط است؟'}</h2>
+    ${said.length ? `<div class="said">${said.map(x => `<p>${CS.nameTag(x.c, esc(name(x.c)))} <bdi>${esc(x.text)}</bdi></p>`).join('')}</div>` : ''}
+    <div class="cols">${col('topic', 'موضوعش', 'other')} ${col('kind', 'نوع پست')}</div>
+    <div class="foot"><input id="whyNote" maxlength="500" autocomplete="off" enterkeyhint="done" aria-label="یادداشت" placeholder="${w.set.has('other') ? 'دلیل را بنویسید…' : 'یادداشت (اختیاری)…'}" value="${esc(w.note)}">
+      <button type="button" class="btn bad" id="whySave"${whyReady(w) ? '' : ' disabled'}>ثبت و پست بعدی <kbd>Enter</kbd></button>
+      ${empty ? '<button type="button" class="btn" data-rel="relevant">مرتبط است</button>' : '<button type="button" class="btn" data-whyclose>انصراف <kbd>Esc</kbd></button>'}</div>
+    <div class="err" id="err" role="status"></div></section>`;
+}
+const whyReady = w => w.set.size > 0 && (!w.set.has('other') || !!w.note.trim());
 function toneBar(val, attr) {
   return `<span class="tone" role="radiogroup" aria-label="والانس"><span class="h">والانس</span>${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${t.key}" style="--t:${t.c}" title="${t.fa} (${t.kl})"><b aria-hidden="true">${t.g}</b> ${t.fa} <kbd>${t.kl}</kbd></button>`).join('')}</span>`;
 }
@@ -553,23 +634,27 @@ function toneBar(val, attr) {
 function desk(p) {
   const pz = passages(p);
   const s = p._stats;
-  const meta = `<div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}<a href="${BASE}/compare#${encodeURIComponent(p.sample_id)}">مقایسه</a><a href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">استودیوی مثلث</a></div>`;
+  const metaRow = `<div class="meta"><b>${esc(p.sample_id)}</b><span>${esc(p.author_type || '')}</span><span>${esc((p.posted_at || '').slice(0, 10))}</span>${p.post_url ? `<a href="${esc(p.post_url)}" target="_blank" rel="noopener">پست اصلی ↗</a>` : ''}<a href="${BASE}/compare#${encodeURIComponent(p.sample_id)}">مقایسه</a><a href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">استودیوی مثلث</a></div>`;
   const rv = relOf(p);
-  const relBar = `<div class="card rel" role="group" aria-label="ربط پست به پژوهش"><span class="q">این پست به پژوهش ربط دارد؟</span>
+  const why = whyOpen(p), out = rv === 'not_relevant';
+  const meta = `<div class="phead">${metaRow}<div class="rel" role="group" aria-label="این پست به پژوهش ربط دارد؟">
     <button type="button" class="yes" data-rel="relevant" aria-pressed="${rv === 'relevant'}">✓ مرتبط</button>
-    <button type="button" class="no" data-rel="not_relevant" aria-pressed="${rv === 'not_relevant'}" title="کل پست کنار گذاشته می‌شود (کلید X)">✕ نامرتبط <kbd>X</kbd></button>
-    <span class="who">${rv ? 'تصمیم مثلث · برای همه دیده می‌شود' : 'هنوز تصمیم گرفته نشده'}</span></div>`;
-  const full = `<div class="card postv${S.open ? ' is-open' : ''}"><button type="button" class="tog" data-openpost>${S.open ? 'جمع کردن' : 'همهٔ پست'}</button><div class="ptext" dir="ltr" id="postv">${postView(p, pz, pz.length && rv !== 'not_relevant' ? pz[S.pz] : null)}</div></div>`;
-  if (rv === 'not_relevant') {
-    const nTri = (D().byPost.get(p.sample_id) || []).filter(h => h.coder_id === TRI).length;
-    return meta + relBar + `<div class="card outcard"><b>این پست «نامرتبط» علامت خورده و جمع‌بندی لازم ندارد.</b>
-      ${nTri ? `<div class="hint">مثلث روی این پست ${faN(nTri)} کد دارد. این کدها پاک نمی‌شوند؛ اگر لازم نیستند در «استودیوی مثلث» برشان دارید.</div>` : ''}
-      <div class="row"><button class="btn ok" type="button" data-nextopen>پست بعدی ←</button><button class="btn" type="button" data-rel="relevant">برگرداندن به «مرتبط»</button></div></div>` + `<div class="card postv is-open is-out"><div class="ptext" dir="ltr">${postView(p, pz, null)}</div></div>`;
+    <button type="button" class="no" data-out aria-pressed="${out}" aria-expanded="${why}">✕ نامرتبط <kbd>X</kbd></button></div></div>`;
+  const plain = `<div class="card postv is-out${why ? '' : ' is-open'}"><div class="ptext" dir="ltr">${postView(p, pz, null)}</div></div>`;
+  if (why) return meta + plain + whyCard(p);
+  const full = `<div class="card postv${S.open ? ' is-open' : ''}"><div class="ptext" dir="ltr" id="postv">${postView(p, pz, pz.length ? pz[S.pz] : null)}</div></div>`;
+  if (out) {
+    const nTri = (D().byPost.get(p.sample_id) || []).filter(h => h.coder_id === TRI).length, r = relRow(p);
+    return meta + `<div class="card outcard"><div class="rs">${r.reasons.map(k => `<span>${esc(reasonFa(k))}</span>`).join(' ') || '<span>دلیل ثبت نشده</span>'}</div>
+      ${r.note ? `<bdi class="nt">${esc(r.note)}</bdi>` : ''}<span class="spacer"></span>
+      <button class="btn" type="button" data-out>ویرایش دلیل</button><button class="btn" type="button" data-nextopen>پست بعدی ←</button>
+      ${nTri ? `<div class="hint" style="width:100%">${faN(nTri)} کد مثلث روی این پست مانده است؛ اگر لازم نیستند در «استودیوی مثلث» برشان دارید.</div>` : ''}</div>` + plain;
   }
-  if (!pz.length) return meta + relBar + `<div class="card decide"><b>هیچ‌کدام از کدگذارها روی این پست کدی نزده‌اند.</b><div class="hint">چیزی برای جمع‌بندی نیست. اگر لازم است، در «استودیوی مثلث» مستقیم کد بزنید.</div><div class="row"><button class="btn" type="button" data-nextpost>پست بعدی ←</button></div></div>` + full;
+  if (!pz.length) return meta + `<div class="card decide"><b>هیچ‌کس روی این پست کد نزده.</b><div class="row"><a class="btn ok" style="text-decoration:none" href="${BASE}/#coder-4/${encodeURIComponent(p.sample_id)}">کد زدن در استودیوی مثلث</a> <button class="btn" type="button" data-nextpost>پست بعدی ←</button></div></div>` + plain;
   const z = pz[S.pz];
-  const bad = AG[z.ag];
-  const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="والانس">${toneOf(h.sentiment)?.g}</b>` : ''}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
+  const zp = partsOf(p, z);
+  const partNo = h => { const on = zp.filter(r => h.start_offset < r.b && h.end_offset > r.a); return zp.length > 1 && on.length < zp.length ? ` <small title="بخش">(${on.map(r => faN(r.k + 1)).join('،')})</small>` : ''; };
+  const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="والانس">${toneOf(h.sentiment)?.g}</b>` : ''}${partNo(h)}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
   const savedTone = z.tri.length && z.tri.every(h => (h.sentiment || null) === (z.tri[0].sentiment || null)) ? z.tri[0].sentiment : null;
   const tr = targetRanges(p, z);
   const col = c => {
@@ -580,30 +665,29 @@ function desk(p) {
   };
   const chosen = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
   const uniq = [...new Map(chosen.map(l => [norm(l), l])).values()];
-  return meta + relBar + `
+  return meta + `
   <div class="top"><b>تکهٔ ${faN(S.pz + 1)} از ${faN(pz.length)}</b> ${CS.badge(z.ag === 'one' ? 'one' : z.ag)}
-    <span class="bigbar"><i style="width:${Math.round(100 * s.done / Math.max(1, s.total))}%"></i></span>
-    <span class="hint">${faN(s.done)} جمع‌بندی شد · ${faN(s.total - s.done)} مانده</span></div>
+    <span class="bigbar" title="${faN(s.done)} جمع‌بندی شد · ${faN(s.total - s.done)} مانده"><i style="width:${Math.round(100 * s.done / Math.max(1, s.total))}%"></i></span>
+    <button type="button" class="btn" data-openpost aria-pressed="${S.open}">${S.open ? 'جمع کردن' : 'همهٔ پست'}</button>
+    <button type="button" class="btn" data-prev title="تکهٔ قبلی" aria-label="تکهٔ قبلی">→ <kbd>↑</kbd></button>
+    <button type="button" class="btn" data-next title="تکهٔ بعدی" aria-label="تکهٔ بعدی">← <kbd>↓</kbd></button></div>
   ${full}
-  ${partsCard(p, z)}
+  ${partsBar(p, z)}
   <div class="opts">${PEOPLE.map(col).join('')}</div>
-  <div class="card decide">
-    ${z.tri.length ? `<div class="row"><span class="hint">مثلث تا حالا:</span><span class="chosen">${savedChips}</span></div>` : ''}
+  <div class="card decide dock">
+    ${z.tri.length ? `<div class="row"><span class="hint">ثبت‌شده</span><span class="chosen">${savedChips}</span></div>` : ''}
+    ${uniq.length ? `<div class="row"><span class="hint">انتخاب شما</span><span class="chosen">${uniq.map(l => `<span class="chip4">${esc(l)}<button type="button" data-unpick="${esc(norm(l))}" aria-label="برداشتن">×</button></span>`).join('')}</span></div>` : ''}
     <div class="row">
-      <div class="newbox"><input id="nw" autocomplete="off" placeholder="کد تازه بنویسید یا از همهٔ کدها جست‌وجو کنید…" enterkeyhint="enter"><kbd>N</kbd><div class="sugg" id="sugg" hidden></div></div>
+      <div class="newbox"><input id="nw" autocomplete="off" placeholder="کد تازه یا جست‌وجو در همهٔ کدها…" enterkeyhint="enter"><kbd>N</kbd><div class="sugg" id="sugg" hidden></div></div>
+      ${toneBar(uniq.length ? S.tone : (z.tri.length ? savedTone : S.tone), 'data-tone')}
     </div>
-    ${uniq.length ? `<div class="row"><span class="hint">ثبت برای مثلث:</span><span class="chosen">${uniq.map(l => `<span class="chip4">${esc(l)}<button type="button" data-unpick="${esc(norm(l))}" aria-label="برداشتن">×</button></span>`).join('')}</span></div>` : ''}
-    <div class="row">${toneBar(uniq.length ? S.tone : (z.tri.length ? savedTone : S.tone), 'data-tone')}</div>
     <div class="row">
       <button type="button" class="btn ok" id="saveBtn"${uniq.length ? '' : ' disabled'}>ثبت و بعدی <kbd>Enter</kbd></button>
-      <button type="button" class="btn" data-none title="این تکه (یا بخش‌های انتخاب‌شده) به پژوهش ربط ندارد و کد مثلث نمی‌گیرد">بی‌ربط <kbd>0</kbd></button>
-      <button type="button" class="btn" data-later>بعداً <kbd>S</kbd></button>
       <span class="spacer"></span>
-      <button type="button" class="btn" data-prev title="تکهٔ قبلی">→ <kbd>↑</kbd></button>
-      <button type="button" class="btn" data-next title="تکهٔ بعدی">← <kbd>↓</kbd></button>
+      <button type="button" class="btn" data-none title="${S.parts.size ? 'بخش‌های انتخاب‌شده' : 'این تکه'} کد مثلث نمی‌گیرد">${S.parts.size ? 'این بخش' : 'این تکه'} کد نمی‌خواهد <kbd>0</kbd></button>
+      <button type="button" class="btn" data-later>بعداً <kbd>S</kbd></button>
     </div>
     <div class="err" id="err" role="status"></div>
-    <div class="hint">چند گزینه را با هم می‌شود زد. هر کد روی همان تکه‌ای ثبت می‌شود که آن نفر زده؛ کد تازه روی کل تکه. ${z.tri.length ? 'والانس بالا برای کدهای ثبت‌شدهٔ مثلث هم اعمال می‌شود.' : ''}</div>
   </div>`;
 }
 
@@ -614,8 +698,7 @@ function side(p) {
     const st = z.state === 'done' ? '✓ مثلث' : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
     return `<button type="button" class="pz ${z.state === 'done' ? 'is-done' : z.state === 'none' ? 'is-none' : ''}" data-pz="${z.i}" aria-current="${z.i === S.pz}" title="${esc(z.text)}"><span class="d"></span><span class="t" dir="ltr">${faN(z.i + 1)}. ${esc(z.text)}</span><span class="st">${st}</span></button>`;
   }).join('') : '<div class="hint">تکه‌ای نیست.</div>') +
-  (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button><div class="hint">کد مشترک همه را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون والانس).</div>` : '') +
-  `<div class="hint" style="margin-top:8px">تکه = جایی که دست‌کم یک نفر کد زده؛ هم‌پوشانی‌ها یکی می‌شوند. «بی‌کد» و «بعداً» فقط در همین مرورگر یادداشت می‌شوند.</div>`;
+  (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" title="کد مشترک را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون والانس)" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button>` : '');
 }
 
 // ---------- all-codes suggestions
@@ -677,12 +760,14 @@ async function saveRows(p, z, plan, tone) {
 async function run(fn, okMsg) {
   if (S.saving) return;
   S.saving = true;
-  document.querySelectorAll('.decide button,.decide input').forEach(b => b.disabled = true);
+  const ctl = [...document.querySelectorAll('.decide button,.decide input,.why button,.why input')].filter(b => !b.disabled);
+  ctl.forEach(b => b.disabled = true);
   try { await fn(); if (okMsg) toast(okMsg); }
   catch (e) {
     if (e.status === 401) { S.saving = false; return showLogin('نشست منقضی شده؛ دوباره وارد شوید.'); }
-    const el = document.getElementById('err'); if (el) el.textContent = 'ذخیره نشد؛ دوباره تلاش کنید. (' + e.message + ')';
-    document.querySelectorAll('.decide button,.decide input').forEach(b => b.disabled = false);
+    const el = document.getElementById('err'), m = 'ذخیره نشد؛ دوباره تلاش کنید. (' + e.message + ')';
+    if (el) el.textContent = m; else toast(m);
+    ctl.forEach(b => b.disabled = false);
     S.saving = false; return false;
   }
   S.saving = false;
@@ -733,29 +818,61 @@ function goNextOpen(fromKey) {
   const first = pz.findIndex(z => z.state === 'open');
   if (first >= 0 && first !== at) { S.pz = first; render(); return; }
   // post finished → next post with open passages
-  const posts = D().posts, i = posts.findIndex(x => x.sample_id === S.sid);
-  const np = [...posts.slice(i + 1), ...posts.slice(0, i)].find(needsWork);
-  if (np) { toast(`${S.sid} تمام شد ✓`); S.sid = np.sample_id; const pz2 = passages(np); S.pz = Math.max(0, pz2.findIndex(z => z.state === 'open')); }
-  else toast('همهٔ تکه‌ها جمع‌بندی شده‌اند ✓');
+  const sid = S.sid;
+  if (nextPost(needsWork)) { toast(`${sid} تمام شد ✓`); return; }
+  toast('همهٔ پست‌ها جمع‌بندی شده‌اند ✓');
   render();
 }
-async function setRelevance(val) {
+const putRelevance = (sid, r) => api(`${API}/post-relevance`, { method:'PUT', body:JSON.stringify({ coder_id:TRI, sample_id:sid, relevance:r?.val || null, reasons:r?.reasons || [], note:r?.note || '' }) });
+async function setRelevant() {
   const p = cur(); if (!p || S.saving) return;
-  const next = relOf(p) === val ? null : val;
-  const ok = await run(async () => {
-    await api(`${API}/post-relevance`, { method:'PUT', body:JSON.stringify({ coder_id:TRI, sample_id:p.sample_id, relevance:next }) });
-  }, next === 'not_relevant' ? `${p.sample_id} نامرتبط شد` : next === 'relevant' ? `${p.sample_id} مرتبط است` : 'تصمیم ربط برداشته شد');
-  if (!ok) { render(); return; }
+  const on = relOf(p) !== 'relevant';
+  if (!await run(() => putRelevance(p.sample_id, on ? { val:'relevant' } : null), on ? `${p.sample_id} مرتبط است` : 'تصمیم ربط برداشته شد')) return;
+  S.why = null; S.whyOff = p.sample_id;
   await refresh(true);
-  if (next === 'not_relevant') nextOpenPost();
+}
+function toggleWhy() {
+  const p = cur(); if (!p || S.saving) return;
+  if (whyOpen(p)) { closeWhy(); return; }
+  S.whyOff = null; draft(p); render();
+  document.querySelector('.why')?.scrollIntoView({ block:'nearest' });
+}
+function closeWhy() { S.why = null; S.whyOff = S.sid; render(); }
+function toggleReason(key) {
+  const p = cur(), w = draft(p);
+  w.set.has(key) ? w.set.delete(key) : w.set.add(key);
+  render();
+  if (key === 'other' && w.set.has('other')) document.getElementById('whyNote')?.focus();
+}
+async function saveWhy() {
+  const p = cur(); if (!p || S.saving) return;
+  const w = draft(p), sid = p.sample_id, before = relRow(p);
+  // a note on its own is a reason of its own
+  if (!w.set.size && w.note.trim()) w.set.add('other');
+  if (!whyReady(w)) { if (w.set.has('other')) document.getElementById('whyNote')?.focus(); return; }
+  const wasMissing = noReason(p), row = { val:'not_relevant', reasons:D().reasons.map(r => r.key).filter(k => w.set.has(k)), note:w.note.trim() };
+  if (!await run(() => putRelevance(sid, row))) return;
+  await refresh(true);
+  if (wasMissing && D().posts.some(noReason)) nextPost(noReason); else nextOpenPost();
+  toast(`${sid} نامرتبط: ${row.reasons.map(reasonFa).join('، ')}`, async () => {
+    if (!await run(() => putRelevance(sid, before))) return;
+    await refresh(true); goPost(sid);
+  });
+}
+function goPost(sid) {
+  resetDecision(); S.sid = sid;
+  S.pz = Math.max(0, passages(cur()).findIndex(z => z.state === 'open'));
+  render(); document.getElementById('main')?.scrollTo(0, 0);
+}
+function nextPost(test) {
+  const posts = D().posts, i = posts.findIndex(x => x.sample_id === S.sid);
+  const np = [...posts.slice(i + 1), ...posts.slice(0, i)].find(test);
+  if (np) goPost(np.sample_id);
+  return !!np;
 }
 function nextOpenPost() {
-  const posts = D().posts, i = posts.findIndex(x => x.sample_id === S.sid);
-  const np = [...posts.slice(i + 1), ...posts.slice(0, i)].find(needsWork);
-  resetDecision();
-  if (np) { S.sid = np.sample_id; const pz = passages(np); S.pz = Math.max(0, pz.findIndex(z => z.state === 'open')); }
-  else toast('پست باز دیگری نمانده ✓');
-  render(); document.getElementById('main')?.scrollTo(0, 0);
+  if (nextPost(needsWork)) return;
+  toast('پست باز دیگری نمانده ✓'); resetDecision(); render();
 }
 function move(d) {
   const pz = passages(cur()); if (!pz.length) return;
@@ -787,6 +904,15 @@ function wire() {
   if (pv && fc && !S.open) pv.scrollTop = Math.max(0, fc.offsetTop - pv.offsetTop - pv.clientHeight / 2 + fc.offsetHeight / 2);
   const pq = document.getElementById('pq');
   if (pq) pq.oninput = () => { S.pq = pq.value; const pos = pq.selectionStart; render(); const n = document.getElementById('pq'); n.focus(); n.setSelectionRange(pos, pos); };
+  const wn = document.getElementById('whyNote');
+  if (wn) {
+    wn.oninput = () => { S.why.note = wn.value; document.getElementById('whySave').disabled = !(whyReady(S.why) || wn.value.trim()); };
+    wn.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.key === 'Enter') { e.preventDefault(); saveWhy(); }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); wn.blur(); }
+    };
+  }
   const inp = document.getElementById('nw');
   if (inp) {
     inp.onfocus = () => showSugg();
@@ -801,7 +927,12 @@ app.addEventListener('click', e => {
   const pt = t.closest('[data-part]');
   if (pt && !window.getSelection()?.toString()) { const k = Number(pt.dataset.part); S.parts.has(k) ? S.parts.delete(k) : S.parts.add(k); render(); return; }
   if (t.closest('[data-allparts]')) { S.parts = new Set(); render(); return; }
-  const rl = t.closest('[data-rel]'); if (rl) { setRelevance(rl.dataset.rel); return; }
+  const rl = t.closest('[data-rel]'); if (rl) { setRelevant(); return; }
+  if (t.closest('[data-out]')) { toggleWhy(); return; }
+  const rs = t.closest('[data-rsn]'); if (rs) { toggleReason(rs.dataset.rsn); return; }
+  if (t.closest('#whySave')) { saveWhy(); return; }
+  if (t.closest('[data-whyclose]')) { closeWhy(); return; }
+  if (t.closest('[data-miss]')) { if (!nextPost(noReason)) goPost(S.sid); return; }
   if (t.closest('[data-nextopen]')) { nextOpenPost(); return; }
   if (t.closest('[data-openpost]')) { S.open = !S.open; render(); return; }
   const pzb = t.closest('[data-pz]'); if (pzb) { S.pz = Number(pzb.dataset.pz); resetDecision(); render(); return; }
@@ -862,6 +993,16 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.target.closest?.('input,textarea')) return;
+  if (e.code === 'KeyX') { e.preventDefault(); toggleWhy(); return; }
+  const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
+  if (whyOpen(cur())) {
+    // While the reasons are open the number keys belong to them, never to the passage behind.
+    if (n && D().reasons[n[1] - 1]) { e.preventDefault(); toggleReason(D().reasons[n[1] - 1].key); }
+    else if (e.key === 'Enter' && !e.target.closest?.('button:not(.rsn),a,summary')) { e.preventDefault(); saveWhy(); }
+    else if (e.key === 'Escape') closeWhy();
+    return;
+  }
+  if (isOut(cur())) { if (e.key === 'Enter' && !e.target.closest?.('button,a,summary')) nextOpenPost(); return; }
   const z = curZ();
   if (e.code === 'Enter' || e.key === 'Enter') { if (!e.target.closest?.('button')) { e.preventDefault(); commit(); } return; }
   if (e.key === 'ArrowDown') { e.preventDefault(); move(1); return; }
@@ -875,12 +1016,12 @@ document.addEventListener('keydown', e => {
     const k = Math.min(ps.length - 1, Math.max(0, curK + (e.code === 'BracketRight' ? 1 : -1)));
     S.parts = new Set([k]); render(); return;
   }
-  if (e.code === 'KeyX') { e.preventDefault(); setRelevance('not_relevant'); return; }
   if (e.code === 'Digit0' || e.code === 'Numpad0') { markNone(); return; }
   const tn = TONES.find(t => t.k === e.code); if (tn) { setTone(tn.key); return; }
-  const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
-  if (m && z) { const j = Number(m[1]) - 1; if (z.opts[j]) { S.pick.has(j) ? S.pick.delete(j) : S.pick.add(j); render(); } }
+  if (n && z) { const j = Number(n[1]) - 1; if (z.opts[j]) { S.pick.has(j) ? S.pick.delete(j) : S.pick.add(j); render(); } }
 });
+
+document.addEventListener('click', e => { const h = document.getElementById('help'); if (h.open && !h.contains(e.target)) h.open = false; });
 
 load();
 })();
