@@ -44,10 +44,8 @@ kbd{font:10.5px/1.5 var(--font-mono,ui-monospace,monospace);color:var(--muted);b
 .prog .pb{flex:1;height:4px;border-radius:9px;background:var(--sunk);overflow:hidden}
 .prog .pb i{display:block;height:100%;background:var(--accent)}
 .prog.done{color:var(--accent);font-weight:600}
-.plist button.is-out .sid,.plist button.is-out .bars{opacity:.45}
-.plist button.is-out .sid{text-decoration:line-through}
-.prog.out{color:var(--out);font-weight:600}
-.prog.out span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .is-out .sid{opacity:.45;text-decoration:line-through}
+.plist .out{justify-self:end;color:var(--out);opacity:.7;font-size:12px}
 /* post head: which post, and is it in the study («ربط») */
 .phead{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap}
 .phead .meta{flex:1;min-width:200px}
@@ -517,10 +515,10 @@ function render() {
     const s = x._stats;
     const done = s.total && s.done >= s.total;
     const out = isOut(x);
-    return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}"${out ? ' class="is-out" title="نامرتبط (مثلث)"' : ''}>
+    return `<button type="button" data-sid="${esc(x.sample_id)}" aria-current="${x.sample_id === S.sid}"${out ? ` class="is-out" title="${esc(['نامرتبط', relRow(x).reasons.map(reasonFa).join('، ')].filter(Boolean).join(': '))}"` : ''}>
       <span class="sid">${esc(x.sample_id)}</span>
-      <span class="bars">${PEOPLE.map(c => `<span class="n${s.counts[c] ? '' : ' z'}" title="${esc(name(c))}: ${s.counts[c]} هایلایت">${CS.mark(c)}${s.counts[c] || '·'}</span>`).join('')}<span class="n" title="میانگین هم‌پوشانی" style="color:var(--muted)">${pct(s.avg)}</span></span>
-      ${out ? `<span class="prog out"><span>✕ ${noReason(x) ? 'نامرتبط · بی‌دلیل' : esc(relRow(x).reasons.map(reasonFa).join('، '))}</span></span>` : `<span class="prog${done ? ' done' : ''}"><span class="pb"><i style="width:${s.total ? Math.round(100 * s.done / s.total) : 0}%"></i></span>${s.total ? (done ? '✓ ' : '') + faN(s.done) + '/' + faN(s.total) : 'بی‌کد'}${relOf(x) === 'relevant' ? ' · مرتبط' : ''}</span>`}
+      ${out ? '<span class="out" role="img" aria-label="نامرتبط">✕</span>' : `<span class="bars">${PEOPLE.map(c => `<span class="n${s.counts[c] ? '' : ' z'}" title="${esc(name(c))}: ${s.counts[c]} هایلایت">${CS.mark(c)}${s.counts[c] || '·'}</span>`).join('')}<span class="n" title="میانگین هم‌پوشانی" style="color:var(--muted)">${pct(s.avg)}</span></span>
+      <span class="prog${done ? ' done' : ''}"><span class="pb"><i style="width:${s.total ? Math.round(100 * s.done / s.total) : 0}%"></i></span>${s.total ? (done ? '✓ ' : '') + faN(s.done) + '/' + faN(s.total) : 'بی‌کد'}${relOf(x) === 'relevant' ? ' · مرتبط' : ''}</span>`}
     </button>`;
   }).join('') || '<p class="empty" style="padding:12px">پستی پیدا نشد.</p>';
   const nMiss = D().posts.filter(noReason).length;

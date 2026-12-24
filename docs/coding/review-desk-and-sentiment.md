@@ -128,8 +128,8 @@ use to us." A post-level call, separate from passage codes.
   column is touched; `is_coded`, `link_reviewed`, `coder_notes` of an existing row are kept.
   400 `bad_relevance` for other values, 404 for unknown posts. Workspace + export include it.
 - **UI (review desk):** «✓ مرتبط / ✕ نامرتبط» sits in the post's head line. «نامرتبط» (key `X`) asks
-  for the reason (§3c) before anything is saved. A post that is out is struck through in the list with its
-  reason, skipped by "next open", and opens as a plain readable post with «ویرایش دلیل».
+  for the reason (§3c) before anything is saved. A post that is out shows only its struck-through number
+  and a small ✕ in the list (reasons in the tooltip; Kawe, 2026-12-24: keep it minimal), skipped by "next open", and opens as a plain readable post with «ویرایش دلیل».
   Triangle codes already on it are kept and the card says so.
 
 ## 3c. Why a post is out («دلیل نامرتبط بودن»)
