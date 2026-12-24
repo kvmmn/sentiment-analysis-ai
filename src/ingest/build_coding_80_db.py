@@ -289,6 +289,8 @@ def ensure_segment_group_column(cur) -> None:
     )
     # Post relevance («ربط»), nullable; mirrors ensureRelevanceColumn in web/coding/server.js.
     cur.execute("ALTER TABLE coding_post_status ADD COLUMN IF NOT EXISTS relevance TEXT")
+    cur.execute("ALTER TABLE coding_post_status ADD COLUMN IF NOT EXISTS relevance_reasons TEXT[]")
+    cur.execute("ALTER TABLE coding_post_status ADD COLUMN IF NOT EXISTS relevance_note TEXT")
     cur.execute(
         """
         DO $$ BEGIN

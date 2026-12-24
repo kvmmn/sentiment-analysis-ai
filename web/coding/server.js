@@ -140,6 +140,53 @@ async function ensureRelevanceColumn(sql, dbKey) {
   }
   ensuredRelevance.add(dbKey);
 }
+// Why a post is out of the study. This list is the single source: the review desk draws its choices
+// from it and /export carries it, so a person or a coding agent can read each stored key.
+// Stored as keys in coding_post_status.relevance_reasons (several allowed, list order), with an optional
+// free-text relevance_note. No CHECK on the keys: the list may grow; retired keys must stay readable.
+export const EXCLUSION_REASONS = [
+  { key: 'outside_aec', group: 'topic', fa: 'بیرون از معماری و ساخت', hint_fa: 'نرم‌افزار، بازی، دیتاسنتر، صنعت دیگر',
+    en: 'Outside AEC', definition: 'About another field (software, games, data centres, …) and gives no insight on skills that carries over to architecture, engineering or construction.' },
+  { key: 'no_ai', group: 'topic', fa: 'بدون هوش مصنوعی', hint_fa: 'معماری هست، حرفی از AI نیست',
+    en: 'No AI', definition: 'About AEC, but AI is absent or only mentioned in passing.' },
+  { key: 'no_skill_angle', group: 'topic', fa: 'بدون بحث مهارت', hint_fa: 'AI هست؛ از مهارت، قضاوت یا نقش معمار نمی‌گوید',
+    en: 'No skill angle', definition: 'About AI in AEC, but says nothing about skills, learning, judgment or the role of the professional.' },
+  { key: 'promotion', group: 'kind', fa: 'تبلیغاتی', hint_fa: 'محصول، دوره، کارگاه، رویداد',
+    en: 'Promotion', definition: 'Mainly sells or advertises a product, service, course, workshop or event.' },
+  { key: 'personal_news', group: 'kind', fa: 'خبر شخصی', hint_fa: 'گواهی، فارغ‌التحصیلی، شغل تازه، تشکر',
+    en: 'Personal news', definition: 'Announces a certificate, graduation, new job, thanks or greeting, with no view on the topic.' },
+  { key: 'showcase', group: 'kind', fa: 'نمایش کار', hint_fa: 'رندر، تصویر یا پروژه، بدون نظر',
+    en: 'Showcase', definition: 'Shows images, renders or a project without making a claim about practice or skills.' },
+  { key: 'thin_content', group: 'kind', fa: 'کم‌محتوا', hint_fa: 'شعار، تیزر، فهرست، فقط لینک',
+    en: 'Thin content', definition: 'Too little to code: a slogan, teaser, table of contents, list of prompts or tools, or only a link.' },
+  { key: 'other', group: 'other', fa: 'دلیل دیگر', hint_fa: 'در یادداشت بنویسید',
+    en: 'Other', definition: 'None of the above; the note says why.' },
+];
+const RELEVANCE_NOTE_MAX = 500;
+/** Canonical list of reason keys (null when none are given), or false when any key is unknown. */
+export function parseReasons(raw) {
+  if (raw === undefined || raw === null) return null;
+  if (!Array.isArray(raw)) return false;
+  const keys = EXCLUSION_REASONS.map(r => r.key);
+  if (raw.some(k => !keys.includes(k))) return false;
+  return raw.length ? keys.filter(k => raw.includes(k)) : null;
+}
+const ensuredReasons = new Set();
+async function ensureReasonColumns(sql, dbKey) {
+  if (ensuredReasons.has(dbKey)) return;
+  // Look first: ALTER TABLE takes an exclusive lock even when there is nothing to add.
+  const have = await sql`
+    SELECT attname FROM pg_attribute
+    WHERE attrelid = 'coding_post_status'::regclass
+      AND attname IN ('relevance_reasons', 'relevance_note') AND NOT attisdropped`;
+  if (have.length < 2) {
+    await sql`
+      ALTER TABLE coding_post_status
+      ADD COLUMN IF NOT EXISTS relevance_reasons TEXT[],
+      ADD COLUMN IF NOT EXISTS relevance_note TEXT`;
+  }
+  ensuredReasons.add(dbKey);
+}
 const ensuredSentiment = new Set();
 async function ensureSentimentColumn(sql, dbKey) {
   if (ensuredSentiment.has(dbKey)) return;
@@ -288,6 +335,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
     await ensureSegmentGroupColumn(sql, dbName);
     await ensureSentimentColumn(sql, dbName);
     await ensureRelevanceColumn(sql, dbName);
+    await ensureReasonColumns(sql, dbName);
     await ensureAnonSchema(sql, dbName);
     if (codebookCoder) await ensureCodebookSchema(sql, dbName);
     return sql;
@@ -371,7 +419,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
           WHERE coder_id = ${coderId}
           ORDER BY sample_id, source, paragraph_idx, start_offset, id`,
         sql`
-          SELECT sample_id, is_coded, link_reviewed, coder_notes, relevance, updated_at
+          SELECT sample_id, is_coded, link_reviewed, coder_notes, relevance, relevance_reasons, relevance_note, updated_at
           FROM coding_post_status
           WHERE coder_id = ${coderId}`,
         sql`
@@ -697,24 +745,32 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
     }
   });
 
-  // Only touches `relevance`; is_coded / link_reviewed / coder_notes of an existing row are kept.
+  // Only touches the relevance columns; is_coded / link_reviewed / coder_notes of an existing row are kept.
   router.put('/post-relevance', requireSession, async (req, res, next) => {
     const coderId = parseCoderId(req.body?.coder_id);
     const sampleId = String(req.body?.sample_id || '').trim();
     const relevance = parseRelevance(req.body?.relevance);
     if (!coderId || !sampleId || relevance === undefined) return res.status(400).json({ error: 'bad_request' });
     if (relevance === false) return res.status(400).json({ error: 'bad_relevance' });
+    // Reasons and note only describe an exclusion; any other decision clears them.
+    const out = relevance === 'not_relevant';
+    const reasons = out ? parseReasons(req.body?.reasons) : null;
+    const note = (out && String(req.body?.note ?? '').trim().slice(0, RELEVANCE_NOTE_MAX)) || null;
+    if (reasons === false) return res.status(400).json({ error: 'bad_reason' });
+    if (reasons?.includes('other') && !note) return res.status(400).json({ error: 'missing_note' });
     try {
       const sql = await readySql();
       const post = await sql`SELECT 1 FROM coding_posts WHERE sample_id = ${sampleId}`;
       if (!post.length) return res.status(404).json({ error: 'not_found' });
       const rows = await sql`
-        INSERT INTO coding_post_status (coder_id, sample_id, relevance)
-        VALUES (${coderId}, ${sampleId}, ${relevance})
+        INSERT INTO coding_post_status (coder_id, sample_id, relevance, relevance_reasons, relevance_note)
+        VALUES (${coderId}, ${sampleId}, ${relevance}, ${reasons}::text[], ${note})
         ON CONFLICT (coder_id, sample_id) DO UPDATE
           SET relevance = EXCLUDED.relevance,
+              relevance_reasons = EXCLUDED.relevance_reasons,
+              relevance_note = EXCLUDED.relevance_note,
               updated_at = now()
-        RETURNING sample_id, is_coded, link_reviewed, coder_notes, relevance, updated_at`;
+        RETURNING sample_id, is_coded, link_reviewed, coder_notes, relevance, relevance_reasons, relevance_note, updated_at`;
       res.json({ ok: true, status: rows[0] });
     } catch (e) {
       next(e);
@@ -882,6 +938,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
         codes,
         highlights,
         post_status: statuses,
+        exclusion_reasons: EXCLUSION_REASONS,
         anon_entities: anonEntities,
         anon_aliases: anonAliases,
       });

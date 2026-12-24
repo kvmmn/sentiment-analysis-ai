@@ -125,10 +125,51 @@ use to us." A post-level call, separate from passage codes.
 - **API:** `PUT {api}/post-relevance` `{coder_id, sample_id, relevance}` (null clears). Only this
   column is touched; `is_coded`, `link_reviewed`, `coder_notes` of an existing row are kept.
   400 `bad_relevance` for other values, 404 for unknown posts. Workspace + export include it.
-- **UI (review desk):** bar under the post meta: «این پست به پژوهش ربط دارد؟ ✓ مرتبط / ✕ نامرتبط»
-  (key `X`; tapping the current choice clears it). «نامرتبط» moves on to the next open post; that
-  post is struck through in the list, skipped by "next open", and opens as a plain readable post
-  with «برگرداندن به مرتبط». Triangle codes already on it are kept and the card says so.
+- **UI (review desk):** «✓ مرتبط / ✕ نامرتبط» sits in the post's head line. «نامرتبط» (key `X`) asks
+  for the reason (§3c) before anything is saved. A post that is out is struck through in the list with its
+  reason, skipped by "next open", and opens as a plain readable post with «ویرایش دلیل».
+  Triangle codes already on it are kept and the card says so.
+
+## 3c. Why a post is out («دلیل نامرتبط بودن»)
+
+Morteza via Kawe, 2026-12-24: a bare "irrelevant" flag is not enough. Later an agent should be able to learn
+which posts are out **and why**.
+
+- **Reasons:** `EXCLUSION_REASONS` in `web/coding/server.js` is the only list (key, group, Persian label and
+  hint, English label, definition). First version, drawn from the reasons already written for coder 3's
+  uncoded Stage-4 posts; the team has not reviewed it yet.
+
+| key | UI | group |
+|---|---|---|
+| `outside_aec` | بیرون از معماری و ساخت | topic |
+| `no_ai` | بدون هوش مصنوعی | topic |
+| `no_skill_angle` | بدون بحث مهارت | topic |
+| `promotion` | تبلیغاتی | kind |
+| `personal_news` | خبر شخصی | kind |
+| `showcase` | نمایش کار | kind |
+| `thin_content` | کم‌محتوا | kind |
+| `other` | دلیل دیگر (note required) | other |
+
+- **Data:** `coding_post_status.relevance_reasons TEXT[]` (one or more keys; NULL = no reason recorded) and
+  `relevance_note TEXT` (optional, max 500). Added by `ensureReasonColumns`, which looks before it alters, so
+  no table lock is taken once the columns exist. Keys are checked in the API, not by a DB constraint, so the
+  list can grow. To retire a key, keep it readable; do not reuse it with another meaning.
+- **API:** `PUT {api}/post-relevance` also takes `reasons` and `note`. 400 `bad_reason` for unknown keys, 400
+  `missing_note` for `other` without a note. Any decision except `not_relevant` clears both. A call without
+  reasons is still accepted, so tabs opened before the change keep working.
+- **For an agent:** `GET {api}/export` returns `post_status[].relevance_reasons` / `relevance_note` and the
+  list with definitions as `exclusion_reasons`.
+- **UI:** `X`, then number keys `1`–`8` (several allowed), then `Enter` = save and go to the next post; `Esc`
+  cancels and saves nothing. The post stays readable above the choices, with what coders 1–3 already noted
+  (`No code: …`, `relevance_flag: No`) as a hint, never prefilled. The toast offers undo. «n بی‌دلیل» above the
+  post list steps through posts marked out without a reason. A post nobody coded now counts as open until it
+  is marked relevant or given a reason, and opens with the reasons showing.
+
+## 3d. Quieter desk (2026-12-24)
+
+One line for post + relevance; the parts list became numbered buttons matching small numbers in the text; the
+decision card sticks to the bottom; explanations moved behind «؟»; scroll positions survive every render.
+Key `0` is now labelled «کد نمی‌خواهد» so it is not confused with an irrelevant post.
 
 ## 4. Checks
 

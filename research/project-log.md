@@ -1449,3 +1449,15 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Check before merge (2026-12-22):** `saintiment.vercel.app` answers and `sentiment-analysis-ai.vercel.app` returns 404. GitHub Pages is **not** off yet: the Pages API reports it as built from `main` `/docs`, and the site still returns 200. Turn it off after this change is deployed, so the archive links do not break in between.
 
 **Fixed while merging `main`:** this entry renumbered from 93 to 99; two links in the served Apify summary that opened HTML source on GitHub now open `/swipe`; a link to a file that is not in the repository was removed; leftover GitHub Pages wording removed from the hub sources.
+
+## 100. Review desk: why a post is irrelevant, and a quieter desk (2026-12-24)
+
+**Ask (Morteza, via Kawe):** posts are flagged irrelevant without saying why. An agent that later codes in the team's place needs the reason. Kawe also asked for a cleaner, faster coding interface in the same place.
+
+**Built:** «نامرتبط» now asks for one or more reasons from a fixed list plus an optional note, stored in `coding_post_status.relevance_reasons` / `relevance_note`; the list with definitions is part of `/export`. Desk tidied so the post, the coders' codes and the decision fit on one screen. Spec: `docs/coding/review-desk-and-sentiment.md` §3c and §3d.
+
+**Decision:** the eight reasons are a first proposal based on the notes on coder 3's uncoded posts, not yet agreed by the team. Existing irrelevant marks are left as they are and shown as «بی‌دلیل»; no reason was filled in for the team.
+
+**Verification:** `web/coding` tests pass (20). The real server ran against a local Postgres 16 with the previous schema and six invented posts: columns added, reasons, undo, cancel, note, failed save and phone width checked in Chromium. Not run against Neon, because the team was coding live.
+
+**Open:** team review of the reason list; reasons are not shown in Studio or compare.
