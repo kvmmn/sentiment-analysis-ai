@@ -131,6 +131,10 @@ button,input{font:inherit;color:inherit}
 }
 h2{font-size:13.5px;margin:26px 0 10px;font-weight:650}
 h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-inline-start:6px}
+.vg{font:700 12px/1 var(--font-mono,ui-monospace,monospace);margin-inline-start:4px;direction:ltr}
+.tri-chip .vm{display:inline-flex;gap:2px;direction:ltr}
+.tri-chip .vm button{width:20px;height:20px;padding:0;display:grid;place-items:center;border-radius:999px;border:1px solid rgba(0,0,0,.08);background:var(--panel);color:var(--t);font:700 12px/1 var(--font-mono,ui-monospace,monospace);opacity:1}
+.tri-chip .vm button[aria-checked=true]{background:var(--t);border-color:var(--t);color:#fff}
 .tag{display:inline-block;margin:1px 0 1px 3px;padding:0 7px;border-radius:4px;font-size:12px;line-height:20px;color:var(--ink);background:var(--panel);border:1px solid var(--line);direction:ltr}
 .th{display:inline-block;font-size:11px;color:var(--faint);margin-inline-end:8px}
 .stxt{direction:ltr;text-align:left;font:13.5px/1.6 var(--font-read,Georgia,serif);color:#3a3f46;margin-bottom:8px}
@@ -224,7 +228,10 @@ const ids = () => D().coders.map(c => c.id);
 const name = id => D().coders.find(c => c.id === id)?.name || ('کدگذار ' + id);
 const codeOf = h => D().codes.get(h.code_id);
 const themeOf = c => (c && c.theme_id && D().themes.get(c.theme_id)) || '';
-const tag = (h, withTheme) => { const c = codeOf(h); return `<span class="tag">${esc(c?.label || '؟')}</span>${withTheme && themeOf(c) ? `<span class="th">${esc(themeOf(c))}</span>` : ''}`; };
+// Valence («والانس») belongs to each code application (one highlight row), shown after its code.
+const VAL = { positive:{ fa:'مثبت', g:'+', c:'#0f766e' }, negative:{ fa:'منفی', g:'−', c:'#be2e2e' }, neutral:{ fa:'خنثی', g:'0', c:'#5f6672' }, mixed:{ fa:'دوسویه', g:'±', c:'#b45309' } };
+const vg = v => VAL[v] ? `<b class="vg" style="color:${VAL[v].c}" title="والانس: ${VAL[v].fa}">${VAL[v].g}</b>` : '';
+const tag = (h, withTheme) => { const c = codeOf(h); return `<span class="tag">${esc(c?.label || '؟')}${vg(h.sentiment)}</span>${withTheme && themeOf(c) ? `<span class="th">${esc(themeOf(c))}</span>` : ''}`; };
 const mark = id => CS.mark(id, name(id));
 const who = id => CS.nameTag(id, esc(name(id)));
 
@@ -300,7 +307,7 @@ function prepare(d) {
   const themes = new Map(d.themes.map(t => [num(t.id), t.name]));
   const byPost = new Map();
   for (const r of d.highlights) {
-    const h = { ...r, id:num(r.id), coder_id:num(r.coder_id), code_id:num(r.code_id), paragraph_idx:num(r.paragraph_idx), start_offset:num(r.start_offset), end_offset:num(r.end_offset) };
+    const h = { ...r, id:num(r.id), coder_id:num(r.coder_id), code_id:num(r.code_id), paragraph_idx:num(r.paragraph_idx), start_offset:num(r.start_offset), end_offset:num(r.end_offset), sentiment:r.sentiment || null };
     if (!byPost.has(h.sample_id)) byPost.set(h.sample_id, []);
     byPost.get(h.sample_id).push(h);
   }
@@ -364,9 +371,10 @@ function sentencesOf(p) {
     for (const st of sents) {
       st.runs = new Map();
       for (const [c, hs] of st.byCoder) for (const h of hs) {
-        const label = codeOf(h)?.label || '؟', k = c + '|' + norm(label);
+        // one run = one coder, one code, one valence
+        const label = codeOf(h)?.label || '؟', k = c + '|' + norm(label) + '|' + (h.sentiment || '');
         let run = st.runs.get(k) || prev?.runs.get(k);
-        if (!run || run.to < st.si - 1) run = { c, label, h, from:st.si, to:st.si, hls:new Set(), fromNo:st.no, toNo:st.no };
+        if (!run || run.to < st.si - 1) run = { c, label, h, val:h.sentiment || null, from:st.si, to:st.si, hls:new Set(), fromNo:st.no, toNo:st.no };
         run.to = st.si; run.toNo = st.no; run.hls.add(h.id);
         st.runs.set(k, run);
       }
@@ -412,7 +420,7 @@ function renderText(p) {
 const faN = n => Number(n).toLocaleString('fa-IR');
 const range = (a, b) => a === b ? faN(a) : faN(a) + '–' + faN(b);
 // One line per run: the code once, with how many separate pieces it is made of and which sentences it spans.
-const runLine = run => `<span class="lab">${esc(run.label)}${run.hls.size > 1 ? ` <small class="pcs">${faN(run.hls.size)} تکه</small>` : ''}${run.toNo !== run.fromNo ? ` <small class="pcs">جمله ${range(run.fromNo, run.toNo)}</small>` : ''}</span>`;
+const runLine = run => `<span class="lab">${esc(run.label)}${vg(run.val)}${run.hls.size > 1 ? ` <small class="pcs">${faN(run.hls.size)} تکه</small>` : ''}${run.toNo !== run.fromNo ? ` <small class="pcs">جمله ${range(run.fromNo, run.toNo)}</small>` : ''}</span>`;
 
 function ledger(p, pi) {
   const sents = sentencesOf(p)[pi].filter(st => st.no && visibleByMode(st));
@@ -484,7 +492,7 @@ function triBox(st) {
   const quote = parts.map(x => p._P[x.pi].slice(x.start, x.end)).join(' … ');
   return `<div class="tri-box"><div class="tri-h">${CS.nameTag(4, 'کد «مثلث»')} برای ${S.pick ? 'این تکه' : 'این جمله'}</div>
     ${S.pick ? `<div class="tri-q"><span>“${esc(quote.length > 220 ? quote.slice(0, 220) + '…' : quote)}”</span><button type="button" data-tri-unpick aria-label="لغو انتخاب" title="لغو انتخاب">×</button></div>` : ''}
-    ${mine.length ? `<div class="tri-row">${mine.map(h => `<span class="tri-chip">${esc(codeOf(h)?.label || '؟')}<button type="button" data-tri-del="${h.id}" aria-label="برداشتن">×</button></span>`).join('')}</div>` : ''}
+    ${mine.length ? `<div class="tri-row">${mine.map(h => `<span class="tri-chip">${esc(codeOf(h)?.label || '؟')}<span class="vm" role="radiogroup" aria-label="والانس">${Object.entries(VAL).map(([k, v]) => `<button type="button" role="radio" aria-checked="${h.sentiment === k}" data-tri-val="${h.id}|${k}" style="--t:${v.c}" title="والانس: ${v.fa}">${v.g}</button>`).join('')}</span><button type="button" data-tri-del="${h.id}" aria-label="برداشتن">×</button></span>`).join('')}</div>` : ''}
     ${sugg.size ? `<div class="tri-row">${[...sugg.values()].map(l => `<button type="button" class="tri-sug" data-tri-add="${esc(l)}">+ ${esc(l)}</button>`).join('')}</div>` : ''}
     <form class="tri-form"><input name="label" placeholder="جست‌وجو در همهٔ کدها یا کد تازه…" autocomplete="off" enterkeyhint="done"><button type="submit">افزودن</button></form>
     <div class="tri-all" role="listbox" aria-label="همهٔ کدها"><div class="tri-all-h"><span>همهٔ کدها</span><span class="tri-n">${faN(rows.length)}</span></div>
@@ -541,6 +549,16 @@ document.addEventListener('click', e => {
   if (nw) { const v = nw.closest('.tri-box')?.querySelector('.tri-form input')?.value; if (v && v.trim()) triAct(() => triAdd(v), nw); return; }
   if (add) triAct(() => triAdd(add.dataset.triAdd), add);
   if (del) triAct(() => api(`${API}/highlights/${del.dataset.triDel}?coder=4`, { method:'DELETE' }), del);
+  const tv = e.target.closest('[data-tri-val]');
+  if (tv) {
+    // valence of this one code; pieces of the same multi-part code share it
+    const [id, k] = tv.dataset.triVal.split('|');
+    const all = [...D().byPost.values()].flat(), h = all.find(x => x.id === Number(id));
+    if (!h) return;
+    const next = h.sentiment === k ? null : k;
+    const rows = h.segment_group_id ? all.filter(x => x.coder_id === 4 && x.segment_group_id === h.segment_group_id) : [h];
+    triAct(async () => { for (const r of rows) await api(`${API}/highlights/${r.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:4, sentiment:next }) }); }, tv);
+  }
 });
 document.addEventListener('submit', e => {
   const f = e.target.closest('.tri-form'); if (!f) return;

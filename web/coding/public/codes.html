@@ -79,6 +79,9 @@ section.theme>h3 small{font-weight:400;color:var(--muted);font-size:12.5px}
 details{border-top:1px dashed var(--line);padding-top:6px}
 summary{cursor:pointer;font-size:12.5px;color:var(--muted);user-select:none}
 summary:hover{color:var(--ink)}
+.vd{display:inline-flex;gap:6px;direction:ltr;font:700 12px/1 var(--font-mono,ui-monospace,monospace)}
+.vg{font:700 12px/20px var(--font-mono,ui-monospace,monospace);min-width:12px;text-align:center}
+.q .sid{margin-inline-end:4px}
 .q{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--sunk)}
 .q:last-child{border-bottom:0}
 .qt{direction:ltr;text-align:left;font:13.5px/1.6 var(--font-read,Georgia,serif);color:#3a3f46}
@@ -147,13 +150,13 @@ function showLogin(msg) {
 
 // ---- data ----
 let lastSig = '', lastAt = 0, busy = false;
-const sig = d => JSON.stringify([d.coders, d.codes, d.themes, d.highlights.map(h => [h.id, h.code_id, h.sample_id, h.quote])]);
+const sig = d => JSON.stringify([d.coders, d.codes, d.themes, d.highlights.map(h => [h.id, h.code_id, h.sample_id, h.quote, h.sentiment || null])]);
 function prepare(d) {
   const coders = d.coders.map(c => ({ id:num(c.id), name:c.name }));
   const themes = d.themes.map(t => ({ id:num(t.id), coder_id:num(t.coder_id), name:t.name, sort:num(t.sort_order) || 0 }));
   const codes = d.codes.map(c => ({ id:num(c.id), coder_id:num(c.coder_id), label:c.label, color:num(c.color_idx), theme_id:num(c.theme_id), hs:[] }));
   const byId = new Map(codes.map(c => [c.id, c]));
-  for (const h of d.highlights) { const c = byId.get(num(h.code_id)); if (c) c.hs.push({ sid:h.sample_id, quote:h.quote || '', source:h.source }); }
+  for (const h of d.highlights) { const c = byId.get(num(h.code_id)); if (c) c.hs.push({ sid:h.sample_id, quote:h.quote || '', source:h.source, val:h.sentiment || null }); }
   for (const c of codes) { c.hs.sort((a, b) => a.sid.localeCompare(b.sid)); c.posts = [...new Set(c.hs.map(h => h.sid))]; }
   S.data = { coders, themes, codes };
 }
@@ -236,12 +239,17 @@ function render() {
       <div class="pills">${g.codes.map(c => `<span class="pill${c.hs.length ? '' : ' zero'}" style="--k:${kcol(c.color)};font-size:${(12 + 5 * c.hs.length / max).toFixed(1)}px" data-go="${c.id}" title="${esc(c.label)} · ${c.hs.length} قطعه">${esc(c.label)}</span>`).join('')}</div></div>`;
   }).join('');
 
+  // Valence («والانس») is per code application: a count per value on the card, a glyph on each quote.
+  const VAL = { positive:['+','#0f766e','مثبت'], negative:['−','#be2e2e','منفی'], neutral:['0','#5f6672','خنثی'], mixed:['±','#b45309','دوسویه'] };
+  const vg = v => VAL[v] ? `<b class="vg" style="color:${VAL[v][1]}" title="والانس: ${VAL[v][2]}">${VAL[v][0]}</b>` : '<b class="vg" style="color:var(--faint)" title="والانس ثبت نشده">·</b>';
+  const vdist = hs => { const parts = Object.entries(VAL).map(([k, v]) => [v, hs.filter(h => h.val === k).length]).filter(([, n]) => n); const none = hs.filter(h => !h.val).length;
+    return parts.length ? `<span class="vd" title="والانس کاربردهای این کد">${parts.map(([v, n]) => `<span style="color:${v[1]}">${v[0]}${fa(n)}</span>`).join('')}${none ? `<span style="color:var(--faint)">?${fa(none)}</span>` : ''}</span>` : ''; };
   const card = c => `<article class="code" id="code-${c.id}" style="--k:${kcol(c.color)}">
       <div class="label" dir="auto">${hi(c.label, q)}</div>
-      <div class="meta"><span class="n">${fa(c.hs.length)} قطعه</span> <span>در ${fa(c.posts.length)} پست</span></div>
+      <div class="meta"><span class="n">${fa(c.hs.length)} قطعه</span> <span>در ${fa(c.posts.length)} پست</span> ${vdist(c.hs)}</div>
       ${c.posts.length ? `<div class="sids">${c.posts.map(s => `<a class="sid" href="${studioLink(s)}" title="باز کردن ${esc(s)} در صفحهٔ کدگذاری">${esc(s)}</a>`).join('')}</div>` : '<div class="empty">هنوز در هیچ پستی استفاده نشده</div>'}
       ${c.hs.length ? `<details${S.open || (q && c.hs.some(h => h.quote.toLowerCase().includes(q.toLowerCase()))) ? ' open' : ''}><summary>نقل‌قول‌ها (${fa(c.hs.length)})</summary>
-        ${c.hs.map(h => `<div class="q"><a class="sid" href="${studioLink(h.sid)}">${esc(h.sid)}</a> <div class="qt">${hi(h.quote, q) || '<span class="empty">—</span>'}</div></div>`).join('')}</details>` : ''}
+        ${c.hs.map(h => `<div class="q"><span><a class="sid" href="${studioLink(h.sid)}">${esc(h.sid)}</a>${vg(h.val)}</span> <div class="qt">${hi(h.quote, q) || '<span class="empty">—</span>'}</div></div>`).join('')}</details>` : ''}
     </article>`;
 
   app.innerHTML = `

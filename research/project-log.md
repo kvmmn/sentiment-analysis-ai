@@ -1480,3 +1480,16 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Follow-up (Kaveh, same day):** the review desk tab shows a green triangle instead of the name «جمع‌بندی» (name kept as tooltip and accessible label). Approved for release.
 
 **Open:** C05 («How can we integrate AI into BIM?») is on no passage; merge into C06 or delete. New codes get an automatic example but no drafted definition. Whether the Valence column stays in the published table is for the team to decide.
+
+## 102. Valence per code application, everywhere (2026-12-24)
+
+**Ask (Kawe):** every code has its own valence («والانس»), not every post or passage; make it consistent, stable, clean and complete across the service.
+
+**Found:** DB already per highlight row. But Studio picker and review desk set one value for the whole passage and wrote it to every row (the desk could overwrite saved Triangle codes' valence); Studio runs showed the first piece's value; compare and the code map showed none; bulk-agree saved none.
+
+**Built (no schema/API change):** Studio per-code mini control in the picker, runs split on valence, glyphs in the post's coded list and codebook quotes; review desk per chosen/saved code controls, QWER on the highlighted code, single-row PATCH, prefill from the proposing coder, bulk-agree keeps agreed valence; compare glyphs + per-code control on Triangle chips; code map counts + per-quote glyph. Spec §2 rewritten.
+
+**Verification:** Studio `npm test` 35 pass (new runs test), typecheck, build; `web/coding` 21 pass. Playwright with mocked API: desk saves two codes on one passage with different valence (null / mixed) and PATCHes one saved row only; compare ledger glyph + Triangle chip PATCH; code map counts; Studio demo: two codes on one passage stored negative / positive, captions show each.
+
+**Open:** space graph (tab ۶) does not show valence.
+

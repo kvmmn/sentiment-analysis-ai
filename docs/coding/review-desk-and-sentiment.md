@@ -13,7 +13,8 @@ one key press, while every coder's code stays visible.
 
 ## 2. Valence («والانس»)
 
-Every coded passage carries one of four values. UI word: **والانس** (Valence). It follows
+**Valence belongs to each code application, not to a post or a passage** (Kawe, 2026-12-19 and
+2026-12-24): a passage with three codes has three valences. Each value is one of four. UI word: **والانس** (Valence). It follows
 magnitude coding (Saldaña, 2016) as described in the paper draft: + − 0 ±, assigned from the author's
 expressed viewpoint, not the researcher's judgment. The DB column keeps its name, `sentiment`.
 
@@ -30,9 +31,8 @@ Data model:
 - Column `coding_highlights.sentiment TEXT NULL`, constrained by
   `CHECK (sentiment IS NULL OR sentiment IN ('positive','negative','neutral','mixed'))`
   (named `coding_highlights_sentiment_chk`).
-- Stored **per highlight row** (one row = one code on one span). A passage with several codes
-  can therefore carry a different tone per code; the UI sets one tone for the whole passage and
-  writes it to each of its rows, which is the common case.
+- Stored **per highlight row** (one row = one code on one span). The pieces of one multi-part
+  code (same `segment_group_id`) share their value. Every screen sets and shows it per code.
 - Added in both databases (`_saintiment_coding_db`, `_saintiment_coding_80_db`) by the server's
   idempotent schema check on first request (`ALTER TABLE … ADD COLUMN IF NOT EXISTS`, then the
   named constraint only if missing). Existing rows are untouched (`NULL`). The fresh-build
@@ -50,11 +50,19 @@ API (both `/api/coding` and `/api/coding-80`):
 
 UI:
 
-- Studio code picker: a 4-way «والانس» control under the applied codes; applies to every row of
-  the passage. New rows inherit the passage's current tone.
-- Review desk: the same control on the decision row; saved with the Triangle rows.
-- Studio text: the tone glyph (+ − 0 ±) follows the code name where a run starts.
-- Not yet: tone in compare / code map (TODO, read-only marker).
+- Studio code picker: every applied code has its own small + − 0 ± control (tap again = clear);
+  it writes only that code's rows. New codes start unset ("والانس؟").
+- Studio text: the glyph follows the code name where a run starts; a run is one code with one
+  valence, so the same code with another valence starts its own run. Also on the post's
+  coded-passages list and on each quote in the codebook panel.
+- Review desk: each chosen code (coder option or new) and each saved Triangle code has its own
+  control. A coder option starts with the valence that coder gave (when unambiguous). Keys
+  `Q W E R` act on the highlighted code (last picked or clicked). Changing a saved code PATCHes
+  that row only. «تأیید همهٔ هم‌نظرها» keeps the coders' valence when they all gave the same one.
+- Compare: glyph after each code in the ledger and the tap sheet (a run splits on valence);
+  Triangle codes written from compare get the same per-code control.
+- Code map: per code, counts per valence; a glyph on each quote.
+- Codebook tab: counts per Triangle row (already per row).
 
 ## 3. Review desk page
 

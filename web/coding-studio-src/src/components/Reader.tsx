@@ -28,7 +28,7 @@ import {
   uniqueSpansFromHighlights,
 } from '@/lib/segments';
 import { Paragraph } from './Paragraph';
-import { commonSentiment } from '@/lib/sentiment';
+import { commonSentiment, sentimentOf } from '@/lib/sentiment';
 import type { Sentiment } from '@/lib/types';
 import { CodePicker } from './CodePicker';
 import type { CodeRef } from '@/lib/useStudio';
@@ -372,15 +372,13 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
     && (draft.spans.length > 1 || draft.groupId || groupHlIds.length === 0),
   );
 
-  // Passage tone: shared by the passage's rows; before any code is saved it is held here and given to new rows.
-  const [pendingTone, setPendingTone] = useState<Sentiment | null>(null);
-  const draftKey = draft ? `${draft.groupId || 'new'}-${draft.spans.map(spanKey).join(';')}` : '';
-  useEffect(() => { setPendingTone(null); }, [draftKey]);
+  // Valence belongs to each code application: every code on this passage has its own value,
+  // set on that code's rows only (a multi-segment group shares it across its pieces).
   const groupRows = postHls.filter(h => groupHlIds.includes(h.id));
-  const tone: Sentiment | null = groupRows.length ? commonSentiment(groupRows) : pendingTone;
-  const onTone = (s: Sentiment | null) => {
-    setPendingTone(s);
-    if (groupRows.length) void studio.setSentiment(groupHlIds, s);
+  const toneOf = (codeId: number): Sentiment | null => commonSentiment(groupRows.filter(h => h.code_id === codeId));
+  const onCodeTone = (codeId: number, s: Sentiment | null) => {
+    const ids = groupRows.filter(h => h.code_id === codeId && h.id > 0).map(h => h.id);
+    if (ids.length) void studio.setSentiment(ids, s);
   };
 
   const toggle = (ref: CodeRef, on: boolean) => {
@@ -403,7 +401,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
           end_offset: s.end,
           quote: s.quote,
           segment_group_id: groupId,
-          sentiment: tone,
+          sentiment: null,
         }));
       } else {
         const plan = planApplyCode(
@@ -412,7 +410,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
           codeId,
           postHls,
         );
-        rows = plan.toCreate.map(({ code_id: _c, ...rest }) => { void _c; return { ...rest, segment_group_id: groupId, sentiment: tone }; });
+        rows = plan.toCreate.map(({ code_id: _c, ...rest }) => { void _c; return { ...rest, segment_group_id: groupId, sentiment: null }; });
       }
       if (!rows.length) return;
       void studio.addHighlights(rows, codeId === undefined ? ref : { id: codeId }).then(saved => {
@@ -468,8 +466,8 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       onRemoveSpan={removeSpanIdx}
       formatQuote={showQuote}
       team={team}
-      tone={tone}
-      onTone={onTone}
+      toneOf={toneOf}
+      onCodeTone={onCodeTone}
     />
   );
 
@@ -679,6 +677,7 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
                         return (
                           <span key={h.code_id} className="ltr inline-flex items-center rounded-[3px] font-mono text-[11.5px]" style={{ background: c.bg, color: c.fg }}>
                             <span className="ps-1.5">{code?.label}</span>
+                            <ValGlyph v={commonSentiment(g.hls.filter(x => x.code_id === h.code_id))} />
                             <button type="button" className="px-1.5 opacity-60 hover:opacity-100" onClick={() => studio.deleteHighlights(ids)} aria-label={`برداشتن ${code?.label ?? ''}`} title="برداشتن این کد">×</button>
                           </span>
                         );
@@ -726,4 +725,10 @@ export function Reader({ studio, post, draft, setDraft, flashHlId, sourceTab, se
       </section>
     </article>
   );
+}
+
+/** Valence glyph of one code application (nothing when not set). */
+function ValGlyph({ v }: { v: Sentiment | null | undefined }) {
+  const s = sentimentOf(v);
+  return s ? <span className="tone-mark" style={{ color: s.color }} title={`والانس: ${s.fa}`}>{s.glyph}</span> : null;
 }
