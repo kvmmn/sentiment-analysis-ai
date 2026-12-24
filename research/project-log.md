@@ -1481,7 +1481,13 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Open:** C05 («How can we integrate AI into BIM?») is on no passage; merge into C06 or delete. New codes get an automatic example but no drafted definition. Whether the Valence column stays in the published table is for the team to decide.
 
-## 102. Valence per code application, everywhere (2026-12-24)
+## 102a. Review desk: code any selected text of the post (hotfix, 2026-12-24)
+
+**Ask (Kawe, team coding live):** on E10 passage 3/3 the whole line could not be selected to add a new Triangle code; the faded text around the passage was not usable.
+
+**Fix (`review.html` only):** a mouse/touch selection anywhere in the post text (faded or not) becomes the target «کد روی متن انتخابی» (snapped to whole words, one paragraph, shown with a CSS highlight, Esc/× cancels). Coder options, existing codes or a new code are saved on exactly that span; the desk stays on the passage. A drag no longer counts as a click on a faded passage. Playwright (mocked API): selecting "now spend less time" in faded text saves paragraph 0, 48–67 with the exact quote; plain clicks still navigate.
+
+## 103. Valence per code application, everywhere (2026-12-24)
 
 **Ask (Kawe):** every code has its own valence («والانس»), not every post or passage; make it consistent, stable, clean and complete across the service.
 

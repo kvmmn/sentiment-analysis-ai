@@ -180,6 +180,9 @@ details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:
 .prt.is-done{color:var(--accent);border-color:var(--accent-line)}
 .prt.is-none{color:var(--faint);text-decoration:line-through}
 .prt[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
+::highlight(free){background:rgba(15,118,110,.28);color:#111}
+.postv .ptext{user-select:text;-webkit-user-select:text}
+.freeq{direction:ltr;font-family:var(--font-read,Georgia,serif);font-size:13px;color:var(--ink);background:rgba(15,118,110,.12);border-radius:6px;padding:3px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .pno{font:600 10px/1 var(--font-ui,system-ui);color:var(--accent);vertical-align:super;margin-inline-end:3px;user-select:none}
 .help{position:relative}
 .help summary{list-style:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;cursor:pointer;color:var(--muted);font-size:12.5px;background:var(--panel)}
@@ -257,7 +260,7 @@ const TONES = [
   { key:'mixed', fa:'دوسویه', g:'±', c:'#b45309', k:'KeyR', kl:'R' },
 ];
 const toneOf = k => TONES.find(t => t.key === k) || null;
-const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], vals:new Map(), act:null, pq:'', saving:false, open:false, parts:new Set(), why:null, whyOff:null };
+const S = { data:null, sid:null, pz:0, pick:new Set(), labels:[], vals:new Map(), act:null, free:null, pq:'', saving:false, open:false, parts:new Set(), why:null, whyOff:null };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paras = t => String(t || '').split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
 const num = v => v == null ? null : Number(v);
@@ -434,8 +437,69 @@ function partsOf(p, z) {
   });
   return (z._parts = out);
 }
+// ---------- free selection: any words of the post (also the faded text) can be selected and coded
+function postOffsets(root, node, off) {
+  // characters before (node, off) inside root, skipping decorations ([data-skip])
+  let n = 0;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: t => t.parentElement.closest('[data-skip]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let t = w.nextNode(); t; t = w.nextNode()) {
+    if (t === node) return n + off;
+    if (node.nodeType !== 3 && node.contains(t) && [...node.childNodes].indexOf(t) >= off) return n;
+    n += t.nodeValue.length;
+  }
+  return n;
+}
+function toPara(p, g) {
+  let base = 0;
+  for (let pi = 0; pi < p._P.length; pi++) {
+    const L = p._P[pi].length;
+    if (g <= base + L) return { pi, off:g - base };
+    base += L + 2; // paragraphs are joined by a blank line
+    if (g < base) return { pi:pi + 1, off:0 };
+  }
+  return { pi:p._P.length - 1, off:p._P[p._P.length - 1].length };
+}
+function captureFree() {
+  const root = document.getElementById('postv'), sel = window.getSelection();
+  if (!root || !sel || sel.isCollapsed || !sel.rangeCount) return false;
+  const r = sel.getRangeAt(0);
+  if (!root.contains(r.startContainer) || !root.contains(r.endContainer)) return false;
+  const p = cur(); if (!p) return false;
+  let a = toPara(p, postOffsets(root, r.startContainer, r.startOffset)), b = toPara(p, postOffsets(root, r.endContainer, r.endOffset));
+  if (b.pi !== a.pi) { b = { pi:a.pi, off:p._P[a.pi].length }; toast('انتخاب تا آخر همین پاراگراف بریده شد.'); }
+  const t = p._P[a.pi];
+  let s0 = a.off, e0 = b.off;
+  while (s0 > 0 && /\w/.test(t[s0 - 1]) && /\w/.test(t[s0])) s0--;   // snap to whole words
+  while (e0 < t.length && /\w/.test(t[e0 - 1]) && /\w/.test(t[e0])) e0++;
+  while (s0 < e0 && /\s/.test(t[s0])) s0++;
+  while (e0 > s0 && /\s/.test(t[e0 - 1])) e0--;
+  if (e0 - s0 < 2) return false;
+  S.free = { pi:a.pi, start:s0, end:e0 }; S.parts = new Set();
+  sel.removeAllRanges();
+  render();
+  return true;
+}
+function paintFree() {
+  if (!window.CSS?.highlights) return;
+  CSS.highlights.delete('free');
+  const root = document.getElementById('postv'), p = cur();
+  if (!S.free || !root || !p) return;
+  let base = 0; for (let i = 0; i < S.free.pi; i++) base += p._P[i].length + 2;
+  const want = [base + S.free.start, base + S.free.end], pos = [];
+  let n = 0;
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: t => t.parentElement.closest('[data-skip]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  for (let t = w.nextNode(); t && pos.length < 2; t = w.nextNode()) {
+    const L = t.nodeValue.length;
+    while (pos.length < 2 && want[pos.length] <= n + L) pos.push([t, want[pos.length] - n]);
+    n += L;
+  }
+  if (pos.length < 2) return;
+  const rg = new Range(); rg.setStart(...pos[0]); rg.setEnd(...pos[1]);
+  CSS.highlights.set('free', new Highlight(rg));
+}
 // selected parts → contiguous ranges to save on
 function targetRanges(p, z) {
+  if (S.free) return [{ start:S.free.start, end:S.free.end, pi:S.free.pi, k:-1 }];
   const ps = partsOf(p, z), sel = [...S.parts].filter(k => ps[k]).sort((a, b) => a - b);
   const out = [];
   for (const k of sel) {
@@ -505,7 +569,7 @@ function firstOpenPost() {
   const p = D().posts.find(needsWork);
   return (p || D().posts[0])?.sample_id;
 }
-function resetDecision() { S.pick = new Set(); S.labels = []; S.vals = new Map(); S.act = null; S.parts = new Set(); S.why = null; S.whyOff = null; }
+function resetDecision() { S.free = null; S.pick = new Set(); S.labels = []; S.vals = new Map(); S.act = null; S.parts = new Set(); S.why = null; S.whyOff = null; }
 
 // ---------- render
 function legend() {
@@ -604,7 +668,7 @@ function focusText(p, z) {
   let html = '', pos = z.start;
   for (const r of ps) {
     if (r.a > pos) html += markText(p, z.pi, pos, r.a, null);
-    html += `<span class="part${S.parts.has(r.k) ? ' is-sel' : ''}" data-part="${r.k}" title="بخش ${faN(r.k + 1)}"><span class="pno" aria-hidden="true">${faN(r.k + 1)}</span>${markText(p, z.pi, r.a, r.b, null)}</span>`;
+    html += `<span class="part${S.parts.has(r.k) ? ' is-sel' : ''}" data-part="${r.k}" title="بخش ${faN(r.k + 1)}"><span class="pno" aria-hidden="true" data-skip>${faN(r.k + 1)}</span>${markText(p, z.pi, r.a, r.b, null)}</span>`;
     pos = r.b;
   }
   if (z.end > pos) html += markText(p, z.pi, pos, z.end, null);
@@ -667,7 +731,7 @@ function desk(p) {
   const tr = targetRanges(p, z);
   const col = c => {
     const os = z.opts.filter(o => o.c === c);
-    return `<div class="ocol"><h3>${CS.nameTag(c, esc(name(c)))}</h3>${os.length ? os.map(o => `<button type="button" class="opt${tr.length && !o.hls.some(h => tr.some(r => h.start_offset < r.end && h.end_offset > r.start)) ? ' far' : ''}" data-opt="${o.j}" aria-pressed="${S.pick.has(o.j)}">
+    return `<div class="ocol"><h3>${CS.nameTag(c, esc(name(c)))}</h3>${os.length ? os.map(o => `<button type="button" class="opt${tr.length && !o.hls.some(h => tr.some(r => (r.pi ?? z.pi) === h.paragraph_idx && h.start_offset < r.end && h.end_offset > r.start)) ? ' far' : ''}" data-opt="${o.j}" aria-pressed="${S.pick.has(o.j)}">
       <span class="l"><span class="lab">${esc(o.label)}</span><kbd>${o.j + 1}</kbd></span>
       <span class="sub">${o.hls.length > 1 ? faN(o.hls.length) + ' تکه · ' : ''}${o.hls.some(h => h.sentiment) ? 'والانس: ' + [...new Set(o.hls.map(h => toneOf(h.sentiment)?.fa).filter(Boolean))].join('، ') : ''}</span></button>`).join('') : '<div class="none">کدی نزده</div>'}</div>`;
   };
@@ -683,6 +747,7 @@ function desk(p) {
   ${partsBar(p, z)}
   <div class="opts">${PEOPLE.map(col).join('')}</div>
   <div class="card decide dock">
+    ${S.free ? `<div class="row"><span class="hint">کد روی متن انتخابی</span><span class="freeq" title="${esc(p._P[S.free.pi].slice(S.free.start, S.free.end))}">“${esc(p._P[S.free.pi].slice(S.free.start, S.free.end))}”</span><button type="button" class="btn" data-freex title="لغو انتخاب (Esc)">×</button></div>` : `<div class="hint">برای کد روی هر جای پست (حتی متن کم‌رنگ)، همان‌جا را با ماوس انتخاب کنید.</div>`}
     ${z.tri.length ? `<div class="row"><span class="hint">ثبت‌شده</span><span class="chosen">${savedChips}</span></div>` : ''}
     ${uniq.length ? `<div class="row"><span class="hint">انتخاب شما</span><span class="chosen">${uniq.map(l => `<span class="chip4${S.act === 'c' + norm(l) ? ' act' : ''}"><span class="lb" data-act="c${esc(norm(l))}">${esc(l)}</span>${valMini(S.vals.get(norm(l)) || null, 'data-cv', norm(l), l)}<button type="button" data-unpick="${esc(norm(l))}" aria-label="برداشتن">×</button></span>`).join('')}</span></div>` : ''}
     <div class="row">
@@ -771,8 +836,8 @@ async function saveRows(p, z, plan) {
   for (const x of plan) {
     const cid = await codeId4(x.label);
     await api(`${API}/highlights`, { method:'POST', body:JSON.stringify({
-      coder_id:TRI, sample_id:p.sample_id, source:'post', paragraph_idx:z.pi,
-      start_offset:x.start, end_offset:x.end, quote:p._P[z.pi].slice(x.start, x.end), code_id:cid,
+      coder_id:TRI, sample_id:p.sample_id, source:'post', paragraph_idx:x.pi ?? z.pi,
+      start_offset:x.start, end_offset:x.end, quote:p._P[x.pi ?? z.pi].slice(x.start, x.end), code_id:cid,
       ...(x.tone ? { sentiment:x.tone } : {}) }) });
   }
 }
@@ -799,7 +864,7 @@ async function commit() {
   if (tr.length) {
     // chosen labels go on the selected part(s), whoever proposed them
     const labs = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
-    for (const l of labs) for (const r of tr) plan.push({ label:l, start:r.start, end:r.end });
+    for (const l of labs) for (const r of tr) plan.push({ label:l, start:r.start, end:r.end, pi:r.pi });
   } else {
     for (const j of S.pick) { const o = z.opts[j]; if (o) plan.push({ label:o.label, start:o.start, end:o.end }); }
     for (const l of S.labels) plan.push({ label:l, start:z.start, end:z.end });
@@ -810,9 +875,10 @@ async function commit() {
   const ok = await run(async () => {
     await saveRows(p, z, uniq);
     delete notes[z.key]; saveNotes();
-  }, `ثبت شد: ${[...new Set(uniq.map(x => x.label))].join('، ')}${tr.length ? ' · بخش ' + [...S.parts].sort((a, b) => a - b).map(k => faN(k + 1)).join('، ') : ''}`);
+  }, `ثبت شد: ${[...new Set(uniq.map(x => x.label))].join('، ')}${S.free ? ' · متن انتخابی' : tr.length ? ' · بخش ' + [...S.parts].sort((a, b) => a - b).map(k => faN(k + 1)).join('، ') : ''}`);
   if (!ok) return;
   const key = z.key, lastK = tr.length ? Math.max(...S.parts) : -1;
+  if (S.free) { S.free = null; S.pick = new Set(); S.labels = []; S.vals = new Map(); S.act = null; await refresh(true); render(); return; } // free selection: stay here
   await refresh(true);
   if (tr.length && stayOnParts(key, lastK)) return;
   goNextOpen(key);
@@ -926,6 +992,7 @@ async function bulkAgree() {
 
 // ---------- events
 function wire() {
+  paintFree();
   const pv = document.getElementById('postv'), fc = document.getElementById('focus');
   if (pv && fc && !S.open) pv.scrollTop = Math.max(0, fc.offsetTop - pv.offsetTop - pv.clientHeight / 2 + fc.offsetHeight / 2);
   const pq = document.getElementById('pq');
@@ -946,10 +1013,16 @@ function wire() {
     inp.onblur = () => setTimeout(() => { const b = document.getElementById('sugg'); if (b) b.hidden = true; }, 150);
   }
 }
+// a mouse/touch selection inside the post text becomes the target of the next code
+const onSelEnd = e => { if (e.target.closest?.('#postv')) setTimeout(captureFree, 0); };
+app.addEventListener('mouseup', onSelEnd);
+app.addEventListener('touchend', e => { if (e.target.closest?.('#postv')) setTimeout(captureFree, 350); });
 app.addEventListener('click', e => {
   const t = e.target;
   const sid = t.closest('[data-sid]');
   if (sid) { S.sid = sid.dataset.sid; const pz = passages(cur()); S.pz = Math.max(0, pz.findIndex(z => z.state === 'open')); resetDecision(); render(); document.getElementById('main')?.scrollTo(0, 0); return; }
+  if (t.closest('[data-freex]')) { S.free = null; render(); return; }
+  if (t.closest('#postv') && window.getSelection && !window.getSelection().isCollapsed) return; // a drag, not a click
   const pt = t.closest('[data-part]');
   if (pt && !window.getSelection()?.toString()) { const k = Number(pt.dataset.part); S.parts.has(k) ? S.parts.delete(k) : S.parts.add(k); render(); return; }
   if (t.closest('[data-allparts]')) { S.parts = new Set(); render(); return; }
@@ -1022,6 +1095,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.target.closest?.('input,textarea')) return;
+  if (e.key === 'Escape' && S.free) { S.free = null; render(); return; }
   if (e.code === 'KeyX') { e.preventDefault(); toggleWhy(); return; }
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   if (whyOpen(cur())) {
