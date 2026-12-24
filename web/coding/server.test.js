@@ -270,7 +270,7 @@ test('review desk («جمع‌بندی») is served on both bases and linked as 
   assert.match(reviewHtml, /const TRI = 4/);
   assert.doesNotMatch(reviewHtml, /fonts\.googleapis|Vazirmatn/);
   const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
-  assert.match(shellJs, /key: 'review', label: 'جمع‌بندی', only: '\/code-80'/);
+  assert.match(shellJs, /key: 'review', label: 'جمع‌بندی', icon: 'triangle', only: '\/code-80'/);
   await withServer(async base => {
     for (const p of ['/code-80/review', '/code/review']) {
       const res = await fetch(base + p);
