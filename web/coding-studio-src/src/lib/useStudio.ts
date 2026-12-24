@@ -183,7 +183,7 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
     } catch (e) { fail(e); }
   }
 
-  /** Set the tone («لحن») on every row of a passage. One undo restores each row's previous tone. */
+  /** Set the valence («والانس») on every row of a passage. One undo restores each row's previous tone. */
   async function setSentiment(ids: number[], sentiment: Sentiment | null) {
     const rows = (wsRef.current?.highlights || []).filter(h => ids.includes(h.id) && h.id > 0);
     if (!rows.length) return;
@@ -194,7 +194,7 @@ export function useStudio(backend: Backend, coderId: number, onUnauthorized: () 
     };
     try {
       await apply(() => sentiment);
-      pushUndo('لحن تغییر کرد', () => apply(id => before.get(id) ?? null));
+      pushUndo('والانس تغییر کرد', () => apply(id => before.get(id) ?? null));
     } catch (e) {
       setWs(w => ({ ...w, highlights: w.highlights.map(h => (before.has(h.id) ? { ...h, sentiment: before.get(h.id) ?? null } : h)) }));
       fail(e);

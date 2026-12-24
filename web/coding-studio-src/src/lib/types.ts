@@ -43,7 +43,7 @@ export interface Code {
   created_at?: string;
 }
 
-/** Passage tone («لحن»). NULL in the DB = not set. */
+/** Valence («والانس»). NULL in the DB = not set. */
 export type Sentiment = 'positive' | 'negative' | 'neutral' | 'mixed';
 
 export interface Highlight {

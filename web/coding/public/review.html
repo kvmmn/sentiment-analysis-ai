@@ -247,7 +247,7 @@ const app = document.getElementById('app');
 const TONES = [
   { key:'positive', fa:'مثبت', g:'+', c:'#0f766e', k:'KeyQ', kl:'Q' },
   { key:'negative', fa:'منفی', g:'−', c:'#be2e2e', k:'KeyW', kl:'W' },
-  { key:'neutral', fa:'خنثی', g:'○', c:'#5f6672', k:'KeyE', kl:'E' },
+  { key:'neutral', fa:'خنثی', g:'0', c:'#5f6672', k:'KeyE', kl:'E' },
   { key:'mixed', fa:'دوسویه', g:'±', c:'#b45309', k:'KeyR', kl:'R' },
 ];
 const toneOf = k => TONES.find(t => t.key === k) || null;
@@ -628,7 +628,7 @@ function whyCard(p) {
 }
 const whyReady = w => w.set.size > 0 && (!w.set.has('other') || !!w.note.trim());
 function toneBar(val, attr) {
-  return `<span class="tone" role="radiogroup" aria-label="لحن"><span class="h">لحن</span>${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${t.key}" style="--t:${t.c}" title="${t.fa} (${t.kl})"><b aria-hidden="true">${t.g}</b> ${t.fa} <kbd>${t.kl}</kbd></button>`).join('')}</span>`;
+  return `<span class="tone" role="radiogroup" aria-label="والانس"><span class="h">والانس</span>${TONES.map(t => `<button type="button" role="radio" aria-checked="${val === t.key}" ${attr}="${t.key}" style="--t:${t.c}" title="${t.fa} (${t.kl})"><b aria-hidden="true">${t.g}</b> ${t.fa} <kbd>${t.kl}</kbd></button>`).join('')}</span>`;
 }
 
 function desk(p) {
@@ -654,14 +654,14 @@ function desk(p) {
   const z = pz[S.pz];
   const zp = partsOf(p, z);
   const partNo = h => { const on = zp.filter(r => h.start_offset < r.b && h.end_offset > r.a); return zp.length > 1 && on.length < zp.length ? ` <small title="بخش">(${on.map(r => faN(r.k + 1)).join('،')})</small>` : ''; };
-  const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="لحن">${toneOf(h.sentiment)?.g}</b>` : ''}${partNo(h)}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
+  const savedChips = z.tri.map(h => `<span class="chip4 saved">${esc(codeOf(h)?.label || '؟')}${h.sentiment ? ` <b class="tm" title="والانس">${toneOf(h.sentiment)?.g}</b>` : ''}${partNo(h)}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
   const savedTone = z.tri.length && z.tri.every(h => (h.sentiment || null) === (z.tri[0].sentiment || null)) ? z.tri[0].sentiment : null;
   const tr = targetRanges(p, z);
   const col = c => {
     const os = z.opts.filter(o => o.c === c);
     return `<div class="ocol"><h3>${CS.nameTag(c, esc(name(c)))}</h3>${os.length ? os.map(o => `<button type="button" class="opt${tr.length && !o.hls.some(h => tr.some(r => h.start_offset < r.end && h.end_offset > r.start)) ? ' far' : ''}" data-opt="${o.j}" aria-pressed="${S.pick.has(o.j)}">
       <span class="l"><span class="lab">${esc(o.label)}</span><kbd>${o.j + 1}</kbd></span>
-      <span class="sub">${o.hls.length > 1 ? faN(o.hls.length) + ' تکه · ' : ''}${o.hls.some(h => h.sentiment) ? 'لحن: ' + [...new Set(o.hls.map(h => toneOf(h.sentiment)?.fa).filter(Boolean))].join('، ') : ''}</span></button>`).join('') : '<div class="none">کدی نزده</div>'}</div>`;
+      <span class="sub">${o.hls.length > 1 ? faN(o.hls.length) + ' تکه · ' : ''}${o.hls.some(h => h.sentiment) ? 'والانس: ' + [...new Set(o.hls.map(h => toneOf(h.sentiment)?.fa).filter(Boolean))].join('، ') : ''}</span></button>`).join('') : '<div class="none">کدی نزده</div>'}</div>`;
   };
   const chosen = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
   const uniq = [...new Map(chosen.map(l => [norm(l), l])).values()];
@@ -698,7 +698,7 @@ function side(p) {
     const st = z.state === 'done' ? '✓ مثلث' : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
     return `<button type="button" class="pz ${z.state === 'done' ? 'is-done' : z.state === 'none' ? 'is-none' : ''}" data-pz="${z.i}" aria-current="${z.i === S.pz}" title="${esc(z.text)}"><span class="d"></span><span class="t" dir="ltr">${faN(z.i + 1)}. ${esc(z.text)}</span><span class="st">${st}</span></button>`;
   }).join('') : '<div class="hint">تکه‌ای نیست.</div>') +
-  (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" title="کد مشترک را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون لحن)" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button>` : '');
+  (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" title="کد مشترک را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون والانس)" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button>` : '');
 }
 
 // ---------- all-codes suggestions
@@ -882,7 +882,7 @@ async function setSavedTone(tone) {
   const z = curZ(); if (!z?.tri.length) return;
   await run(async () => {
     for (const h of z.tri) await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:tone }) });
-  }, tone ? `لحن: ${toneOf(tone).fa}` : 'لحن برداشته شد');
+  }, tone ? `والانس: ${toneOf(tone).fa}` : 'والانس برداشته شد');
   await refresh(true);
 }
 async function bulkAgree() {

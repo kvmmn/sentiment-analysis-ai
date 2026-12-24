@@ -106,7 +106,8 @@ async function ensureSegmentGroupColumn(sql, dbKey) {
   ensuredSegmentGroup.add(dbKey);
 }
 
-// Passage tone («لحن»): one of four values per highlight row, NULL = not set yet.
+// Valence («والانس»; Saldaña's magnitude coding: + − 0 ±): the author's expressed stance toward the coded idea.
+// One of four values per highlight row (= per code application), NULL = not set yet. Column name stays `sentiment`.
 export const SENTIMENTS = ['positive', 'negative', 'neutral', 'mixed'];
 /** undefined = not sent; null = clear; a valid value; or false = invalid. */
 export function parseSentiment(raw) {
@@ -228,6 +229,9 @@ async function ensureCodebookSchema(sql, dbKey) {
       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
     )`;
+  // Draft texts for the empty fields ({description, inclusion, exclusion, example, example_from}).
+  // Kept apart from the team's own text: a draft only becomes entry text when someone confirms or edits it.
+  await sql`ALTER TABLE codebook_entries ADD COLUMN IF NOT EXISTS suggestions JSONB`;
   ensuredCodebook.add(dbKey);
 }
 /** Pick the codebook text fields present in a request body (trimmed, capped). */
@@ -866,7 +870,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
         const [entries, archived] = await Promise.all([
           sql`
             SELECT e.code_id, e.ref_no, c.label, c.color_idx, c.theme_id,
-                   e.description, e.inclusion, e.exclusion, e.example, e.notes,
+                   e.description, e.inclusion, e.exclusion, e.example, e.notes, e.suggestions,
                    e.created_at, e.updated_at
             FROM codebook_entries e
             JOIN coding_codes c ON c.id = e.code_id AND c.coder_id = ${codebookCoder}

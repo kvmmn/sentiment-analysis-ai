@@ -1461,3 +1461,22 @@ On phones the studio hides the inline-label toggle so the bar fits.
 **Verification:** `web/coding` tests pass (20). The real server ran against a local Postgres 16 with the previous schema and six invented posts: columns added, reasons, undo, cancel, note, failed save and phone width checked in Chromium. Not run against Neon, because the team was coding live.
 
 **Open:** team review of the reason list; reasons are not shown in Studio or compare.
+
+## 101. Codebook tab: drafts, in-place paper table, valence (2026-12-24)
+
+**Ask (Kaveh, during the team meeting):** make tab ۵ cleaner and easier to use; make the paper table look good; fill the Example column from a real usage; write default description and inclusion/exclusion texts that the team will edit; turn «لحن» into valence as Morteza described (19 Dec recap: a column showing where each code is used positively or negatively); delete the test code; the codebook must contain only the Triangle's codes.
+
+**Built:**
+- `codebook_entries.suggestions` (JSONB, additive): draft texts, stored apart from the team's fields. A draft is shown with a yellow line and becomes entry text only when someone edits or confirms it. Status is «نهایی» only when description, a criterion and a rephrased example come from the team.
+- Example: a rephrased draft where one exists; otherwise the page picks a passage coded with the code and flags it as verbatim, to be rephrased before publication. Exports tag it the same way.
+- `codebook.html`: list with the entry editor beside it on wide screens; other coders' labels removed from the list (only a folded writing aid inside an entry); codes on no passage listed separately and left out of the paper table; paper table editable in place, with a Valence column (count and post ids per value), also in the Word/CSV exports.
+- UI word «لحن» → «والانس» in the Studio, review desk and codebook; neutral glyph ○ → 0, as in the paper draft. Column `sentiment` unchanged.
+- Fixed: moving quickly to another entry could show the previous entry's unsaved text.
+
+**Data changes (Stage 4 DB, backed up in `backup_20261224_*` tables):** test code 600 (C01) and its two highlights on E01 deleted; Claude-written drafts stored for the 22 remaining Triangle codes. They are proposals, not team decisions. No draft text is in this repository.
+
+**Verification:** `web/coding` tests, Studio tests and typecheck pass; Playwright with a mocked API (autosave, confirm, in-place editing, failed save, exports, phone width). Live deployment not yet checked.
+
+**Follow-up (Kaveh, same day):** the review desk tab shows a green triangle instead of the name «جمع‌بندی» (name kept as tooltip and accessible label). Approved for release.
+
+**Open:** C05 («How can we integrate AI into BIM?») is on no passage; merge into C06 or delete. New codes get an automatic example but no drafted definition. Whether the Valence column stays in the published table is for the team to decide.

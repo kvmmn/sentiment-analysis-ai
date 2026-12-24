@@ -1,4 +1,4 @@
-# Review desk («جمع‌بندی») and passage sentiment («لحن») — spec
+# Review desk («جمع‌بندی») and valence («والانس», until 2026-12-24 «لحن») — spec
 
 Status: implemented 2026-12-19 (PR pending Kawe's preview check). Requested by Kawe 2026-12-19, sketch round 5 option B approved.
 Sketches: design canvas "اتود نمایش برچسب کدها", page «دور ۵ · جمع‌بندی», artboard «ب · میز جمع‌بندی».
@@ -11,9 +11,11 @@ turning coder filters off to select text, writing the code, then turning the fil
 Too many steps. The review desk walks the post passage by passage and lets the group decide with
 one key press, while every coder's code stays visible.
 
-## 2. Passage sentiment («لحن»)
+## 2. Valence («والانس»)
 
-Every coded passage carries one of four values. Persian UI word: **لحن** (tone).
+Every coded passage carries one of four values. UI word: **والانس** (Valence). It follows
+magnitude coding (Saldaña, 2016) as described in the paper draft: + − 0 ±, assigned from the author's
+expressed viewpoint, not the researcher's judgment. The DB column keeps its name, `sentiment`.
 
 | value (DB) | UI | meaning |
 |---|---|---|
@@ -48,10 +50,10 @@ API (both `/api/coding` and `/api/coding-80`):
 
 UI:
 
-- Studio code picker: a 4-way «لحن» control under the applied codes; applies to every row of
+- Studio code picker: a 4-way «والانس» control under the applied codes; applies to every row of
   the passage. New rows inherit the passage's current tone.
 - Review desk: the same control on the decision row; saved with the Triangle rows.
-- Studio text: the tone glyph (+ − ○ ±) follows the code name where a run starts.
+- Studio text: the tone glyph (+ − 0 ±) follows the code name where a run starts.
 - Not yet: tone in compare / code map (TODO, read-only marker).
 
 ## 3. Review desk page
@@ -76,7 +78,7 @@ Layout (desktop; stacks on phones):
 - **Options**: one card per coder 1–3 with their code(s) on that passage, key 1/2/3.
   Several can be chosen. Plus `N` = new code / search all codes (every coder's labels),
   `0` = no code (passage is explicitly left uncoded by the Triangle), `S` = later.
-- **Tone** («لحن») 4-way control: click, or keys `Q W E R` (positive, negative, neutral, mixed; physical key positions, so they also work on a Persian keyboard layout). With nothing chosen yet, the control changes the tone of the Triangle rows already saved on the passage.
+- **Valence** («والانس») 4-way control: click, or keys `Q W E R` (positive, negative, neutral, mixed; physical key positions, so they also work on a Persian keyboard layout). With nothing chosen yet, the control changes the tone of the Triangle rows already saved on the passage.
 - `Enter` saves and moves to the next open passage (then to the next post with open passages). `↑/↓` previous/next passage.
 - **Passage map** of the post: each passage's status (agreed ✓, partly ◐, different ≠, single ○,
   done by Triangle, skipped). Button «تأیید همهٔ هم‌نظرها» saves every passage where all coders

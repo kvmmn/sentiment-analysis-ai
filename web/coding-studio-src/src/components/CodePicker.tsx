@@ -25,7 +25,7 @@ interface Props {
   formatQuote?: (quote: string) => string;
   /** Triangle (consensus) only: every other coder's code labels, so any of them can be picked in one tap. */
   team?: { label: string; who: string }[];
-  /** Passage tone («لحن»): current shared value (null = not set) and setter. */
+  /** Valence («والانس»): current shared value (null = not set) and setter. */
   tone?: Sentiment | null;
   onTone?: (s: Sentiment | null) => void;
 }
@@ -252,11 +252,11 @@ export function CodePicker({
   );
 }
 
-/** Four-way tone control («لحن»). Tapping the current value clears it. */
+/** Four-way valence control («والانس»). Tapping the current value clears it. */
 export function ToneBar({ value, onChange, compact = false }: { value: Sentiment | null; onChange: (s: Sentiment | null) => void; compact?: boolean }) {
   return (
-    <div className={`tone-bar ${compact ? 'tone-compact' : ''}`} role="radiogroup" aria-label="لحن">
-      <span className="tone-h">لحن</span>
+    <div className={`tone-bar ${compact ? 'tone-compact' : ''}`} role="radiogroup" aria-label="والانس (Valence)">
+      <span className="tone-h">والانس</span>
       {SENTIMENTS.map(s => (
         <button key={s.key} type="button" role="radio" aria-checked={value === s.key}
           className={`tone-opt ${value === s.key ? 'is-on' : ''}`} style={{ ['--tone' as string]: s.color }}

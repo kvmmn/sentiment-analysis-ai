@@ -35,6 +35,15 @@ export function CompareIcon({ size = 15 }: { size?: number }) {
   );
 }
 
+/** The review desk tab: the sign of the consensus coder «مثلث», in the app accent. Same shape as web/shared/app-shell. */
+export function TriangleIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" aria-hidden="true" focusable="false" style={{ display: 'block' }}>
+      <path d="M8 2.6 14 13H2z" fill="#0f766e" stroke="#0f766e" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 export function CompareLink({ post, label = 'مقایسهٔ کدگذارها', compact = false, className = '' }: { post?: string | null; label?: string; compact?: boolean; className?: string }) {
   const href = post ? `${COMPARE_URL}#${encodeURIComponent(post)}` : COMPARE_URL;
   return (
@@ -103,7 +112,7 @@ export function StageSubNav({ active, coderId, post, className = '' }: { active:
       <a href={studioHref} aria-current={active === 'studio' ? 'page' : undefined} className={`sub-tab ${active === 'studio' ? 'sub-tab-on' : ''}`}>استودیو</a>{' '}
       <a href={compareHref} aria-current={active === 'compare' ? 'page' : undefined} className={`sub-tab ${active === 'compare' ? 'sub-tab-on' : ''}`}>مقایسه</a>{' '}
       <a href={codesHref} aria-current={active === 'codes' ? 'page' : undefined} className={`sub-tab ${active === 'codes' ? 'sub-tab-on' : ''}`}>نقشهٔ کدها</a>
-      {STAGE_CONFIG.basePath === '/code-80' && <>{' '}<a href={post ? `${REVIEW_URL}#${encodeURIComponent(post)}` : REVIEW_URL} className="sub-tab">جمع‌بندی</a></>}
+      {STAGE_CONFIG.basePath === '/code-80' && <>{' '}<a href={post ? `${REVIEW_URL}#${encodeURIComponent(post)}` : REVIEW_URL} className="sub-tab" title="جمع‌بندی" aria-label="جمع‌بندی"><TriangleIcon /></a></>}
     </nav>
   );
 }

@@ -294,7 +294,7 @@ test('review desk («جمع‌بندی») is served on both bases and linked as 
   assert.match(reviewHtml, /const TRI = 4/);
   assert.doesNotMatch(reviewHtml, /fonts\.googleapis|Vazirmatn/);
   const shellJs = readFileSync(new URL('./public/app-shell/app-shell.js', import.meta.url), 'utf8');
-  assert.match(shellJs, /key: 'review', label: 'جمع‌بندی', only: '\/code-80'/);
+  assert.match(shellJs, /key: 'review', label: 'جمع‌بندی', icon: 'triangle', only: '\/code-80'/);
   await withServer(async base => {
     for (const p of ['/code-80/review', '/code/review']) {
       const res = await fetch(base + p);
@@ -339,4 +339,13 @@ test('codebook text helpers: pick only known fields, merge keeps target text and
     mergeCodebookText({ description: 'T', inclusion: '', exclusion: '', example: '', notes: 'n' }, { description: 'S', inclusion: 'I', exclusion: '', example: 'E', notes: '' }),
     { description: 'T', inclusion: 'I', exclusion: '', example: 'E', notes: 'n' },
   );
+});
+
+test('codebook page: Triangle entries only, drafts kept apart from team text, valence wording', () => {
+  const serverSrc = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  assert.match(serverSrc, /ADD COLUMN IF NOT EXISTS suggestions JSONB/);
+  assert.match(serverSrc, /JOIN coding_codes c ON c\.id = e\.code_id AND c\.coder_id = \$\{codebookCoder\}/);
+  assert.match(codebookHtml, />Valence<\/th>/);
+  assert.match(codebookHtml, /\[draft\]/);
+  for (const page of [codebookHtml, readFileSync(new URL('./public/review.html', import.meta.url), 'utf8')]) assert.doesNotMatch(page, /لحن/);
 });

@@ -21,8 +21,17 @@
     { key: 'compare', label: 'مقایسه' },
     { key: 'codes', label: 'نقشهٔ کدها' },
     // Consensus («مثلث») review desk exists only on Stage 4 (coding 80).
-    { key: 'review', label: 'جمع‌بندی', only: '/code-80' },
+    { key: 'review', label: 'جمع‌بندی', icon: 'triangle', only: '/code-80' },
   ];
+
+  /** The sign of the consensus coder «مثلث», in the app accent (review desk tab). */
+  function triangleSvg() {
+    return (
+      '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true" focusable="false" style="display:block">' +
+        '<path d="M8 2.6 14 13H2z" fill="#0f766e" stroke="#0f766e" stroke-width="1.6" stroke-linejoin="round"/>' +
+      '</svg>'
+    );
+  }
 
   /** Brand mark: two opposing corner brackets (same geometry as assets/sentiment-ai-logo.png). */
   function hubHomeSvg() {
@@ -96,7 +105,8 @@
       var on = s.key === activeSub;
       return (
         '<a class="sub-tab' + (on ? ' sub-tab-on' : '') + '" data-sub="' + esc(s.key) + '" href="' + esc(href) + '"' +
-        (on ? ' aria-current="page"' : '') + '>' + esc(s.label) + '</a>'
+        (s.icon ? ' title="' + esc(s.label) + '" aria-label="' + esc(s.label) + '"' : '') +
+        (on ? ' aria-current="page"' : '') + '>' + (s.icon === 'triangle' ? triangleSvg() : esc(s.label)) + '</a>'
       );
     }).join(' ');
   }
