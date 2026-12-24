@@ -42,8 +42,8 @@ Data model:
 API (both `/api/coding` and `/api/coding-80`):
 
 - `POST /highlights` accepts optional `sentiment`. Invalid value → `400 bad_sentiment`.
-  If an identical row already exists and a sentiment is given, the existing row's sentiment is
-  updated.
+  If an identical row already exists and a non-null sentiment is given, the existing row's
+  sentiment is updated; `null` (not set yet) leaves it alone.
 - `PATCH /highlights/:id` accepts `code_id` and/or `sentiment` (`null` clears it). At least one
   is required. Scoped to `coder_id` as before.
 - `GET /workspace` and `GET /export` return the column.
@@ -58,7 +58,7 @@ UI:
 - Review desk: each chosen code (coder option or new) and each saved Triangle code has its own
   control. A coder option starts with the valence that coder gave (when unambiguous). Keys
   `Q W E R` act on the highlighted code (last picked or clicked). Changing a saved code PATCHes
-  that row only. «تأیید همهٔ هم‌نظرها» keeps the coders' valence when they all gave the same one.
+  that code only (all pieces of the same multi-part code, never another code on it). «تأیید همهٔ هم‌نظرها» keeps the coders' valence when they all gave the same one.
 - Compare: glyph after each code in the ledger and the tap sheet (a run splits on valence);
   Triangle codes written from compare get the same per-code control.
 - Code map: per code, counts per valence; a glyph on each quote.

@@ -253,7 +253,7 @@ function showLogin(msg) {
   };
 }
 
-let lastSig = '', lastAt = 0, busy = false;
+let lastSig = '', lastAt = 0, running = null;
 const sig = d => JSON.stringify([d.posts.map(p => [p.sample_id, p.post_text]), d.codes, d.themes, d.highlights, d.post_status]);
 function syncText(err) {
   const el = document.getElementById('syncTxt'); if (!el) return;
@@ -278,9 +278,14 @@ async function load() {
 }
 
 // Live sync: re-read the database and redraw only when something changed (new posts, edits, codes added or removed).
-async function refresh(force) {
-  if (!D() || busy) return;
-  busy = true;
+// A forced refresh (after a write) never settles for a poll that may have read the data before that write.
+function refresh(force) {
+  if (!D()) return Promise.resolve();
+  if (running) return force ? running.then(() => refresh(true)) : running;
+  running = pull(force).finally(() => { running = null; });
+  return running;
+}
+async function pull(force) {
   try {
     const d = await api(`${API}/export`);
     lastAt = Date.now();
@@ -294,11 +299,12 @@ async function refresh(force) {
   } catch (e) {
     if (e.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
     syncText(true);
-  } finally { busy = false; }
+  }
 }
-setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 30000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastAt > 5000) refresh(); });
-window.addEventListener('focus', () => { if (Date.now() - lastAt > 5000) refresh(); });
+const idle = () => document.visibilityState === 'visible' && !document.activeElement?.closest?.('.tri-form'); // don't redraw over a code being typed
+setInterval(() => { if (idle()) refresh(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (idle() && Date.now() - lastAt > 5000) refresh(); });
+window.addEventListener('focus', () => { if (idle() && Date.now() - lastAt > 5000) refresh(); });
 document.getElementById('syncBtn').onclick = () => refresh(true);
 
 function prepare(d) {
@@ -551,12 +557,12 @@ document.addEventListener('click', e => {
   if (del) triAct(() => api(`${API}/highlights/${del.dataset.triDel}?coder=4`, { method:'DELETE' }), del);
   const tv = e.target.closest('[data-tri-val]');
   if (tv) {
-    // valence of this one code; pieces of the same multi-part code share it
+    // valence of this one code; its pieces share it, other codes on the same multi-part passage keep theirs
     const [id, k] = tv.dataset.triVal.split('|');
     const all = [...D().byPost.values()].flat(), h = all.find(x => x.id === Number(id));
     if (!h) return;
     const next = h.sentiment === k ? null : k;
-    const rows = h.segment_group_id ? all.filter(x => x.coder_id === 4 && x.segment_group_id === h.segment_group_id) : [h];
+    const rows = h.segment_group_id ? all.filter(x => x.coder_id === 4 && x.code_id === h.code_id && x.segment_group_id === h.segment_group_id) : [h];
     triAct(async () => { for (const r of rows) await api(`${API}/highlights/${r.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:4, sentiment:next }) }); }, tv);
   }
 });
@@ -769,7 +775,7 @@ window.addEventListener('keydown', e => {
 
 window.addEventListener('hashchange', () => {
   const h = decodeURIComponent(location.hash.slice(1));
-  if (D() && h !== S.sid && D().posts.some(p => p.sample_id === h)) { S.sid = h; S.sel = null; render(); }
+  if (D() && h !== S.sid && D().posts.some(p => p.sample_id === h)) { S.sid = h; S.sel = null; S.pick = null; render(); }
 });
 
 load();

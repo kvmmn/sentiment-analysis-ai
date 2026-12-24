@@ -297,7 +297,7 @@ function showLogin(msg) {
 }
 
 // ---------- data
-let lastSig = '', lastAt = 0, busy = false;
+let lastSig = '', lastAt = 0, running = null, centred = null;
 const sig = d => JSON.stringify([d.posts.length, d.codes, d.highlights, (d.post_status || []).map(r => [r.coder_id, r.sample_id, r.relevance || null, r.relevance_reasons || null, r.relevance_note || null])]);
 function syncText(err) {
   const el = document.getElementById('syncTxt'); if (!el) return;
@@ -398,7 +398,7 @@ function passages(p) {
     }
     z.opts = [...opts.values()].sort((a, b) => a.c - b.c || a.label.localeCompare(b.label));
     z.opts.forEach((o, j) => { o.j = j; o.start = Math.min(...o.hls.map(h => h.start_offset)); o.end = Math.max(...o.hls.map(h => h.end_offset)); });
-    z.ag = agreement(z);
+    z.ag = z.opts.length ? agreement(z) : ''; // only the Triangle coded here: nothing to agree on
     z.state = z.tri.length ? 'done' : notes[z.key] === 'none' ? 'none' : 'open';
     if (z.state === 'open') { const ps = partsOf(p, z); if (ps.length > 1 && ps.every(r => r.state === 'none')) z.state = 'none'; }
   });
@@ -470,11 +470,14 @@ function captureFree() {
   if (!root.contains(r.endContainer)) r.setEnd(root, root.childNodes.length);
   const p = cur(); if (!p) return false;
   let a = toPara(p, postOffsets(root, r.startContainer, r.startOffset)), b = toPara(p, postOffsets(root, r.endContainer, r.endOffset));
+  while (a.pi < b.pi && !p._P[a.pi].slice(a.off).trim()) a = { pi:a.pi + 1, off:0 }; // started in the gap after a paragraph
+  if (b.pi === a.pi && b.off <= a.off) return false; // only touches the edge of the text
   if (b.pi !== a.pi) { b = { pi:a.pi, off:p._P[a.pi].length }; toast('انتخاب تا آخر همین پاراگراف بریده شد.'); }
   const t = p._P[a.pi];
   let s0 = a.off, e0 = b.off;
-  while (s0 > 0 && /\w/.test(t[s0 - 1]) && /\w/.test(t[s0])) s0--;   // snap to whole words
-  while (e0 < t.length && /\w/.test(t[e0 - 1]) && /\w/.test(t[e0])) e0++;
+  const W = /[\p{L}\p{N}\p{M}_\u200c]/u;
+  while (s0 > 0 && W.test(t[s0 - 1]) && W.test(t[s0])) s0--;   // snap to whole words
+  while (e0 < t.length && W.test(t[e0 - 1]) && W.test(t[e0])) e0++;
   while (s0 < e0 && /\s/.test(t[s0])) s0++;
   while (e0 > s0 && /\s/.test(t[e0 - 1])) e0--;
   if (e0 - s0 < 2) return false;
@@ -539,6 +542,7 @@ const AG = { agree:['✓','هم‌نظر'], partial:['◐','بخشی مشترک'
 
 // ---------- load / refresh
 async function load() {
+  centred = null;
   app.innerHTML = '<div class="center empty">در حال بارگذاری…</div>';
   try {
     const d = await api(`${API}/export`);
@@ -565,30 +569,47 @@ function findZ(pz, old) {
   pz.forEach((z, i) => { const o = z.pi === old.pi ? Math.min(z.end, old.end) - Math.max(z.start, old.start) : 0; if (o > most) { most = o; best = i; } });
   return best;
 }
-async function refresh(force) {
-  if (!D() || busy) return;
-  busy = true;
+// A forced refresh (after a write) never settles for a poll that may have read the data before that write.
+function refresh(force) {
+  if (!D()) return Promise.resolve();
+  if (running) return force ? running.then(() => refresh(true)) : running;
+  running = pull(force).finally(() => { running = null; });
+  return running;
+}
+async function pull(force) {
   try {
     const d = await api(`${API}/export`);
     lastAt = Date.now();
     const sg = sig(d);
     if (force || sg !== lastSig) {
-      const keep = curZ();
+      const keep = curZ(), picked = keep ? [...S.pick].map(j => keep.opts[j]).filter(Boolean) : [];
+      const parts = keep && S.parts.size ? partsOf(cur(), keep).filter(r => S.parts.has(r.k)) : [];
       lastSig = sg; prepare(d);
       if (!D().posts.some(p => p.sample_id === S.sid)) S.sid = D().posts[0]?.sample_id;
       const pz = passages(cur());
       const at = findZ(pz, keep);
-      if (at >= 0) S.pz = at; else S.pz = Math.min(S.pz, Math.max(0, pz.length - 1));
+      if (at >= 0) {
+        // choices are held by position; a teammate's new code can shift them, so find the same ones again
+        S.pz = at;
+        S.pick = new Set(picked.map(o => pz[at].opts.find(x => x.c === o.c && x.n === o.n)?.j).filter(j => j != null));
+        S.parts = new Set(parts.map(r => partsOf(cur(), pz[at]).find(x => x.a === r.a && x.b === r.b)?.k).filter(k => k != null));
+        if (S.parts.size < parts.length) S.parts = new Set();
+      } else {
+        S.pz = Math.min(S.pz, Math.max(0, pz.length - 1));
+        if (keep) resetDecision(); // that passage is gone: never carry its choices over to another one
+      }
       render();
     }
     syncText();
   } catch (e) {
     if (e.status === 401) return showLogin('نشست منقضی شده؛ دوباره وارد شوید.');
     syncText(true);
-  } finally { busy = false; }
+  }
 }
-setInterval(() => { if (document.visibilityState === 'visible' && !S.saving && !document.activeElement?.closest?.('.newbox,.why input')) refresh(); }, 30000);
-window.addEventListener('focus', () => { if (Date.now() - lastAt > 5000) refresh(); });
+// no background redraw while someone is typing, saving or dragging a selection
+const idle = () => !S.saving && !selInPost() && !document.activeElement?.closest?.('.newbox,.why input,.psearch');
+setInterval(() => { if (document.visibilityState === 'visible' && idle()) refresh(); }, 30000);
+window.addEventListener('focus', () => { if (Date.now() - lastAt > 5000 && idle()) refresh(); });
 document.getElementById('syncBtn').onclick = () => refresh(true);
 
 const cur = () => D().posts.find(p => p.sample_id === S.sid);
@@ -893,7 +914,14 @@ async function commit() {
     const labs = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
     for (const l of labs) for (const r of tr) plan.push({ label:l, start:r.start, end:r.end, pi:r.pi });
   } else {
-    for (const j of S.pick) { const o = z.opts[j]; if (o) plan.push({ label:o.label, start:o.start, end:o.end }); }
+    // the same code picked from two coders is one Triangle code over both spans, not two rows
+    const by = new Map();
+    for (const j of S.pick) {
+      const o = z.opts[j], x = o && by.get(o.n);
+      if (x) { x.start = Math.min(x.start, o.start); x.end = Math.max(x.end, o.end); }
+      else if (o) by.set(o.n, { label:o.label, start:o.start, end:o.end });
+    }
+    plan.push(...by.values());
     for (const l of S.labels) plan.push({ label:l, start:z.start, end:z.end });
   }
   const seen = new Set(), uniq = plan.filter(x => { const k = norm(x.label) + '|' + x.start + '|' + x.end; if (seen.has(k)) return false; seen.add(k); return true; });
@@ -901,7 +929,7 @@ async function commit() {
   for (const x of uniq) x.tone = S.vals.get(norm(x.label)) || null;
   const ok = await run(async () => {
     await saveRows(p, z, uniq);
-    delete notes[z.key]; saveNotes();
+    if (!S.free || uniq.some(x => x.pi === z.pi && x.start < z.end && x.end > z.start)) { delete notes[z.key]; saveNotes(); }
   }, `ثبت شد: ${[...new Set(uniq.map(x => x.label))].join('، ')}${S.free ? ' · متن انتخابی' : tr.length ? ' · بخش ' + [...S.parts].sort((a, b) => a - b).map(k => faN(k + 1)).join('، ') : ''}`);
   if (!ok) return;
   const key = z, lastK = tr.length ? Math.max(...S.parts) : -1;
@@ -993,13 +1021,14 @@ function move(d) {
   const pz = passages(cur()); if (!pz.length) return;
   S.pz = (S.pz + d + pz.length) % pz.length; resetDecision(); render();
 }
-// valence of ONE saved Triangle row; other codes on the passage keep theirs
+// valence of ONE saved Triangle code (the pieces of a multi-part code share it); other codes keep theirs
 async function setSavedVal(id, key) {
   const h = curZ()?.tri.find(x => x.id === Number(id)); if (!h) return;
   const next = (h.sentiment || null) === key ? null : key;
   S.act = 's' + h.id;
+  const rows = h.segment_group_id ? D().byPost.get(h.sample_id).filter(x => x.coder_id === TRI && x.code_id === h.code_id && x.segment_group_id === h.segment_group_id) : [h];
   const ok = await run(async () => {
-    await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:next }) });
+    for (const r of rows) await api(`${API}/highlights/${r.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:next }) });
   }, `${codeOf(h)?.label || ''} · ${next ? 'والانس: ' + toneOf(next).fa : 'والانس برداشته شد'}`);
   if (ok) await refresh(true); else render();
 }
@@ -1025,7 +1054,10 @@ async function bulkAgree() {
 function wire() {
   paintFree();
   const pv = document.getElementById('postv'), fc = document.getElementById('focus');
-  if (pv && fc && !S.open) pv.scrollTop = Math.max(0, fc.offsetTop - pv.offsetTop - pv.clientHeight / 2 + fc.offsetHeight / 2);
+  // centre the passage when it is opened, not on every click: a selection further down must stay in view
+  const ck = pv && fc ? `${S.sid}|${S.pz}|${S.open}` : null, fresh = ck !== centred;
+  centred = ck;
+  if (ck && fresh && !S.open) pv.scrollTop = Math.max(0, fc.offsetTop - pv.offsetTop - pv.clientHeight / 2 + fc.offsetHeight / 2);
   const pq = document.getElementById('pq');
   if (pq) pq.oninput = () => { S.pq = pq.value; const pos = pq.selectionStart; render(); const n = document.getElementById('pq'); n.focus(); n.setSelectionRange(pos, pos); };
   const wn = document.getElementById('whyNote');
@@ -1049,7 +1081,7 @@ function wire() {
 const selInPost = () => { const sel = window.getSelection(), root = document.getElementById('postv'); return !!(root && sel && !sel.isCollapsed && sel.rangeCount && sel.getRangeAt(0).intersectsNode(root)); };
 document.addEventListener('mouseup', () => setTimeout(() => { if (selInPost()) captureFree(); }, 0));
 document.addEventListener('touchend', () => setTimeout(() => { if (selInPost()) captureFree(); }, 350));
-document.addEventListener('keyup', e => { if (e.shiftKey && selInPost()) captureFree(); });
+document.addEventListener('keyup', e => { if (e.key === 'Shift' && selInPost()) captureFree(); }); // when Shift is let go, so the selection can be extended
 app.addEventListener('click', e => {
   const t = e.target;
   const sid = t.closest('[data-sid]');
@@ -1057,8 +1089,8 @@ app.addEventListener('click', e => {
   if (t.closest('[data-freex]')) { S.free = null; render(); return; }
   if (t.closest('#postv') && window.getSelection && !window.getSelection().isCollapsed) return; // a drag, not a click
   const pt = t.closest('[data-part]');
-  if (pt && !window.getSelection()?.toString()) { const k = Number(pt.dataset.part); S.parts.has(k) ? S.parts.delete(k) : S.parts.add(k); render(); return; }
-  if (t.closest('[data-allparts]')) { S.parts = new Set(); render(); return; }
+  if (pt && !window.getSelection()?.toString()) { const k = Number(pt.dataset.part); S.free = null; S.parts.has(k) ? S.parts.delete(k) : S.parts.add(k); render(); return; }
+  if (t.closest('[data-allparts]')) { S.free = null; S.parts = new Set(); render(); return; }
   if (t.closest('[data-unout]')) { clearOut(); return; }
   if (t.closest('[data-out]')) { toggleWhy(); return; }
   const rs = t.closest('[data-rsn]'); if (rs) { toggleReason(rs.dataset.rsn); return; }
@@ -1071,7 +1103,7 @@ app.addEventListener('click', e => {
   const opt = t.closest('[data-opt]'); if (opt) { togglePick(Number(opt.dataset.opt)); return; }
   const un = t.closest('[data-unpick]'); if (un) { const n = un.dataset.unpick; const z = curZ(); for (const j of [...S.pick]) if (z.opts[j]?.n === n) S.pick.delete(j); S.labels = S.labels.filter(l => norm(l) !== n); S.vals.delete(n); if (S.act === 'c' + n) S.act = null; render(); return; }
   const sg = t.closest('[data-sg]'); if (sg) { const it = document.getElementById('sugg')._items[Number(sg.dataset.sg)]; addLabel(it.label); return; }
-  const cv = t.closest('[data-cv]'); if (cv) { const [n, k] = cv.dataset.cv.split('|'); setChosenVal(n, k); return; }
+  const cv = t.closest('[data-cv]'); if (cv) { const v = cv.dataset.cv, i = v.lastIndexOf('|'); setChosenVal(v.slice(0, i), v.slice(i + 1)); return; }
   const sv = t.closest('[data-sv]'); if (sv) { const [id, k] = sv.dataset.sv.split('|'); setSavedVal(id, k); return; }
   const ac = t.closest('[data-act]'); if (ac) { S.act = ac.dataset.act; render(); return; }
   const del = t.closest('[data-del]'); if (del) { run(() => api(`${API}/highlights/${del.dataset.del}?coder=${TRI}`, { method:'DELETE' }), 'کد مثلث برداشته شد').then(() => refresh(true)); return; }
@@ -1128,7 +1160,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.target.closest?.('input,textarea')) return;
-  if (e.key === 'Escape' && S.free) { S.free = null; render(); return; }
+  if (e.key === 'Escape' && S.free && !whyOpen(cur())) { S.free = null; render(); return; }
   if (e.code === 'KeyX') { e.preventDefault(); toggleWhy(); return; }
   const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code);
   if (whyOpen(cur())) {
@@ -1150,7 +1182,7 @@ document.addEventListener('keydown', e => {
     e.preventDefault();
     const curK = S.parts.size ? (e.code === 'BracketRight' ? Math.max(...S.parts) : Math.min(...S.parts)) : (e.code === 'BracketRight' ? -1 : ps.length);
     const k = Math.min(ps.length - 1, Math.max(0, curK + (e.code === 'BracketRight' ? 1 : -1)));
-    S.parts = new Set([k]); render(); return;
+    S.free = null; S.parts = new Set([k]); render(); return;
   }
   if (e.code === 'Digit0' || e.code === 'Numpad0') { markNone(); return; }
   const tn = TONES.find(t => t.k === e.code); if (tn) { setTone(tn.key); return; }

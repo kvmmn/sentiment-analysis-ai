@@ -349,3 +349,13 @@ test('codebook page: Triangle entries only, drafts kept apart from team text, va
   assert.match(codebookHtml, /\[draft\]/);
   for (const page of [codebookHtml, readFileSync(new URL('./public/review.html', import.meta.url), 'utf8')]) assert.doesNotMatch(page, /لحن/);
 });
+
+test('valence and drafts: null never wipes a stored valence, an emptied field discards its draft, pages patch one code only', () => {
+  const src = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(sentiment && existing\[0\]\.sentiment !== sentiment\)/);
+  assert.match(src, /suggestions = e\.suggestions - \$\{cleared\}::text\[\]/);
+  for (const page of ['review', 'compare']) {
+    const html = readFileSync(new URL(`./public/${page}.html`, import.meta.url), 'utf8');
+    assert.match(html, /x\.code_id === h\.code_id && x\.segment_group_id === h\.segment_group_id/);
+  }
+});
