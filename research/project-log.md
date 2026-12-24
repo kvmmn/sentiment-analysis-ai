@@ -1499,3 +1499,14 @@ On phones the studio hides the inline-label toggle so the bar fits.
 
 **Open:** space graph (tab ۶) does not show valence.
 
+
+## 104. Review desk: selections that end outside the text, and Triangle codes shown at their real range (2026-12-24)
+
+Kawe (E10, passage 3/3): selecting a whole two-line phrase and saving a code left the code on the old passage range. Cause: the desk only read a selection when the mouse button was released *inside* the post text. A drag that ends past the end of a line, below the text box or on the cards underneath was never read, so the code was saved on the passage (coders 1–3 frame) instead of the selection. Reproduced with Playwright on mock data.
+
+Fix in `web/coding/public/review.html`:
+- Selection is read on mouseup/touchend/shift+arrow keyup anywhere on the page, whenever it touches the post text; a range that starts or ends outside the text is clamped to it. `postOffsets` now handles element boundaries too.
+- Enter («ثبت») reads a still-visible selection first, so what is selected is what gets coded.
+- Every saved Triangle code is painted at its real range in the post (CSS Custom Highlight `tri`; the active chip stronger, `triact`), also in the faded text. Before, only the passage frame was drawn, so a Triangle code on other words was invisible. Hovering a saved chip shows its quote.
+
+No DB or API change. Rows already saved at the wrong range must be removed (×) and coded again.
