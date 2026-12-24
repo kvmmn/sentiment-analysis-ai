@@ -174,6 +174,8 @@ details.full summary{cursor:pointer;color:var(--muted);font-size:12.5px;padding:
 .prt.is-none{color:var(--faint);text-decoration:line-through}
 .prt[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}
 ::highlight(free){background:rgba(15,118,110,.28);color:#111}
+::highlight(tri){background:rgba(15,118,110,.10);text-decoration:underline 2px rgba(15,118,110,.55);text-underline-offset:5px}
+::highlight(triact){background:rgba(15,118,110,.22);text-decoration:underline 3px #0f766e;text-underline-offset:5px;color:#111}
 .postv .ptext{user-select:text;-webkit-user-select:text}
 .freeq{direction:ltr;font-family:var(--font-read,Georgia,serif);font-size:13px;color:var(--ink);background:rgba(15,118,110,.12);border-radius:6px;padding:3px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .pno{font:600 10px/1 var(--font-ui,system-ui);color:var(--accent);vertical-align:super;margin-inline-end:3px;user-select:none}
@@ -434,12 +436,14 @@ function partsOf(p, z) {
 }
 // ---------- free selection: any words of the post (also the faded text) can be selected and coded
 function postOffsets(root, node, off) {
-  // characters before (node, off) inside root, skipping decorations ([data-skip])
+  // characters before the boundary (node, off) inside root, skipping decorations ([data-skip]).
+  // Works for text and element boundaries (a triple-click or a drag past the text ends on an element).
+  const upto = document.createRange(); upto.setStart(root, 0); upto.setEnd(node, off);
   let n = 0;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: t => t.parentElement.closest('[data-skip]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   for (let t = w.nextNode(); t; t = w.nextNode()) {
-    if (t === node) return n + off;
-    if (node.nodeType !== 3 && node.contains(t) && [...node.childNodes].indexOf(t) >= off) return n;
+    if (!upto.intersectsNode(t)) break;
+    if (t === upto.endContainer) return n + upto.endOffset;
     n += t.nodeValue.length;
   }
   return n;
@@ -457,8 +461,11 @@ function toPara(p, g) {
 function captureFree() {
   const root = document.getElementById('postv'), sel = window.getSelection();
   if (!root || !sel || sel.isCollapsed || !sel.rangeCount) return false;
-  const r = sel.getRangeAt(0);
-  if (!root.contains(r.startContainer) || !root.contains(r.endContainer)) return false;
+  const r = sel.getRangeAt(0).cloneRange();
+  if (!r.intersectsNode(root)) return false;
+  // a drag that starts or ends outside the post text (margin, cards below) is clamped to the text
+  if (!root.contains(r.startContainer)) r.setStart(root, 0);
+  if (!root.contains(r.endContainer)) r.setEnd(root, root.childNodes.length);
   const p = cur(); if (!p) return false;
   let a = toPara(p, postOffsets(root, r.startContainer, r.startOffset)), b = toPara(p, postOffsets(root, r.endContainer, r.endOffset));
   if (b.pi !== a.pi) { b = { pi:a.pi, off:p._P[a.pi].length }; toast('انتخاب تا آخر همین پاراگراف بریده شد.'); }
@@ -474,23 +481,36 @@ function captureFree() {
   render();
   return true;
 }
-function paintFree() {
-  if (!window.CSS?.highlights) return;
-  CSS.highlights.delete('free');
-  const root = document.getElementById('postv'), p = cur();
-  if (!S.free || !root || !p) return;
-  let base = 0; for (let i = 0; i < S.free.pi; i++) base += p._P[i].length + 2;
-  const want = [base + S.free.start, base + S.free.end], pos = [];
+// DOM range of [start,end) in paragraph pi of the shown post, or null
+function domRange(root, p, pi, start, end) {
+  let base = 0; for (let i = 0; i < pi; i++) base += p._P[i].length + 2;
+  const want = [base + start, base + end], pos = [];
   let n = 0;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: t => t.parentElement.closest('[data-skip]') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
   for (let t = w.nextNode(); t && pos.length < 2; t = w.nextNode()) {
     const L = t.nodeValue.length;
-    while (pos.length < 2 && want[pos.length] <= n + L) pos.push([t, want[pos.length] - n]);
+    while (pos.length < 2 && (pos.length ? want[1] <= n + L : want[0] < n + L)) pos.push([t, want[pos.length] - n]);
     n += L;
   }
-  if (pos.length < 2) return;
+  if (pos.length < 2) return null;
   const rg = new Range(); rg.setStart(...pos[0]); rg.setEnd(...pos[1]);
-  CSS.highlights.set('free', new Highlight(rg));
+  return rg;
+}
+// paint the free selection and every saved Triangle code at its real range (the passage frame
+// comes from coders 1–3, so a Triangle code on other words would otherwise not show)
+function paintFree() {
+  if (!window.CSS?.highlights) return;
+  for (const k of ['free', 'tri', 'triact']) CSS.highlights.delete(k);
+  const root = document.getElementById('postv'), p = cur();
+  if (!root || !p) return;
+  const tri = anchored(p).filter(h => h.coder_id === TRI);
+  const all = tri.map(h => domRange(root, p, h.paragraph_idx, h.start_offset, h.end_offset)).filter(Boolean);
+  if (all.length) CSS.highlights.set('tri', new Highlight(...all));
+  const act = S.act?.[0] === 's' ? tri.find(h => 's' + h.id === S.act) : null;
+  const ar = act && domRange(root, p, act.paragraph_idx, act.start_offset, act.end_offset);
+  if (ar) CSS.highlights.set('triact', new Highlight(ar));
+  const fr = S.free && domRange(root, p, S.free.pi, S.free.start, S.free.end);
+  if (fr) CSS.highlights.set('free', new Highlight(fr));
 }
 // selected parts → contiguous ranges to save on
 function targetRanges(p, z) {
@@ -720,7 +740,7 @@ function desk(p) {
   const z = pz[S.pz];
   const zp = partsOf(p, z);
   const partNo = h => { const on = zp.filter(r => h.start_offset < r.b && h.end_offset > r.a); return zp.length > 1 && on.length < zp.length ? ` <small title="بخش">(${on.map(r => faN(r.k + 1)).join('،')})</small>` : ''; };
-  const savedChips = z.tri.map(h => `<span class="chip4 saved${S.act === 's' + h.id ? ' act' : ''}"><span class="lb" data-act="s${h.id}">${esc(codeOf(h)?.label || '؟')}${partNo(h)}</span>${valMini(h.sentiment || null, 'data-sv', h.id, codeOf(h)?.label || '')}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
+  const savedChips = z.tri.map(h => `<span class="chip4 saved${S.act === 's' + h.id ? ' act' : ''}"><span class="lb" data-act="s${h.id}" title="«${esc(h.quote || p._P[h.paragraph_idx]?.slice(h.start_offset, h.end_offset) || '')}»">${esc(codeOf(h)?.label || '؟')}${partNo(h)}</span>${valMini(h.sentiment || null, 'data-sv', h.id, codeOf(h)?.label || '')}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
   const tr = targetRanges(p, z);
   const col = c => {
     const os = z.opts.filter(o => o.c === c);
@@ -851,6 +871,7 @@ async function run(fn, okMsg) {
   return true;
 }
 async function commit() {
+  if (selInPost()) captureFree(); // a selection still showing in the text is what the person means
   const p = cur(), z = curZ(); if (!p || !z) return;
   const plan = [];
   const tr = targetRanges(p, z);
@@ -1005,9 +1026,11 @@ function wire() {
   }
 }
 // a mouse/touch selection inside the post text becomes the target of the next code
-const onSelEnd = e => { if (e.target.closest?.('#postv')) setTimeout(captureFree, 0); };
-app.addEventListener('mouseup', onSelEnd);
-app.addEventListener('touchend', e => { if (e.target.closest?.('#postv')) setTimeout(captureFree, 350); });
+// (listen on the whole page: a drag often ends outside the text box, past the end of a line)
+const selInPost = () => { const sel = window.getSelection(), root = document.getElementById('postv'); return !!(root && sel && !sel.isCollapsed && sel.rangeCount && sel.getRangeAt(0).intersectsNode(root)); };
+document.addEventListener('mouseup', () => setTimeout(() => { if (selInPost()) captureFree(); }, 0));
+document.addEventListener('touchend', () => setTimeout(() => { if (selInPost()) captureFree(); }, 350));
+document.addEventListener('keyup', e => { if (e.shiftKey && selInPost()) captureFree(); });
 app.addEventListener('click', e => {
   const t = e.target;
   const sid = t.closest('[data-sid]');
