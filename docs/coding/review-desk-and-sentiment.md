@@ -83,6 +83,7 @@ Layout (desktop; stacks on phones):
   stronger; the passage itself is full ink on a soft accent tint with coder marks
   (solid / dashed / wavy, Triangle = green tint). The box scrolls the passage to its centre;
   other passages are dotted and clickable; «همهٔ پست» expands the box to the full post.
+- **Passage bounds**: overlapping highlights of coders 1–3 **and the Triangle** in one paragraph form one passage. The Triangle's final code is the result, so when it covers more words than the coders did (e.g. a whole two-line sentence), the passage grows to that range (or joins a neighbour). Options and agreement still come from coders 1–3 only. Any words can be selected and coded («کد روی متن انتخابی»); saved Triangle codes are painted at their own range.
 - **Options**: one card per coder 1–3 with their code(s) on that passage, key 1/2/3.
   Several can be chosen. Plus `N` = new code / search all codes (every coder's labels),
   `0` = no code (passage is explicitly left uncoded by the Triangle), `S` = later.
