@@ -679,7 +679,11 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
     if (!hlId || !coderId) return res.status(400).json({ error: 'bad_request' });
     if (sentiment === false) return res.status(400).json({ error: 'bad_sentiment' });
     if (hasCode && !codeId) return res.status(400).json({ error: 'bad_request' });
-    if (!hasCode && sentiment === undefined) return res.status(400).json({ error: 'bad_request' });
+    // joining a saved highlight to others under one code (same key = one shared code); null separates it
+    const rawGroup = req.body?.segment_group_id;
+    const hasGroup = rawGroup !== undefined;
+    const groupId = rawGroup == null || rawGroup === '' ? null : String(rawGroup).slice(0, 64);
+    if (!hasCode && !hasGroup && sentiment === undefined) return res.status(400).json({ error: 'bad_request' });
     try {
       const sql = await readySql();
       let rows;
@@ -688,6 +692,7 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
           UPDATE coding_highlights h
           SET code_id = c.id,
               sentiment = CASE WHEN ${sentiment !== undefined} THEN ${sentiment ?? null} ELSE h.sentiment END,
+              segment_group_id = CASE WHEN ${hasGroup} THEN ${groupId} ELSE h.segment_group_id END,
               updated_at = now()
           FROM coding_codes c
           WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
@@ -698,7 +703,9 @@ function createCodingRouter({ getSql, dbName, exportFilename, getPrevSql = null,
       } else {
         rows = await sql`
           UPDATE coding_highlights h
-          SET sentiment = ${sentiment}, updated_at = now()
+          SET sentiment = CASE WHEN ${sentiment !== undefined} THEN ${sentiment ?? null} ELSE h.sentiment END,
+              segment_group_id = CASE WHEN ${hasGroup} THEN ${groupId} ELSE h.segment_group_id END,
+              updated_at = now()
           WHERE h.id = ${hlId} AND h.coder_id = ${coderId}
           RETURNING h.id, h.sample_id, h.source, h.external_source_id, h.paragraph_idx,
                   h.start_offset, h.end_offset, h.quote, h.code_id, h.segment_group_id, h.sentiment,

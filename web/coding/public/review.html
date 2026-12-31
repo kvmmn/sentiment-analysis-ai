@@ -460,6 +460,10 @@ function toPara(p, g) {
   }
   return { pi:p._P.length - 1, off:p._P[p._P.length - 1].length };
 }
+const newGroup = () => crypto.randomUUID ? crypto.randomUUID() : 'sg_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const freeText = p => S.free.parts.map(x => p._P[x.pi].slice(x.start, x.end)).join(' … ');
+// every row of one Triangle code: its pieces on several lines share a segment_group_id
+const piecesOf = h => h.segment_group_id ? D().byPost.get(h.sample_id).filter(x => x.coder_id === TRI && x.code_id === h.code_id && x.segment_group_id === h.segment_group_id) : [h];
 function captureFree() {
   const root = document.getElementById('postv'), sel = window.getSelection();
   if (!root || !sel || sel.isCollapsed || !sel.rangeCount) return false;
@@ -471,17 +475,21 @@ function captureFree() {
   const p = cur(); if (!p) return false;
   let a = toPara(p, postOffsets(root, r.startContainer, r.startOffset)), b = toPara(p, postOffsets(root, r.endContainer, r.endOffset));
   while (a.pi < b.pi && !p._P[a.pi].slice(a.off).trim()) a = { pi:a.pi + 1, off:0 }; // started in the gap after a paragraph
+  while (b.pi > a.pi && !p._P[b.pi].slice(0, b.off).trim()) b = { pi:b.pi - 1, off:p._P[b.pi - 1].length }; // ended in the gap before a paragraph
   if (b.pi === a.pi && b.off <= a.off) return false; // only touches the edge of the text
-  if (b.pi !== a.pi) { b = { pi:a.pi, off:p._P[a.pi].length }; toast('انتخاب تا آخر همین پاراگراف بریده شد.'); }
-  const t = p._P[a.pi];
-  let s0 = a.off, e0 = b.off;
-  const W = /[\p{L}\p{N}\p{M}_\u200c]/u;
-  while (s0 > 0 && W.test(t[s0 - 1]) && W.test(t[s0])) s0--;   // snap to whole words
-  while (e0 < t.length && W.test(t[e0 - 1]) && W.test(t[e0])) e0++;
-  while (s0 < e0 && /\s/.test(t[s0])) s0++;
-  while (e0 > s0 && /\s/.test(t[e0 - 1])) e0--;
-  if (e0 - s0 < 2) return false;
-  S.free = { pi:a.pi, start:s0, end:e0 }; S.parts = new Set();
+  // one part per line (paragraph) the selection covers; a code on several lines is one shared code
+  const W = /[\p{L}\p{N}\p{M}_\u200c]/u, parts = [];
+  for (let pi = a.pi; pi <= b.pi; pi++) {
+    const t = p._P[pi];
+    let s0 = pi === a.pi ? a.off : 0, e0 = pi === b.pi ? b.off : t.length;
+    while (s0 > 0 && W.test(t[s0 - 1]) && W.test(t[s0])) s0--;   // snap to whole words
+    while (e0 < t.length && W.test(t[e0 - 1]) && W.test(t[e0])) e0++;
+    while (s0 < e0 && /\s/.test(t[s0])) s0++;
+    while (e0 > s0 && /\s/.test(t[e0 - 1])) e0--;
+    if (e0 - s0 >= 2 && (a.pi === b.pi || !GAP.test(t.slice(s0, e0)))) parts.push({ pi, start:s0, end:e0 });
+  }
+  if (!parts.length) return false;
+  S.free = { parts, group:parts.length > 1 ? newGroup() : null }; S.parts = new Set();
   sel.removeAllRanges();
   render();
   return true;
@@ -512,14 +520,14 @@ function paintFree() {
   const all = tri.map(h => domRange(root, p, h.paragraph_idx, h.start_offset, h.end_offset)).filter(Boolean);
   if (all.length) CSS.highlights.set('tri', new Highlight(...all));
   const act = S.act?.[0] === 's' ? tri.find(h => 's' + h.id === S.act) : null;
-  const ar = act && domRange(root, p, act.paragraph_idx, act.start_offset, act.end_offset);
-  if (ar) CSS.highlights.set('triact', new Highlight(ar));
-  const fr = S.free && domRange(root, p, S.free.pi, S.free.start, S.free.end);
-  if (fr) CSS.highlights.set('free', new Highlight(fr));
+  const ar = act ? piecesOf(act).filter(h => tri.includes(h)).map(h => domRange(root, p, h.paragraph_idx, h.start_offset, h.end_offset)).filter(Boolean) : [];
+  if (ar.length) CSS.highlights.set('triact', new Highlight(...ar));
+  const fr = S.free ? S.free.parts.map(x => domRange(root, p, x.pi, x.start, x.end)).filter(Boolean) : [];
+  if (fr.length) CSS.highlights.set('free', new Highlight(...fr));
 }
 // selected parts → contiguous ranges to save on
 function targetRanges(p, z) {
-  if (S.free) return [{ start:S.free.start, end:S.free.end, pi:S.free.pi, k:-1 }];
+  if (S.free) return S.free.parts.map(x => ({ ...x, k:-1 }));
   const ps = partsOf(p, z), sel = [...S.parts].filter(k => ps[k]).sort((a, b) => a - b);
   const out = [];
   for (const k of sel) {
@@ -774,7 +782,8 @@ function desk(p) {
   const z = pz[S.pz];
   const zp = partsOf(p, z);
   const partNo = h => { const on = zp.filter(r => h.start_offset < r.b && h.end_offset > r.a); return zp.length > 1 && on.length < zp.length ? ` <small title="بخش">(${on.map(r => faN(r.k + 1)).join('،')})</small>` : ''; };
-  const savedChips = z.tri.map(h => `<span class="chip4 saved${S.act === 's' + h.id ? ' act' : ''}"><span class="lb" data-act="s${h.id}" title="«${esc(h.quote || p._P[h.paragraph_idx]?.slice(h.start_offset, h.end_offset) || '')}»">${esc(codeOf(h)?.label || '؟')}${partNo(h)}</span>${valMini(h.sentiment || null, 'data-sv', h.id, codeOf(h)?.label || '')}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="برداشتن این کد مثلث">×</button></span>`).join('');
+  const lines = h => { const n = piecesOf(h).length; return n > 1 ? ` <small title="یک کد مشترک روی ${faN(n)} تکهٔ متن">⛓ ${faN(n)}</small>` : ''; };
+  const savedChips = z.tri.map(h => `<span class="chip4 saved${S.act === 's' + h.id ? ' act' : ''}"><span class="lb" data-act="s${h.id}" title="«${esc(piecesOf(h).map(x => x.quote || p._P[x.paragraph_idx]?.slice(x.start_offset, x.end_offset) || '').join(' … '))}»">${esc(codeOf(h)?.label || '؟')}${partNo(h)}${lines(h)}</span>${valMini(h.sentiment || null, 'data-sv', h.id, codeOf(h)?.label || '')}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="${piecesOf(h).length > 1 ? 'برداشتن این کد مشترک از همهٔ تکه‌هایش' : 'برداشتن این کد مثلث'}">×</button></span>`).join('');
   const tr = targetRanges(p, z);
   const col = c => {
     const os = z.opts.filter(o => o.c === c);
@@ -784,6 +793,8 @@ function desk(p) {
   };
   const chosen = [...[...S.pick].map(j => z.opts[j]?.label).filter(Boolean), ...S.labels];
   const uniq = [...new Map(chosen.map(l => [norm(l), l])).values()];
+  // several lines selected and one already has a Triangle code: offer to stretch that code over all of them
+  const extend = S.free?.parts.length > 1 ? [...new Map(anchored(p).filter(h => h.coder_id === TRI && S.free.parts.some(x => x.pi === h.paragraph_idx && h.start_offset < x.end && h.end_offset > x.start)).map(h => codeOf(h)?.label).filter(l => l && !uniq.some(u => norm(u) === norm(l))).map(l => [norm(l), l])).values()] : [];
   return meta + `
   <div class="top"><b>تکهٔ ${faN(S.pz + 1)} از ${faN(pz.length)}</b> ${CS.badge(z.ag === 'one' ? 'one' : z.ag)}
     <span class="bigbar" title="${faN(s.done)} جمع‌بندی شد · ${faN(s.total - s.done)} مانده"><i style="width:${Math.round(100 * s.done / Math.max(1, s.total))}%"></i></span>
@@ -794,7 +805,8 @@ function desk(p) {
   ${partsBar(p, z)}
   <div class="opts">${PEOPLE.map(col).join('')}</div>
   <div class="card decide dock">
-    ${S.free ? `<div class="row"><span class="hint">کد روی متن انتخابی</span><span class="freeq" title="${esc(p._P[S.free.pi].slice(S.free.start, S.free.end))}">“${esc(p._P[S.free.pi].slice(S.free.start, S.free.end))}”</span><button type="button" class="btn" data-freex title="لغو انتخاب (Esc)">×</button></div>` : `<div class="hint">برای کد روی هر جای پست (حتی متن کم‌رنگ)، همان‌جا را با ماوس انتخاب کنید.</div>`}
+    ${S.free ? `<div class="row"><span class="hint">${S.free.parts.length > 1 ? `یک کد مشترک روی ${faN(S.free.parts.length)} خط` : 'کد روی متن انتخابی'}</span><span class="freeq" title="${esc(freeText(p))}">“${esc(freeText(p))}”</span><button type="button" class="btn" data-freex title="لغو انتخاب (Esc)">×</button></div>` : `<div class="hint">برای کد روی هر جای پست (حتی متن کم‌رنگ)، همان‌جا را با ماوس انتخاب کنید؛ چند خط را هم می‌شود با هم گرفت.</div>`}
+    ${extend.length ? `<div class="row"><span class="hint">ادامهٔ کد مثلثِ همین متن</span><span class="chosen">${extend.map(l => `<button type="button" class="btn" data-ext="${esc(l)}" dir="ltr">+ ${esc(l)}</button>`).join('')}</span></div>` : ''}
     ${z.tri.length ? `<div class="row"><span class="hint">ثبت‌شده</span><span class="chosen">${savedChips}</span></div>` : ''}
     ${uniq.length ? `<div class="row"><span class="hint">انتخاب شما</span><span class="chosen">${uniq.map(l => `<span class="chip4${S.act === 'c' + norm(l) ? ' act' : ''}"><span class="lb" data-act="c${esc(norm(l))}">${esc(l)}</span>${valMini(S.vals.get(norm(l)) || null, 'data-cv', norm(l), l)}<button type="button" data-unpick="${esc(norm(l))}" aria-label="برداشتن">×</button></span>`).join('')}</span></div>` : ''}
     <div class="row">
@@ -815,7 +827,8 @@ function side(p) {
   const pz = passages(p);
   const agreeOpen = pz.filter(z => z.state === 'open' && z.ag === 'agree');
   return `<h2>تکه‌های این پست</h2>` + (pz.length ? pz.map(z => {
-    const st = z.state === 'done' ? '✓ مثلث' : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
+    const mates = [...new Set(z.tri.flatMap(piecesOf).map(h => pz.find(y => y.i !== z.i && y.tri.includes(h))?.i).filter(i => i != null))].sort((a, b) => a - b);
+    const st = z.state === 'done' ? (mates.length ? '⛓ با ' + mates.map(i => faN(i + 1)).join('،') : '✓ مثلث') : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
     return `<button type="button" class="pz ${z.state === 'done' ? 'is-done' : z.state === 'none' ? 'is-none' : ''}" data-pz="${z.i}" aria-current="${z.i === S.pz}" title="${esc(z.text)}"><span class="d"></span><span class="t" dir="ltr">${faN(z.i + 1)}. ${esc(z.text)}</span><span class="st">${st}</span></button>`;
   }).join('') : '<div class="hint">تکه‌ای نیست.</div>') +
   (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" title="کد مشترک را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون والانس)" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button>` : '');
@@ -888,6 +901,25 @@ async function saveRows(p, z, plan) {
       ...(x.tone ? { sentiment:x.tone } : {}) }) });
   }
 }
+// One code over several lines: one row per line, all sharing one segment_group_id (as in Studio and compare).
+// A Triangle row of this code already covering a line joins the group in place (its id and history stay).
+async function saveShared(p, label, parts, tone, group) {
+  const cid = await codeId4(label);
+  const mine = anchored(p).filter(h => h.coder_id === TRI && h.code_id === cid);
+  const covers = (h, x) => h.paragraph_idx === x.pi && h.start_offset < x.end && h.end_offset > x.start &&
+    GAP.test(p._P[x.pi].slice(x.start, Math.max(x.start, h.start_offset))) && GAP.test(p._P[x.pi].slice(Math.min(x.end, h.end_offset), x.end));
+  const hit = parts.map(x => mine.find(h => covers(h, x)));
+  const rows = [...new Set(hit.filter(Boolean).flatMap(piecesOf))];
+  const gid = rows.find(h => h.segment_group_id)?.segment_group_id || group;
+  const val = tone || commonVal(rows); // the pieces share one valence
+  for (const h of rows) {
+    const ch = { ...(h.segment_group_id !== gid ? { segment_group_id:gid } : {}), ...(val && h.sentiment !== val ? { sentiment:val } : {}) };
+    if (Object.keys(ch).length) await api(`${API}/highlights/${h.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, ...ch }) });
+  }
+  for (const [i, x] of parts.entries()) if (!hit[i]) await api(`${API}/highlights`, { method:'POST', body:JSON.stringify({
+    coder_id:TRI, sample_id:p.sample_id, source:'post', paragraph_idx:x.pi, start_offset:x.start, end_offset:x.end,
+    quote:p._P[x.pi].slice(x.start, x.end), code_id:cid, segment_group_id:gid, ...(val ? { sentiment:val } : {}) }) });
+}
 async function run(fn, okMsg) {
   if (S.saving) return;
   S.saving = true;
@@ -924,20 +956,21 @@ async function commit() {
     plan.push(...by.values());
     for (const l of S.labels) plan.push({ label:l, start:z.start, end:z.end });
   }
-  const seen = new Set(), uniq = plan.filter(x => { const k = norm(x.label) + '|' + x.start + '|' + x.end; if (seen.has(k)) return false; seen.add(k); return true; });
+  const seen = new Set(), uniq = plan.filter(x => { const k = norm(x.label) + '|' + (x.pi ?? z.pi) + '|' + x.start + '|' + x.end; if (seen.has(k)) return false; seen.add(k); return true; });
   if (!uniq.length) return;
   for (const x of uniq) x.tone = S.vals.get(norm(x.label)) || null;
   const ok = await run(async () => {
-    await saveRows(p, z, uniq);
+    if (S.free?.group) for (const l of new Set(uniq.map(x => x.label))) await saveShared(p, l, S.free.parts, S.vals.get(norm(l)) || null, S.free.group);
+    else await saveRows(p, z, uniq);
     if (!S.free || uniq.some(x => x.pi === z.pi && x.start < z.end && x.end > z.start)) { delete notes[z.key]; saveNotes(); }
-  }, `ثبت شد: ${[...new Set(uniq.map(x => x.label))].join('، ')}${S.free ? ' · متن انتخابی' : tr.length ? ' · بخش ' + [...S.parts].sort((a, b) => a - b).map(k => faN(k + 1)).join('، ') : ''}`);
+  }, `ثبت شد: ${[...new Set(uniq.map(x => x.label))].join('، ')}${S.free ? (S.free.group ? ` · یک کد روی ${faN(S.free.parts.length)} خط` : ' · متن انتخابی') : tr.length ? ' · بخش ' + [...S.parts].sort((a, b) => a - b).map(k => faN(k + 1)).join('، ') : ''}`);
   if (!ok) return;
   const key = z, lastK = tr.length ? Math.max(...S.parts) : -1;
   if (S.free) { // free selection: stay on the passage that now holds the new code (it may have grown or merged)
     const f = S.free; S.free = null; S.pick = new Set(); S.labels = []; S.vals = new Map(); S.act = null;
     await refresh(true);
-    const at = passages(cur()).findIndex(y => y.pi === f.pi && y.start <= f.start && y.end >= f.end);
-    if (at >= 0) S.pz = at;
+    const on = passages(cur()).filter(y => f.parts.some(x => y.pi === x.pi && y.start < x.end && y.end > x.start)).map(y => y.i);
+    if (on.length && !on.includes(S.pz)) S.pz = on[0];
     render(); return;
   }
   await refresh(true);
@@ -1026,7 +1059,7 @@ async function setSavedVal(id, key) {
   const h = curZ()?.tri.find(x => x.id === Number(id)); if (!h) return;
   const next = (h.sentiment || null) === key ? null : key;
   S.act = 's' + h.id;
-  const rows = h.segment_group_id ? D().byPost.get(h.sample_id).filter(x => x.coder_id === TRI && x.code_id === h.code_id && x.segment_group_id === h.segment_group_id) : [h];
+  const rows = piecesOf(h);
   const ok = await run(async () => {
     for (const r of rows) await api(`${API}/highlights/${r.id}`, { method:'PATCH', body:JSON.stringify({ coder_id:TRI, sentiment:next }) });
   }, `${codeOf(h)?.label || ''} · ${next ? 'والانس: ' + toneOf(next).fa : 'والانس برداشته شد'}`);
@@ -1102,11 +1135,15 @@ app.addEventListener('click', e => {
   const pzb = t.closest('[data-pz]'); if (pzb) { S.pz = Number(pzb.dataset.pz); resetDecision(); render(); return; }
   const opt = t.closest('[data-opt]'); if (opt) { togglePick(Number(opt.dataset.opt)); return; }
   const un = t.closest('[data-unpick]'); if (un) { const n = un.dataset.unpick; const z = curZ(); for (const j of [...S.pick]) if (z.opts[j]?.n === n) S.pick.delete(j); S.labels = S.labels.filter(l => norm(l) !== n); S.vals.delete(n); if (S.act === 'c' + n) S.act = null; render(); return; }
+  const ext = t.closest('[data-ext]'); if (ext) { addLabel(ext.dataset.ext); document.getElementById('nw')?.blur(); return; }
   const sg = t.closest('[data-sg]'); if (sg) { const it = document.getElementById('sugg')._items[Number(sg.dataset.sg)]; addLabel(it.label); return; }
   const cv = t.closest('[data-cv]'); if (cv) { const v = cv.dataset.cv, i = v.lastIndexOf('|'); setChosenVal(v.slice(0, i), v.slice(i + 1)); return; }
   const sv = t.closest('[data-sv]'); if (sv) { const [id, k] = sv.dataset.sv.split('|'); setSavedVal(id, k); return; }
   const ac = t.closest('[data-act]'); if (ac) { S.act = ac.dataset.act; render(); return; }
-  const del = t.closest('[data-del]'); if (del) { run(() => api(`${API}/highlights/${del.dataset.del}?coder=${TRI}`, { method:'DELETE' }), 'کد مثلث برداشته شد').then(() => refresh(true)); return; }
+  const del = t.closest('[data-del]'); if (del) {
+    const h = curZ()?.tri.find(x => x.id === Number(del.dataset.del)); if (!h) return;
+    const all = piecesOf(h);
+    run(async () => { for (const r of all) await api(`${API}/highlights/${r.id}?coder=${TRI}`, { method:'DELETE' }); }, all.length > 1 ? `کد مشترک از ${faN(all.length)} تکه برداشته شد` : 'کد مثلث برداشته شد').then(() => refresh(true)); return; }
   if (t.closest('#saveBtn')) { commit(); return; }
   if (t.closest('[data-none]')) { markNone(); return; }
   if (t.closest('[data-later]')) { const k = curZ()?.key; move(1); return void k; }
