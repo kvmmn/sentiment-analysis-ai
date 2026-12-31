@@ -1535,3 +1535,15 @@ Fix in `web/coding/public/review.html`: Triangle rows take part in grouping, so 
 **Verification:** `web/coding` tests; 16 browser checks in Chromium against the real server on a local Postgres 16 with invented posts. No schema change. Not run against Neon.
 
 **Not changed:** in the Studio, two applications of one code that start at the same letter with different valence share a React key (rare, display only).
+
+## 107. Review desk: one Triangle code over several lines (2026-12-31)
+
+**Ask (Kaveh, S23, team coding live):** selecting "Because the future…" and "It will belong…" together coded only the first line; the second (coded by Morteza) could not share the code.
+
+**Cause:** the lines are separate paragraphs, and the desk (`captureFree` in `web/coding/public/review.html`) cut every selection at the end of its first paragraph. The database already supports shared codes (`segment_group_id`), which Studio and compare use; the desk did not.
+
+**Fix:** a selection keeps one part per line and is saved as one group. A Triangle code already on one of the lines can be stretched over the rest: its row is kept and joined through a new optional `segment_group_id` on `PATCH /highlights/:id`. Valence and × act on all pieces. No schema change, no change to existing data. Spec §3e.
+
+**Verification:** `web/coding` tests; Playwright with a real mouse drag against the real server on a local Postgres 16 with an invented post: old page reproduced the bug; new page checked for stretch, new code, valence, removal, one-line selection, retry after a failed write, other coders' rows unchanged, result readable in Studio, compare and codebook. Not run against Neon.
+
+**Open:** the codebook counts a code shared by two lines as two uses; whether it should be one is for the team.

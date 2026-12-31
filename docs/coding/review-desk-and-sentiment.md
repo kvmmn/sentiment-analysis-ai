@@ -123,6 +123,17 @@ be codable on its own, from the codes on show or a new one, with tone and "irrel
 - «بی‌ربط» (key 0, was «بی‌کد») marks the selected parts (or the whole passage) as not
   relevant for the Triangle; still a browser-local note, like before.
 
+## 3e. One code over several lines (2026-12-31)
+
+A selection may cover several lines (paragraphs). It is saved as one code: one `coding_highlights` row per line, all
+with the same `segment_group_id`, as Studio and compare already do.
+
+- If a selected line already has a Triangle code, the desk offers it («ادامهٔ کد مثلثِ همین متن»). Saving it keeps the
+  existing row (same id) and joins it to the new one via `PATCH /highlights/:id` `{coder_id, segment_group_id}`.
+- The pieces share one valence; × removes the shared code from all its lines. The passage list shows «⛓ با n».
+- Lines stay separate passages, so coders 1–3's options and agreement are unchanged.
+- Codebook and code map count rows, so a code shared by two lines counts as two uses (as for Studio's multi-part codes).
+
 ## 3a. Post relevance («ربط»)
 
 Kawe, 2026-12-19: "in review, let us mark whether a post is relevant at all; some are of no

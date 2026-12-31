@@ -359,3 +359,11 @@ test('valence and drafts: null never wipes a stored valence, an emptied field di
     assert.match(html, /x\.code_id === h\.code_id && x\.segment_group_id === h\.segment_group_id/);
   }
 });
+
+test('review desk: one code over several lines is saved as one group, never cut at the first line', () => {
+  const html = readFileSync(new URL('./public/review.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /بریده شد/);
+  assert.match(html, /segment_group_id:gid/);
+  const src = readFileSync(new URL('./server.js', import.meta.url), 'utf8');
+  assert.equal(src.match(/segment_group_id = CASE WHEN \$\{hasGroup\}/g)?.length, 2);
+});
