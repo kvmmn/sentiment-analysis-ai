@@ -130,7 +130,8 @@ with the same `segment_group_id`, as Studio and compare already do.
 
 - If a selected line already has a Triangle code, the desk offers it («ادامهٔ کد مثلثِ همین متن»). Saving it keeps the
   existing row (same id) and joins it to the new one via `PATCH /highlights/:id` `{coder_id, segment_group_id}`.
-- The pieces share one valence; × removes the shared code from all its lines. The passage list shows «⛓ با n».
+- The pieces share one valence; × removes the shared code from all its lines. The passage list shows «✓ مثلث» as for
+  any coded passage (the linked passage is in the tooltip); the saved chip says «(۲ خط)».
 - Lines stay separate passages, so coders 1–3's options and agreement are unchanged.
 - Codebook and code map count rows, so a code shared by two lines counts as two uses (as for Studio's multi-part codes).
 

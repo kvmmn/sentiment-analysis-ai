@@ -782,7 +782,7 @@ function desk(p) {
   const z = pz[S.pz];
   const zp = partsOf(p, z);
   const partNo = h => { const on = zp.filter(r => h.start_offset < r.b && h.end_offset > r.a); return zp.length > 1 && on.length < zp.length ? ` <small title="بخش">(${on.map(r => faN(r.k + 1)).join('،')})</small>` : ''; };
-  const lines = h => { const n = piecesOf(h).length; return n > 1 ? ` <small title="یک کد مشترک روی ${faN(n)} تکهٔ متن">⛓ ${faN(n)}</small>` : ''; };
+  const lines = h => { const n = piecesOf(h).length; return n > 1 ? ` <small title="یک کد مشترک روی ${faN(n)} تکهٔ متن" dir="rtl">(${faN(n)} خط)</small>` : ''; };
   const savedChips = z.tri.map(h => `<span class="chip4 saved${S.act === 's' + h.id ? ' act' : ''}"><span class="lb" data-act="s${h.id}" title="«${esc(piecesOf(h).map(x => x.quote || p._P[x.paragraph_idx]?.slice(x.start_offset, x.end_offset) || '').join(' … '))}»">${esc(codeOf(h)?.label || '؟')}${partNo(h)}${lines(h)}</span>${valMini(h.sentiment || null, 'data-sv', h.id, codeOf(h)?.label || '')}<button type="button" data-del="${h.id}" aria-label="برداشتن" title="${piecesOf(h).length > 1 ? 'برداشتن این کد مشترک از همهٔ تکه‌هایش' : 'برداشتن این کد مثلث'}">×</button></span>`).join('');
   const tr = targetRanges(p, z);
   const col = c => {
@@ -828,8 +828,8 @@ function side(p) {
   const agreeOpen = pz.filter(z => z.state === 'open' && z.ag === 'agree');
   return `<h2>تکه‌های این پست</h2>` + (pz.length ? pz.map(z => {
     const mates = [...new Set(z.tri.flatMap(piecesOf).map(h => pz.find(y => y.i !== z.i && y.tri.includes(h))?.i).filter(i => i != null))].sort((a, b) => a - b);
-    const st = z.state === 'done' ? (mates.length ? '⛓ با ' + mates.map(i => faN(i + 1)).join('،') : '✓ مثلث') : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
-    return `<button type="button" class="pz ${z.state === 'done' ? 'is-done' : z.state === 'none' ? 'is-none' : ''}" data-pz="${z.i}" aria-current="${z.i === S.pz}" title="${esc(z.text)}"><span class="d"></span><span class="t" dir="ltr">${faN(z.i + 1)}. ${esc(z.text)}</span><span class="st">${st}</span></button>`;
+    const st = z.state === 'done' ? '✓ مثلث' : z.state === 'none' ? 'بی‌کد' : AG[z.ag][0] + ' ' + AG[z.ag][1];
+    return `<button type="button" class="pz ${z.state === 'done' ? 'is-done' : z.state === 'none' ? 'is-none' : ''}" data-pz="${z.i}" aria-current="${z.i === S.pz}" title="${esc(z.text)}${mates.length ? `\nکد مشترک با تکهٔ ${mates.map(i => faN(i + 1)).join('،')}` : ''}"><span class="d"></span><span class="t" dir="ltr">${faN(z.i + 1)}. ${esc(z.text)}</span><span class="st">${st}</span></button>`;
   }).join('') : '<div class="hint">تکه‌ای نیست.</div>') +
   (agreeOpen.length && !isOut(p) ? `<button type="button" class="btn" id="bulkAgree" title="کد مشترک را روی هر تکهٔ هم‌نظر برای مثلث ثبت می‌کند (بدون والانس)" style="align-self:flex-start;margin-top:6px;color:var(--accent);border-color:var(--accent-line);background:var(--accent-soft)">✓ تأیید همهٔ هم‌نظرها (${faN(agreeOpen.length)})</button>` : '');
 }
