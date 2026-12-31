@@ -1547,3 +1547,5 @@ Fix in `web/coding/public/review.html`: Triangle rows take part in grouping, so 
 **Verification:** `web/coding` tests; Playwright with a real mouse drag against the real server on a local Postgres 16 with an invented post: old page reproduced the bug; new page checked for stretch, new code, valence, removal, one-line selection, retry after a failed write, other coders' rows unchanged, result readable in Studio, compare and codebook. Not run against Neon.
 
 **Open:** the codebook counts a code shared by two lines as two uses; whether it should be one is for the team.
+
+**Follow-up (Kaveh, same day):** after coding S23 the passage list showed «⛓ با ۷» instead of «✓ مثلث», which read as if the Triangle's code was missing. Display only; the rows were saved as Triangle. The list now always says «✓ مثلث»; the link is in the tooltip and the chip says «(۲ خط)».
